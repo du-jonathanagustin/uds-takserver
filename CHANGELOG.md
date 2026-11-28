@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.2](https://github.com/jonathanagustin/uds-takserver/compare/v1.4.1...v1.4.2) (2026-11-28)
+
+
+### Bug Fixes
+
+* preserve upgrade diagnostics on macOS ([#943](https://github.com/jonathanagustin/uds-takserver/issues/943)) ([526cbfc](https://github.com/jonathanagustin/uds-takserver/commit/526cbfc263980720f3b60d3ddfdb9d63ee4862ff))
+
 ## [1.4.1](https://github.com/jonathanagustin/uds-takserver/compare/v1.4.0...v1.4.1) (2026-11-26)
 
 
