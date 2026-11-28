@@ -26,6 +26,8 @@ test.describe("TAK Grafana dashboard", () => {
   }
 
   test("screenshot with live series", async ({ page }) => {
+    // Allow navigation and sign-in before the 60-second panel assertion.
+    test.setTimeout(120_000);
     await page.goto(grafanaUrl, { waitUntil: "domcontentloaded" });
     const userField = page.getByLabel("Username").or(page.locator("input[name='user']"));
     if (await userField.isVisible().catch(() => false)) {
