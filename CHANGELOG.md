@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.3](https://github.com/jonathanagustin/uds-takserver/compare/v1.4.2...v1.4.3) (2026-11-29)
+
+
+### Bug Fixes
+
+* **ci:** verify and retry UDS CLI downloads ([#952](https://github.com/jonathanagustin/uds-takserver/issues/952)) ([dd4d212](https://github.com/jonathanagustin/uds-takserver/commit/dd4d212159a35312bae6eb185bdc61649540a4bc))
+
 ## [1.4.2](https://github.com/jonathanagustin/uds-takserver/compare/v1.4.1...v1.4.2) (2026-11-28)
 
 
