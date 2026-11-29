@@ -339,7 +339,12 @@ def verify_corresponding_source(path, lock, binding):
 
 
 def verify_provider(directory, cli, verification):
-    lock, binding = contract(), context()
+    return verify_provider_payload(directory, cli, verification, context())
+
+
+def verify_provider_payload(directory, cli, verification, binding):
+    """Verify package bytes against the caller's trusted producer run binding."""
+    lock = contract()
     directory = Path(directory).absolute()
     require(not any(p.is_symlink() for p in (directory, *directory.parents)) and directory.is_dir(), 'provider directory differs')
     entries = list(directory.iterdir())
