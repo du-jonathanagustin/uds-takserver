@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.5](https://github.com/jonathanagustin/uds-takserver/compare/v1.4.4...v1.4.5) (2026-11-29)
+
+
+### Bug Fixes
+
+* **ci:** verify fork image configs and preserve nested task authentication ([#912](https://github.com/jonathanagustin/uds-takserver/issues/912)) ([dce2bdd](https://github.com/jonathanagustin/uds-takserver/commit/dce2bdd86caafb1ab2e027813a728baa7854caa2))
+
 ## [1.4.4](https://github.com/jonathanagustin/uds-takserver/compare/v1.4.3...v1.4.4) (2026-11-29)
 
 
