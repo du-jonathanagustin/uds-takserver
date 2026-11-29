@@ -19,32 +19,32 @@ ARG POSTGIS_DEB_VERSION=3.6.4%2Bdfsg-2.pgdg12%2B1
 FROM scratch AS postgis18-deb-amd64
 ARG POSTGIS_DEB_VERSION
 ADD --checksum=sha256:c12fe97f4abd7bf021a0818fb72227409bca7c01cb1344c19afc402b6b386390 \
-    https://apt.postgresql.org/pub/repos/apt/pool/main/p/postgis/postgresql-18-postgis-3_${POSTGIS_DEB_VERSION}_amd64.deb /postgresql-18-postgis-3.deb
+    https://apt-archive.postgresql.org/pub/repos/apt/pool/main/p/postgis/postgresql-18-postgis-3_${POSTGIS_DEB_VERSION}_amd64.deb /postgresql-18-postgis-3.deb
 
 FROM scratch AS postgis18-deb-arm64
 ARG POSTGIS_DEB_VERSION
 ADD --checksum=sha256:f1949fbb6821264c0dfb9d10a58c719841c56b238a0f2ce8f78fa392b6861d21 \
-    https://apt.postgresql.org/pub/repos/apt/pool/main/p/postgis/postgresql-18-postgis-3_${POSTGIS_DEB_VERSION}_arm64.deb /postgresql-18-postgis-3.deb
+    https://apt-archive.postgresql.org/pub/repos/apt/pool/main/p/postgis/postgresql-18-postgis-3_${POSTGIS_DEB_VERSION}_arm64.deb /postgresql-18-postgis-3.deb
 
 FROM scratch AS postgis18-scripts-deb
 ARG POSTGIS_DEB_VERSION
 ADD --checksum=sha256:002022de82d0b6f05e3366b339ff8d66b5f9d8df03f5050d42f5fdc60f80395f \
-    https://apt.postgresql.org/pub/repos/apt/pool/main/p/postgis/postgresql-18-postgis-3-scripts_${POSTGIS_DEB_VERSION}_all.deb /postgresql-18-postgis-3-scripts.deb
+    https://apt-archive.postgresql.org/pub/repos/apt/pool/main/p/postgis/postgresql-18-postgis-3-scripts_${POSTGIS_DEB_VERSION}_all.deb /postgresql-18-postgis-3-scripts.deb
 
 FROM scratch AS postgis15-deb-amd64
 ARG POSTGIS_DEB_VERSION
 ADD --checksum=sha256:382a1a005a669f80487896d945a28019defc8ad83cec3ad2018959a83e1d9ee3 \
-    https://apt.postgresql.org/pub/repos/apt/pool/main/p/postgis/postgresql-15-postgis-3_${POSTGIS_DEB_VERSION}_amd64.deb /postgresql-15-postgis-3.deb
+    https://apt-archive.postgresql.org/pub/repos/apt/pool/main/p/postgis/postgresql-15-postgis-3_${POSTGIS_DEB_VERSION}_amd64.deb /postgresql-15-postgis-3.deb
 
 FROM scratch AS postgis15-deb-arm64
 ARG POSTGIS_DEB_VERSION
 ADD --checksum=sha256:0e0cc91d9a182cea29b316b24d53c05cc4381b49a6453940791fd8576da3971a \
-    https://apt.postgresql.org/pub/repos/apt/pool/main/p/postgis/postgresql-15-postgis-3_${POSTGIS_DEB_VERSION}_arm64.deb /postgresql-15-postgis-3.deb
+    https://apt-archive.postgresql.org/pub/repos/apt/pool/main/p/postgis/postgresql-15-postgis-3_${POSTGIS_DEB_VERSION}_arm64.deb /postgresql-15-postgis-3.deb
 
 FROM scratch AS postgis15-scripts-deb
 ARG POSTGIS_DEB_VERSION
 ADD --checksum=sha256:c7e617f8f97a411c25547649d6f161686a632f17eccf571171d003e40ada5f7f \
-    https://apt.postgresql.org/pub/repos/apt/pool/main/p/postgis/postgresql-15-postgis-3-scripts_${POSTGIS_DEB_VERSION}_all.deb /postgresql-15-postgis-3-scripts.deb
+    https://apt-archive.postgresql.org/pub/repos/apt/pool/main/p/postgis/postgresql-15-postgis-3-scripts_${POSTGIS_DEB_VERSION}_all.deb /postgresql-15-postgis-3-scripts.deb
 
 FROM ${POSTGRES_IMAGE}
 
