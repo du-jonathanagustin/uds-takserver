@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.4](https://github.com/jonathanagustin/uds-takserver/compare/v1.4.3...v1.4.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* **build:** fetch pinned PostGIS packages from the PGDG archive ([#956](https://github.com/jonathanagustin/uds-takserver/issues/956)) ([7d7f89c](https://github.com/jonathanagustin/uds-takserver/commit/7d7f89c8aa8e6cd7eafee7aa92ade6388220b73f))
+
 ## [1.4.3](https://github.com/jonathanagustin/uds-takserver/compare/v1.4.2...v1.4.3) (2026-11-29)
 
 
