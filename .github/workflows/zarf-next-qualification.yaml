@@ -5,6 +5,11 @@ name: Zarf Next live qualification
 
 on:
   workflow_dispatch:
+    inputs:
+      verify-cloudtak-opt-out:
+        description: Deploy the signed production beta package without CloudTAK
+        type: boolean
+        default: false
   pull_request:
     types: [opened, reopened, synchronize]
     paths:
@@ -70,7 +75,7 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    timeout-minutes: 50
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -80,7 +85,7 @@ jobs:
       - name: Install Node, uv, Helm, and UDS CLI
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
-          install_args: node uv helm aqua:defenseunicorns/uds-cli
+          install_args: node uv helm k3d aqua:defenseunicorns/uds-cli
           cache: true
 
       - name: Install Cosign
@@ -89,7 +94,23 @@ jobs:
           # renovate: datasource=github-releases depName=sigstore/cosign versioning=semver
           cosign-release: v3.1.4
 
+      - name: Restore the disposable Slim Core cluster
+        if: inputs.verify-cloudtak-opt-out
+        timeout-minutes: 12
+        run: uds run deploy-slim-core --no-progress
+
       - name: Build and verify the native package
         env:
           EXPECTED_ARCHITECTURE: ${{ matrix.arch }}
-        run: uv run --no-project --with pyyaml==6.0.3 python -B -m tests.zarf_beta_package_qualification
+          VERIFY_CLOUDTAK_OPT_OUT: ${{ inputs.verify-cloudtak-opt-out }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ "$VERIFY_CLOUDTAK_OPT_OUT" == true ]]; then
+            args+=(--verify-cloudtak-opt-out)
+          fi
+          uv run --no-project --with pyyaml==6.0.3 python -B -m tests.zarf_beta_package_qualification "${args[@]}"
+
+      - name: Delete the disposable Slim Core cluster
+        if: always() && inputs.verify-cloudtak-opt-out
+        run: k3d cluster delete uds
