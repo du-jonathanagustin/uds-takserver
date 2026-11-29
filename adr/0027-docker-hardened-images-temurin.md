@@ -38,13 +38,6 @@ normalization still interoperates with the Pepr runtime on Debian 13 OpenSSL, an
 decide how fork pull requests (no secrets) and airgap mirroring obtain DHI bases.
 The outstanding checks use the same acceptance criteria.
 
-## Not established
-
-The first qualification run includes fresh install, upgrade, airgap and Copa
-results. Dedicated Pepr key interoperability evidence, Full Core and PostgreSQL
-15 upgrade results, and the fork and airgap mirroring decision remain open.
-Whether the free Community catalog stays free is outside our control.
-
 ## First native qualification
 
 Run [45078250033](https://github.com/jonathanagustin/uds-takserver/actions/runs/45078250033) on the candidate head:
@@ -60,6 +53,15 @@ Run [45078250033](https://github.com/jonathanagustin/uds-takserver/actions/runs/
   the PKCS#8 keys, but there is no separate Pepr key interoperability control for
   Debian 13 OpenSSL.
 
-Outstanding qualification after adoption: a second clean arm64 upgrade run, the full-core
-run, signature verification evidence, and the fork pull request and airgap
-mirroring decision.
+## Qualification on main
+
+On the DHI adoption commit `005dacdf1f4bb555892b4bf636d2190a09fcbc00`,
+the [Test run](https://github.com/jonathanagustin/uds-takserver/actions/runs/45336196259)
+passed AMD64, ARM64, and AMD64 airgap installs, ordinary upgrades on both
+architectures, and PostgreSQL 15 upgrades on both architectures. The explicit
+[Full Core run](https://github.com/jonathanagustin/uds-takserver/actions/runs/45347394048)
+passed on AMD64 and ARM64.
+
+Dedicated Pepr PKCS#8 interoperability evidence, vendor signature verification,
+and a decision on base-image mirroring for fork pull requests and airgap builds
+remain open in [#852](https://github.com/jonathanagustin/uds-takserver/issues/852).
