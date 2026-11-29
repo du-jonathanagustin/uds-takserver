@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.4](https://github.com/jonathanagustin/uds-takserver/compare/v1.4.3...v1.4.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* **build:** fetch pinned PostGIS packages from the PGDG archive ([#956](https://github.com/jonathanagustin/uds-takserver/issues/956)) ([7d7f89c](https://github.com/jonathanagustin/uds-takserver/commit/7d7f89c8aa8e6cd7eafee7aa92ade6388220b73f))
+
+## [1.4.3](https://github.com/jonathanagustin/uds-takserver/compare/v1.4.2...v1.4.3) (2026-11-29)
+
+
+### Bug Fixes
+
+* **ci:** verify and retry UDS CLI downloads ([#952](https://github.com/jonathanagustin/uds-takserver/issues/952)) ([dd4d212](https://github.com/jonathanagustin/uds-takserver/commit/dd4d212159a35312bae6eb185bdc61649540a4bc))
+
 ## [1.4.2](https://github.com/jonathanagustin/uds-takserver/compare/v1.4.1...v1.4.2) (2026-11-28)
 
 
