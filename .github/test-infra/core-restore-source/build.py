@@ -26,7 +26,7 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-LOCK_SHA = '150cc24d55dfbbfc4bc1867409567fe4f812bc101ab27e001784038173651f01'
+LOCK_SHA = 'f4579977ee79cdc364a3bbee70d241680c0248c64743cfc34d8ba5eb2d708133'
 ISSUER = 'https://token.actions.githubusercontent.com'
 IDENTITY = 'https://github.com/jonathanagustin/uds-takserver/.github/workflows/core-restore-source.yaml@refs/heads/main'
 IDENTITY_REGEXP = r'^https://github\.com/jonathanagustin/uds-takserver/\.github/workflows/core-restore-source\.yaml@refs/heads/main$'
