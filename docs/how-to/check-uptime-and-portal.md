@@ -1,7 +1,8 @@
 # Check uptime probes and Portal tiles
 
-Inspect Team Awareness Kit (TAK) and CloudTAK probes and Portal entries. Check browser availability
-separately from TAK client-port health.
+Use this guide after deploying TAK Server and CloudTAK on full Unified Defense
+Stack (UDS) Core with monitoring and Portal. You’ll check what browser users
+can open and whether the TAK client ports are reachable.
 
 ## What you'll accomplish
 
@@ -10,7 +11,7 @@ as up, and Portal shows browser tiles to the intended users.
 
 ## Prerequisites
 
-- A full Unified Defense Stack (UDS) Core deployment with monitoring and Portal. Slim core installs
+- A full UDS Core deployment with monitoring and Portal. Slim core installs
   neither the Probe application programming interface (API) nor Portal.
 - TAK and CloudTAK deployed with their default uptime checks enabled.
 - Access to Grafana Explore and Portal, and the UDS command-line interface (CLI) with cluster read access.

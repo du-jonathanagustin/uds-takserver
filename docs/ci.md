@@ -94,7 +94,7 @@ The upgrade test deploys only the `takserver` package on the upgrade step when t
 | PostGIS image | `postgis-image.yaml` | changes to the PostGIS build, and by hand | Builds the PostGIS image per architecture and writes the multi-arch index. See [architecture decision record (ADR) 13](../adr/0013-build-the-postgis-image-here.md) |
 | Cosign | `cosign.yaml` | by hand only, with the `sign` input | Signs the published TAK images with keyless Cosign |
 
-The image workflows also attest the images they push. See [Verify a release](getting-started.md#verify-a-release).
+The image workflows also attest the images they push. See [Verify a release](how-to/verify-a-release.md).
 
 ## ATAK test device
 
@@ -164,7 +164,7 @@ Full Core puts that group on `validate-full-core`, per architecture, and only wh
 | Workflow | File | Runs on | What it does |
 | --- | --- | --- | --- |
 | Release Please | `release-please.yaml` | pushes to `main` | Opens or updates the release pull request. Creates a draft with its exact Git tag, verifies charts, then calls the package publisher. Promotes the draft only after both signed architecture packages and provenance verify; Docs follows promotion |
-| Release | `release.yaml` | a published release, a call from Release Please, and by hand with an existing tag | Builds the released package with its SBOM on amd64 and arm64, signs it keylessly, publishes it, and attests its build provenance. See [Verify a release](getting-started.md#verify-a-release) |
+| Release | `release.yaml` | a published release, a call from Release Please, and by hand with an existing tag | Builds the released package with its SBOM on amd64 and arm64, signs it keylessly, publishes it, and attests its build provenance. See [Verify a release](how-to/verify-a-release.md) |
 
 ## Other clusters
 

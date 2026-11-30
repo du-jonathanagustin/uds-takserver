@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.6](https://github.com/jonathanagustin/uds-takserver/compare/v1.4.5...v1.4.6) (2026-11-30)
+
+
+### Bug Fixes
+
+* **bench:** refresh the Protobuf runtime and bindings ([#967](https://github.com/jonathanagustin/uds-takserver/issues/967)) ([c0ff16c](https://github.com/jonathanagustin/uds-takserver/commit/c0ff16c570469cb90c442241bca87dc2aa1e2711))
+* **build:** pin TAKX cache build images by digest ([#964](https://github.com/jonathanagustin/uds-takserver/issues/964)) ([13351be](https://github.com/jonathanagustin/uds-takserver/commit/13351bea4f10ac41a1c4232faa55f3f836f1ba3e))
+* **ci:** align signed Core restore trials with the package CLI ([#962](https://github.com/jonathanagustin/uds-takserver/issues/962)) ([2e35d2a](https://github.com/jonathanagustin/uds-takserver/commit/2e35d2a589be2c80c34ee5bc9e4108946dfc5734))
+* **ci:** give the contour experiment a distinct Java class name ([#968](https://github.com/jonathanagustin/uds-takserver/issues/968)) ([b319261](https://github.com/jonathanagustin/uds-takserver/commit/b31926168672cf6e1d30b8282aaa22dd439b2131))
+* **ci:** pin the CLI used for Core restore provider qualification ([#960](https://github.com/jonathanagustin/uds-takserver/issues/960)) ([8ce6142](https://github.com/jonathanagustin/uds-takserver/commit/8ce6142697edb1c32d40742fb34196ba4f272ca2))
+* **ci:** stage the release predicate directly ([#966](https://github.com/jonathanagustin/uds-takserver/issues/966)) ([f5d9d8d](https://github.com/jonathanagustin/uds-takserver/commit/f5d9d8d557bad9a4e29dd4803f5e0682b99b9782))
+* **ci:** verify Python wheel hashes ([#963](https://github.com/jonathanagustin/uds-takserver/issues/963)) ([9dba59f](https://github.com/jonathanagustin/uds-takserver/commit/9dba59f3a4c6f1064f1242542d5cc25a1fff8279))
+* verify regenerated controller resources during restore ([#597](https://github.com/jonathanagustin/uds-takserver/issues/597)) ([b897c6f](https://github.com/jonathanagustin/uds-takserver/commit/b897c6ff4c61db4e6870ec35b12d244192dc5145))
+
 ## [1.4.5](https://github.com/jonathanagustin/uds-takserver/compare/v1.4.4...v1.4.5) (2026-11-29)
 
 

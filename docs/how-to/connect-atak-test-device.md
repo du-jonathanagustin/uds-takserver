@@ -1,7 +1,9 @@
 # Connect the ATAK test device
 
-Deploy the optional Android test device and provision it against the existing
-TAK Server for Team Awareness Kit (TAK) clients with the driver. Check its connection and test location.
+Use this guide on a local k3d test cluster that already runs TAK Server.
+You’ll connect an Android Tactical Assault Kit (ATAK) test device and check
+that CloudTAK shows its fixed test location. For a physical device, use
+[Provisioning device certificates](../atak-device.md#provisioning-device-certificates).
 
 ## What you'll accomplish
 

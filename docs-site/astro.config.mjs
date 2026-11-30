@@ -12,22 +12,22 @@ import { readFileSync } from 'node:fs';
 
 const versions = JSON.parse(readFileSync(new URL('./src/generated/versions.json', import.meta.url), 'utf8'));
 
-// Follow UDS's learning/concepts/tasks/reference order, scoped to one package.
+// Group docs by the reader’s task while keeping versioned page URLs stable.
 // Version topics and page slugs remain independent of this navigation grouping.
 const sidebarTemplate = [
   {
     label: 'Getting started',
     items: [
       { label: 'Home', slug: 'index' },
-      { label: 'Install and deploy', slug: 'getting-started' },
+      { label: 'Choose a path', slug: 'getting-started' },
+      { label: 'Tutorial: local test cluster', slug: 'tutorial' },
     ],
   },
   {
-    label: 'Concepts',
+    label: 'Use cases',
     items: [
-      { label: 'Networking', slug: 'networking' },
-      { label: 'Single sign-on', slug: 'sso' },
-      { label: 'Policy exemptions', slug: 'justifications' },
+      { label: 'Overview', slug: 'use-cases' },
+      { autogenerate: { directory: 'use-cases' } },
     ],
   },
   {
@@ -46,6 +46,18 @@ const sidebarTemplate = [
     ],
   },
   {
+    label: 'How it works',
+    items: [
+      { label: 'Architecture', slug: 'architecture' },
+      { label: 'Networking', slug: 'networking' },
+      { label: 'Single sign-on', slug: 'sso' },
+      { label: 'Certificates', slug: 'certificates' },
+      { label: 'Startup order', slug: 'startup-order' },
+      { label: 'Memory sizing', slug: 'memory-sizing' },
+      { label: 'Policy exemptions', slug: 'justifications' },
+    ],
+  },
+  {
     label: 'Project',
     items: [
       { label: 'Building images', slug: 'building' },
@@ -54,6 +66,7 @@ const sidebarTemplate = [
       { label: 'Benchmarks', slug: 'benchmarks' },
       { label: 'Contributing', slug: 'contributing' },
       { label: 'Reporting a vulnerability', slug: 'security' },
+      { label: 'Licensing and export', slug: 'licensing' },
       { label: 'Changelog', slug: 'changelog' },
       { label: 'Architecture decisions', items: [{ autogenerate: { directory: 'adr' } }] },
     ],

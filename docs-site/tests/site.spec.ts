@@ -9,27 +9,27 @@ async function head(page: Page, path: string): Promise<APIResponse> {
   return page.request.fetch(path, { method: 'HEAD' });
 }
 
-test('home page links the four tasks and the theme toggle changes the document', async ({ page }) => {
+test('home page links the four documentation paths and the theme toggle changes the document', async ({ page }) => {
   await page.goto('');
   await expect(page.getByRole('heading', { level: 1, name: 'TAK Server on UDS' })).toBeVisible();
   await expect(page.locator('.hero .tagline')).toHaveText('All-in-one solution for packaging, deploying, and operating TAK Server');
   await expect(page.locator('.hero .actions')).toHaveCount(0);
   await expect(page.locator('.hero .project-wordmark')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Deploy', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Learn by doing', exact: true })).toHaveAttribute(
     'href',
-    '/uds-takserver/main/getting-started/#deploy-a-release',
+    '/uds-takserver/main/getting-started/#quick-start',
   );
-  await expect(page.getByRole('link', { name: 'Upgrade', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Complete a task', exact: true })).toHaveAttribute(
     'href',
-    '/uds-takserver/main/getting-started/#upgrade-from-06',
+    '/uds-takserver/main/how-to/backup-and-restore/',
   );
-  await expect(page.getByRole('link', { name: 'Back up', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Look up a setting', exact: true })).toHaveAttribute(
     'href',
-    '/uds-takserver/main/data/#backup',
+    '/uds-takserver/main/configuration/#values',
   );
-  await expect(page.getByRole('link', { name: 'Reference', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Understand how it works', exact: true })).toHaveAttribute(
     'href',
-    '/uds-takserver/main/getting-started/#documentation',
+    '/uds-takserver/main/networking/',
   );
 
   const theme = page.getByLabel('Select theme').first();
@@ -95,7 +95,7 @@ test('Getting started serves the demo videos without preloading them', async ({ 
 });
 
 test('architecture diagrams render their labels', async ({ page }) => {
-  await page.goto('getting-started/#architecture', { waitUntil: 'domcontentloaded' });
+  await page.goto('architecture/', { waitUntil: 'domcontentloaded' });
   const diagrams = page.locator('pre.mermaid svg');
   await expect(diagrams).toHaveCount(2, { timeout: 15_000 });
   await expect(diagrams.first()).toContainText('Browser');

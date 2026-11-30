@@ -2,11 +2,15 @@
 
 Replace this title with an action and remove these instructions before publishing.
 Copy this file to a descriptive filename without a leading underscore. The docs
-site discovers those files automatically; this template is not published.
+site discovers those files automatically. The template stays out of the site.
+
+Open with the task, the intended reader or deployment, and when to use the
+guide. Assume the reader arrived directly from search. Link to tutorials,
+settings, and background where they help the reader continue.
 
 ## What you'll accomplish
 
-Describe the observable result and the scope of the task in one paragraph.
+Describe what the reader will be able to verify after completing the task.
 
 ## Prerequisites
 

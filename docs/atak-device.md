@@ -4,6 +4,18 @@
 
 The device runs a Team Awareness Kit (TAK) client. It is optional and separate from the TAK package. Nothing in `zarf.yaml` or the default tests deploys it. The dedicated workflow `.github/workflows/atak-e2e.yaml` builds and deploys it on the normal test cluster.
 
+This page is the reference for the test device: its requirements, images,
+certificate, network rules, and policy exemptions. Each section stands on its
+own.
+
+- To deploy the device and connect it step by step, follow
+  [Connect the ATAK test device](how-to/connect-atak-test-device.md).
+- To give a physical device a certificate, see
+  [Provisioning device certificates](#provisioning-device-certificates).
+- To see why a test device is useful, read [Develop and test TAK integrations](use-cases/develop-and-test.md).
+
+![The ATAK test device's phone view at atak.uds.dev, with the callsign ATAK-DEVICE (TEST LOCATION)](../docs-site/public/demo/atak-device.webp)
+
 [![Demo clip: ATAK-CIV in a KubeVirt VM connects to the same TAK Server with its client certificate](../docs-site/public/demo/demo-clip-atak-device.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-44802574418-attempt-1/demo-clip-atak-device.mp4)
 
 ## Requirements

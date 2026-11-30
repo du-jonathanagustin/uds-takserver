@@ -2,6 +2,15 @@
 
 Unified Defense Stack (UDS) Core's policy engine validates and mutates every pod. A package has to keep its exemptions small and say why each one exists. This page lists every `Exemption` the package renders, and the one the optional ATAK test device adds, and the places where it deliberately differs from the default UDS posture.
 
+Read it to review the package's security posture, or before you add an
+exemption. It explains each decision and records the evidence. Each section
+stands on its own.
+
+- To add an exemption, see [Adding an exemption](#adding-an-exemption).
+- For the network rules, read [Networking](networking.md).
+- For how the package is installed without internet access, see
+  [Airgap validation](#airgap-validation).
+
 `.github/scripts/check-exemptions.sh` renders the chart, reads `atak/deploy/*.yaml`, and fails when an `Exemption` has no `## <name>` section on this page. hk runs it when the chart, `atak/deploy/`, this page or the script changes. Add the section in the same change that adds the exemption.
 
 `tests/exemptions.sh` (task `test:exemptions`, part of `test:all` on amd64 and arm64) audits the live cluster the way the UDS Core audit guide does. It fails in either of these cases:

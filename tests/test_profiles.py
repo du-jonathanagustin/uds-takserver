@@ -102,7 +102,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_documented_limit_sums(self):
         # Admission sets the plugins limit to 512Mi. NATS limits are 128Mi + 32Mi.
-        # docs/profiles.md and docs/configuration.md quote these sums.
+        # docs/profiles.md and docs/memory-sizing.md quote these sums.
         plugins = 512
         small_tak = 1280 + 1536 + 1536 + 512 + 1536 + plugins
         small_cloud = 768 + 512 + 128 + 512
@@ -111,7 +111,7 @@ class ProfileTests(unittest.TestCase):
         prod_tak = 2048 + 2048 + 1536 + 512 + 1536 + plugins
         prod_cloud = 1024 + 512 + 128 + 1024
         self.assertEqual(prod_tak + prod_cloud + nats, 11040)
-        for doc in ("docs/profiles.md", "docs/configuration.md"):
+        for doc in ("docs/profiles.md", "docs/memory-sizing.md"):
             self.assertIn("8992Mi", (ROOT / doc).read_text(encoding="utf-8"), doc)
         self.assertIn("11040Mi", (ROOT / "docs/profiles.md").read_text(encoding="utf-8"))
 

@@ -2,6 +2,20 @@
 
 [CloudTAK](https://github.com/dfpc-coe/CloudTAK) is a browser map client for TAK Server in the Team Awareness Kit (TAK) ecosystem. The optional `cloudtak` component runs it at `https://map.<domain>/`, next to the TAK web user interface (UI), and connects it to the TAK Server in the `takserver` namespace. The component adds three Ingress rules to TAK Server's `Package` custom resource (CR).
 
+This page is the reference for the CloudTAK component: what it deploys, how its
+image is built, how sign-in works, what it provides and what it does not, and its
+network rules, basemap, and tests. Each section stands on its own.
+
+- To let a person use the map, follow [Give people access](how-to/manage-access.md).
+- To see what teams use the map for, read [Use cases](use-cases.md).
+- For the sign-in design it builds on, read [Single sign-on](sso.md).
+
+In short, the map, Cursor on Target (CoT) data from TAK, and the admin pages
+work. Features that store files do not, because the component deploys no S3
+store. See [What is deployed](#what-is-deployed).
+
+![The CloudTAK map at map.uds.dev, showing the position of the ATAK test device](../docs-site/public/demo/cloudtak-map.webp)
+
 ## What is deployed
 
 | Object | Namespace | Purpose |
