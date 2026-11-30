@@ -263,20 +263,22 @@ def main():
     parser.add_argument('--index', required=True)
     parser.add_argument('--digest')
     parser.add_argument('--verified-output')
+    parser.add_argument('--predicate-output')
     args = parser.parse_args()
     try:
+        require(bool(args.predicate_output) == (args.mode == 'prepare'))
         if args.mode == 'prepare':
             require(bool(args.digest) and args.verified_output is None)
             metadata = trusted_metadata(args.digest)
             raw = registry_index(args.digest)
             generated = predicate(metadata, raw)
             # Tokens remain in the API transports. Only exact public identity
-            # fields validated by predicate() may reach these files or stdout.
+            # fields validated by predicate() may reach the staged files.
             encoded_metadata = encode_public(metadata)
             encoded_predicate = encode_public(generated)
             stage(args.metadata, encoded_metadata)
             stage(args.index, raw)
-            print(encoded_predicate.decode())
+            stage(args.predicate_output, encoded_predicate)
             return 0
         metadata, raw = decode(read(args.metadata)), read(args.index)
         if args.mode == 'verify-live':

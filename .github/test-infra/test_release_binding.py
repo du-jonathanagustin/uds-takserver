@@ -303,7 +303,8 @@ class BindingTests(unittest.TestCase):
             # an existing permissive mode from a previous preparation attempt.
             meta.write_text('previous'); meta.chmod(0o644)
             args = ['binding', 'prepare', '--metadata', str(meta), '--index', str(index),
-                    '--digest', self.metadata['indexDigest']]
+                    '--digest', self.metadata['indexDigest'],
+                    '--predicate-output', str(root/'predicate.json')]
             with patch.dict(os.environ, env, clear=True), patch.object(sys, 'argv', args), \
                     patch.object(B, 'trusted_metadata', side_effect=lambda digest:
                                  trusted_metadata(digest, api=api, head='2'*40)), \
@@ -313,13 +314,16 @@ class BindingTests(unittest.TestCase):
                 self.assertEqual(B.main(), 0)
             self.assertEqual(json.loads(meta.read_bytes()), self.metadata)
             self.assertEqual(index.read_bytes(), self.raw)
-            self.assertEqual(json.loads(stdout.getvalue()), B.predicate(self.metadata, self.raw))
+            self.assertEqual(stdout.getvalue(), '')
+            predicate = root/'predicate.json'
+            self.assertEqual(json.loads(predicate.read_bytes()), B.predicate(self.metadata, self.raw))
+            self.assertEqual(stat.S_IMODE(predicate.stat().st_mode), 0o600)
             self.assertEqual(stderr.getvalue(), '')
-            for output in (meta.read_text(), index.read_text(), stdout.getvalue(), stderr.getvalue()):
+            for output in (meta.read_text(), index.read_text(), predicate.read_text(), stdout.getvalue(), stderr.getvalue()):
                 self.assertNotIn(sentinel, output)
             self.assertEqual(stat.S_IMODE(meta.stat().st_mode), 0o600)
             self.assertEqual(stat.S_IMODE(index.stat().st_mode), 0o600)
-            self.assertEqual({path.name for path in root.iterdir()}, {'metadata.json', 'index.json'})
+            self.assertEqual({path.name for path in root.iterdir()}, {'metadata.json', 'index.json', 'predicate.json'})
 
     def test_prepare_refuses_extra_private_fields_and_oversized_identity_before_writes(self):
         for section in (None, 'release', 'workflow', 'oversized'):
@@ -333,7 +337,8 @@ class BindingTests(unittest.TestCase):
             with self.subTest(section=section), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory); meta = root/'metadata.json'; index = root/'index.json'
                 args = ['binding', 'prepare', '--metadata', str(meta), '--index', str(index),
-                        '--digest', self.metadata['indexDigest']]
+                        '--digest', self.metadata['indexDigest'],
+                    '--predicate-output', str(root/'predicate.json')]
                 with patch.object(sys, 'argv', args), \
                         patch.object(B, 'trusted_metadata', return_value=metadata), \
                         patch.object(B, 'registry_index', return_value=self.raw), \
