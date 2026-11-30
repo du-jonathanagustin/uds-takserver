@@ -1,8 +1,9 @@
 # Prepare a TAKX desktop connection
 
-Prepare a dedicated desktop-client identity and a repeatable compatibility check.
-TAKX interoperability with this deployment is **not yet verified**. This guide
-records the setup to test; it does not claim a working installer or import flow.
+Use this guide to test an existing TAKX desktop installation against TAK
+Server on Unified Defense Stack (UDS). You’ll prepare a dedicated test
+certificate and check which features work. TAKX interoperability is still
+unverified for this deployment.
 
 ## What you'll accomplish
 
@@ -12,7 +13,7 @@ Record the results in [the compatibility issue](https://github.com/jonathanagust
 
 ## Prerequisites
 
-- A working [Team Awareness Kit (TAK) deployment](../getting-started.md#install), the Unified Defense Stack (UDS) command-line interface (CLI), Python 3,
+- A working [Team Awareness Kit (TAK) deployment](deploy-a-release.md), the UDS command-line interface (CLI), Python 3,
   and permission to create `TakClient` resources and read their device Secrets.
 - An approved TAKX installation on a test workstation. Record its version,
   source, operating system and plugins. This repository supplies no installer.

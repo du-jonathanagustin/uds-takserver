@@ -1,0 +1,130 @@
+<!-- Copyright 2026 uds-takserver authors -->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+
+# Licensing and export information
+
+This page lists the license of this repository and of each component the
+package builds or redistributes, where each component's source comes from, and
+what is known about export control. Read it before you redistribute the package,
+modify a component, or need to answer a compliance question. It records facts
+about the project. It is not legal advice, and it is not a legal determination.
+
+## This repository
+
+The files in this repository are licensed under
+[GPL-3.0-only](../LICENSE). Copyright © 2026 uds-takserver authors. Source files
+carry a Software Package Data Exchange (SPDX) license header, and
+`uds run lint:all` checks for it.
+
+## Components built from source
+
+The package builds these components from public source at a pinned tag. Each is
+a git submodule under `upstream/`, so the exact source for a release is
+recorded in this repository.
+
+| Component | Source | Pinned at | License | Used for |
+| --- | --- | --- | --- | --- |
+| TAK Server | [TAK-Product-Center/Server](https://github.com/TAK-Product-Center/Server) | `5.7-RELEASE-14` | GPL-3.0 | The six TAK images |
+| CloudTAK | [dfpc-coe/CloudTAK](https://github.com/dfpc-coe/CloudTAK) | `v13.112.3` | AGPL-3.0 | The `cloudtak` image |
+| ATAK-CIV | [TAK-Product-Center/atak-civ](https://github.com/TAK-Product-Center/atak-civ) | `5.5.1.10` | GPL-3.0 | The optional test device only. It is a separate package |
+
+No private or access-controlled source is used. The TAK images are not pulled
+from a private registry. They are built here from the public tag. See
+[Building the images](building.md).
+
+## Other components in the package
+
+The package also carries images and charts from other projects, each under its
+own license. The software bills of materials (SBOMs) inside each release
+package list every component and its license, and are the authoritative record
+for a given release.
+
+| Component | License |
+| --- | --- |
+| PostgreSQL | PostgreSQL License |
+| PostGIS | GPL-2.0-or-later |
+| Apache Ignite | Apache-2.0 |
+| NATS server and config reloader | Apache-2.0 |
+| Velero, when file-system backup is on | Apache-2.0 |
+| ws-scrcpy, in the test device viewer | MIT |
+
+## What redistribution involves
+
+A release package contains container images built from GPL-3.0 and AGPL-3.0
+source. If you redistribute the package or a modified version of it, those
+licenses apply to you. In particular:
+
+- The corresponding source for the TAK and CloudTAK images is the pinned
+  upstream tag plus the build files and patches in this repository, under
+  `.github/container-and-chart/`. The TAK image build applies one patch to the
+  TAK Server source, `cacheconfig-listener.patch`.
+- CloudTAK is under the AGPL-3.0, which also covers offering a modified version
+  to users over a network. This package replaces CloudTAK's start script, adds
+  sign-in, bootstrap, and basemap scripts next to it, and patches one
+  dependency library in the built image, `@tak-ps/node-tak`, with
+  `patch-node-tak.mjs`. It does not edit CloudTAK's own application source
+  files. All of these files are in this repository.
+- The package does not include TAK client applications other than the optional
+  ATAK-CIV test device, which is built from the public source and signed with the
+  debug keystore that ships in that repository.
+- The ATAK-CIV build includes binary libraries that the upstream repository
+  supplies without source and describes as proprietary: the MrSID Decode SDK,
+  which contains Kakadu, and PGSC Mobile Video. Their own licenses govern
+  redistribution.
+- The TAK Server images do not contain the WebTAK application. The upstream
+  source repository does not include it.
+
+Check each license's full text for your own situation.
+
+## Relationship to the upstream projects
+
+TAK Server on UDS is an independent packaging project. It is not affiliated
+with or endorsed by the TAK Product Center, the CloudTAK publisher, or Defense
+Unicorns. Product names identify the software and platform this project
+integrates.
+
+The names TAK Server, ATAK, CloudTAK, and Unified Defense Stack (UDS) are
+used only to say which software and platform the package contains or runs on.
+Trademarks belong to their owners. The UDS Portal tile icons this package
+supplies are drawn for this project and are not upstream artwork.
+
+## Export control
+
+The following are facts about the project. They are not a classification.
+
+- Every component is built from source code that its authors published in a
+  public repository, at the tags listed above.
+- This repository adds deployment configuration, build files, tests, and
+  documentation. All of it is public under GPL-3.0-only.
+- The software uses cryptography: Transport Layer Security (TLS), client
+  certificates, and PKCS#12 keystores.
+- The maintainers have not obtained an export classification for this
+  repository or its release packages.
+
+The TAK Product Center, which publishes TAK Server and ATAK-CIV, makes these
+statements. They are quoted as the publisher wrote them and are not this
+project's own classification.
+
+| Component | Publisher statement | Where |
+| --- | --- | --- |
+| ATAK-CIV | "ATAK-CIV is subject to the Export Administration Regulations (EAR) administered by the Department of Commerce, Bureau of Industry and Security (BIS), which advises this item is classified as EAR99." | Footer of [tak.gov](https://tak.gov/), read 2026-11-30 |
+| TAK Server | "Distribution Statement A: Approved for public release; distribution is unlimited." | Source at tag `5.7-RELEASE-14`, for example `src/takserver-package/build.gradle` |
+| Other TAK products | "Other TAK-CIV Product Lines are currently being evaluated for commodity determination." | Footer of [tak.gov](https://tak.gov/), read 2026-11-30 |
+
+The publisher's software license agreement also says that TAK software "is
+subject to United States export control laws". No publisher statement was found
+for CloudTAK.
+
+Whether an export regulation, such as the International Traffic in Arms
+Regulations (ITAR) or the EAR, applies to
+your use depends on your circumstances. Ask your export compliance office or
+legal counsel before you transfer the package across a border or to a
+restricted party.
+
+## Related documentation
+
+- [Verify a release](how-to/verify-a-release.md) shows how to check a package's
+  signature and build provenance.
+- [Building the images](building.md) describes where each image's source comes from.
+- [Security policy](../SECURITY.md)
+- [Contributing](../CONTRIBUTING.md) covers the license of contributions.

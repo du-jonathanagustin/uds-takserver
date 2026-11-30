@@ -2,6 +2,14 @@
 
 Use this page to check database settings, choose a backup method, restore data, and find logs for Team Awareness Kit (TAK) services.
 
+It is the reference for the TAK and CloudTAK databases: their settings, how the
+PostgreSQL 15 to 18 upgrade works, the backup methods and what each one covers,
+and the log queries. Each section stands on its own.
+
+- To back up or restore step by step, follow [Back up and restore](how-to/backup-and-restore.md).
+- To upgrade an existing 0.6 install, follow [Upgrade from 0.6 to 0.7](how-to/upgrade-from-0-6.md).
+- For the storage-class variables, see [Configuration](configuration.md#values).
+
 [![Demo clip: deploy the last signed release, upgrade it in place, and check that TAK's CA, keystore, a database row and its volume are unchanged](../docs-site/public/demo/demo-clip-upgrade.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-44802574418-attempt-1/demo-clip-upgrade.mp4)
 
 ## Postgres

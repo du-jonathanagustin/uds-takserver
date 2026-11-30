@@ -14,7 +14,11 @@ const guides = [
   'check-uptime-and-portal',
   'connect-atak-test-device',
   'connect-takx-desktop',
+  'deploy-a-release',
+  'install-the-tools',
+  'manage-access',
   'upgrade-from-0-6',
+  'verify-a-release',
 ];
 
 test('the operational guides are published and use the how-to sections', () => {

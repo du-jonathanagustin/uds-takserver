@@ -1,7 +1,8 @@
 # Upgrade from 0.6 to 0.7
 
-Migrate PostgreSQL and certificates from 0.6 to 0.7. Verify that existing data
-and client identities survive.
+Use this guide if your deployed TAK Server package is version 0.6 and you are
+moving to 0.7. This migration requires downtime and moves both databases from
+PostgreSQL 15 to 18. The [release notes](../../CHANGELOG.md) cover other versions.
 
 ## What you'll accomplish
 
@@ -13,7 +14,7 @@ volumes to PostgreSQL 18, and keep the deploy-time certificate authority (CA) an
 - An existing 0.6 deployment and permission to upgrade its UDS bundle.
 - The UDS command-line interface (CLI) and `kubectl`, with the intended cluster context selected.
 - A tested recovery plan for both database volumes and certificate Secrets.
-- A selected, signed 0.7 release, verified using [Verify a release](../getting-started.md#verify-a-release).
+- A selected, signed 0.7 release, verified using [Verify a release](verify-a-release.md).
 
 ## Before you begin
 
@@ -28,6 +29,32 @@ certificate objects as described in [Backup](../data.md#backup).
 > server writes to them, changing the image tag back does not roll back the
 > database. Rollback requires the pre-upgrade volume snapshot or a database
 > restored from the pre-upgrade dump.
+
+### What changes on an existing install
+
+The first deploy of 0.7 changes the following:
+
+- **UDS Core 1.16.0.** The test bundle moved `core-base` from 1.15.2 to 1.16.0.
+  The `takserver-oidc` module is built with Pepr 2.0.7, the version Core 1.16.0
+  runs. The package does not carry the Pepr controller image. It uses the one UDS
+  Core put in the Zarf registry. Upgrade Core first, or deploy both from one
+  bundle as `bundle/uds-bundle.yaml` does.
+- **PostgreSQL 15 to 18.** Each TAK and CloudTAK database moves to PostgreSQL 18
+  in place when its pod first starts. See
+  [Upgrading from PostgreSQL 15](../data.md#upgrading-from-postgresql-15).
+- **Keystore password.** An install with ConfigMap `cert-migration` keeps the old
+  `atakatak` keystore password, because its certificates were made with that
+  password. A new install gets a random password in Secret `takserver-keystore`.
+  See [Certificates](../certificates.md).
+- **Private keys leave the ConfigMap.** The certificate Job moves private keys
+  and keystores from `cert-migration` to Secrets `takserver-certs` and
+  `takserver-ca-key`. Enrolled clients still chain to the same certificate
+  authority (CA).
+- **Gzipped dumps.** The dump CronJobs now write key `dump.sql.gz`. A Secret from
+  0.6 with key `dump.sql` still restores. See [Backup](../data.md#backup).
+
+The new variables `FILESYSTEM_BACKUP` and `POSTGRES_STORAGE_CLASS` default to off
+and empty, so they change nothing on an upgrade.
 
 ## Steps
 
@@ -107,5 +134,5 @@ the PostgreSQL 15 baseline job uses release 0.6.0 explicitly.
 ## Related documentation
 
 - [PostgreSQL migration details](../data.md#upgrading-from-postgresql-15)
-- [Certificate handling](../configuration.md#certificates)
+- [Certificates](../certificates.md)
 - [PostgreSQL in-place upgrade decision](../../adr/0018-upgrade-postgres-in-place.md)

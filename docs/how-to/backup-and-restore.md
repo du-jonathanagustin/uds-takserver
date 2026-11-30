@@ -1,7 +1,8 @@
 # Back up and restore TAK Server
 
-Back up fresh logical database dumps with Velero. Restore the namespaces into a
-recovery environment, then load the dumps.
+Use this guide to recover TAK Server and CloudTAK on a full Unified Defense
+Stack (UDS) Core deployment with Velero. It covers both application namespaces
+and their logical database dumps. Restore into a separate recovery environment.
 
 ## What you'll accomplish
 
@@ -10,7 +11,7 @@ so enrolled clients can reconnect with their certificates.
 
 ## Prerequisites
 
-- A full Unified Defense Stack (UDS) Core deployment with Velero, an available backup storage location,
+- A full UDS Core deployment with Velero, an available backup storage location,
   and access to its backup bucket from the recovery environment. Slim core does
   not include Velero.
 - `kubectl`, the UDS command-line interface (CLI), and a Velero CLI compatible with the installed server.

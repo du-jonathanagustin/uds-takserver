@@ -3,12 +3,12 @@
 
 import { expect, test } from '@playwright/test';
 
-test('the UDS-style groups keep the active reference visible and unrelated project pages collapsed', async ({ page }) => {
+test('the documentation groups keep the active reference visible and unrelated project pages collapsed', async ({ page }) => {
   await page.goto('configuration/');
   const sidebar = page.locator('.sidebar-content');
   const labels = await sidebar.locator('ul.top-level > li > details > summary').allTextContents();
   expect(labels.map((label) => label.trim())).toEqual([
-    'Getting started', 'Concepts', 'How-to guides', 'Reference', 'Project',
+    'Getting started', 'Use cases', 'How-to guides', 'Reference', 'How it works', 'Project',
   ]);
   const reference = sidebar.locator('details').filter({
     has: page.locator('summary').filter({ hasText: /^Reference$/ }),
@@ -26,21 +26,21 @@ test('the UDS-style groups keep the active reference visible and unrelated proje
   await expect.poll(() => project.evaluate((element) => element.hasAttribute('open'))).toBe(true);
 });
 
-test('concepts and installation retain their routes and expand their own navigation group', async ({ page }) => {
+test('explanations and installation retain their routes and expand their own navigation group', async ({ page }) => {
   await page.goto('networking/');
   const sidebar = page.locator('.sidebar-content');
-  const concepts = sidebar.locator('details').filter({
-    has: page.locator('summary').filter({ hasText: /^Concepts$/ }),
+  const explanations = sidebar.locator('details').filter({
+    has: page.locator('summary').filter({ hasText: /^How it works$/ }),
   });
-  await expect.poll(() => concepts.evaluate((element) => element.hasAttribute('open'))).toBe(true);
-  await expect(concepts.getByRole('link', { name: 'Networking', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect.poll(() => explanations.evaluate((element) => element.hasAttribute('open'))).toBe(true);
+  await expect(explanations.getByRole('link', { name: 'Networking', exact: true })).toHaveAttribute('aria-current', 'page');
   // Navigation assertions do not depend on third-party README badge images.
   await page.goto('getting-started/', { waitUntil: 'domcontentloaded' });
   const gettingStarted = sidebar.locator('details').filter({
     has: page.locator('summary').filter({ hasText: /^Getting started$/ }),
   });
   await expect.poll(() => gettingStarted.evaluate((element) => element.hasAttribute('open'))).toBe(true);
-  await expect(gettingStarted.getByRole('link', { name: 'Install and deploy', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(gettingStarted.getByRole('link', { name: 'Choose a path', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('the search bar supports the keyboard shortcut and returns focus on Escape', async ({ page }) => {

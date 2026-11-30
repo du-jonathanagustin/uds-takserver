@@ -54,6 +54,22 @@ pages are discovered automatically by the docs sync and How-to sidebar; the
 template stays out of the published site. Existing reference pages keep their
 URLs when a how-to guide is added.
 
+The documentation follows [Diátaxis](https://diataxis.fr/). Give each page one
+job, and link to the others instead of mixing them:
+
+| Type | Purpose | Where |
+| --- | --- | --- |
+| Tutorial | Teach a newcomer by doing | `docs/tutorial.md` |
+| How-to guide | Complete one task | `docs/how-to/` |
+| Reference | State facts to look up | for example `docs/reference.md` and `docs/configuration.md` |
+| Explanation | Explain how and why | for example `docs/architecture.md`, and one page for each use case in `docs/use-cases/` |
+
+Write every page so it works as the first page a reader sees. Start with what
+the page covers, who it is for, and where to go for a different need. Do not
+rely on the reader having read another page first: avoid "above" and "as
+described earlier", and link to what a reader needs. Pages under
+`docs/use-cases/` are discovered automatically, like the how-to guides.
+
 - Shell scripts use strict mode (`set -euo pipefail`) and pass shellcheck.
 - YAML passes yamllint with [`.yamllint`](.yamllint).
 - Dockerfiles pass hadolint with [`.hadolint.yaml`](.hadolint.yaml).
