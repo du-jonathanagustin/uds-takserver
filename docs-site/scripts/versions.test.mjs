@@ -75,7 +75,7 @@ test('published root and main landing prose explains abbreviations at first use'
     const html = readFileSync(path.join(site, 'dist', prefix, 'index.html'), 'utf8');
     const start = html.indexOf('Team Awareness Kit (TAK) Server on ');
     assert.ok(start >= 0, `${prefix || 'root'} must publish the revised project introduction`);
-    assert.match(html.slice(start), /^Team Awareness Kit \(TAK\) Server on Defense Unicorns[^<]* <a href="https:\/\/docs\.defenseunicorns\.com\/">Unified Defense Stack \(UDS\)<\/a>/);
+    assert.match(html.slice(start), /^Team Awareness Kit \(TAK\) Server on <a href="https:\/\/docs\.defenseunicorns\.com\/">Defense Unicorns(?:’|&#8217;)<\/a> <a href="https:\/\/docs\.defenseunicorns\.com\/">Unified Defense Stack \(UDS\)<\/a>/);
     const prose = html.slice(start).replace(/<[^>]*>/g, ' ');
     for (const [abbreviation, definition] of definitions) {
       const defined = prose.indexOf(definition);
