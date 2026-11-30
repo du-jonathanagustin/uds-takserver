@@ -198,7 +198,8 @@ jobs:
             candidate=bundle/full/uds-bundle.qualified.yaml
             cp -- "$definition" "$RUNNER_TEMP/full-core-original.yaml"
             trap 'mv -- "$RUNNER_TEMP/full-core-original.yaml" "$definition"' EXIT
-            python3 -m pip install pyyaml==6.0.3 zstandard==0.25.0
+            python3 -m pip --isolated install --no-deps --only-binary=:all: --require-hashes \
+              -r .github/test-infra/core-restore-source/requirements.txt
             python3 .github/test-infra/core-restore-source/full_core.py \
               --provider-dir "$RUNNER_TEMP/qualified-core-provider" \
               --cli "$(command -v uds)" \

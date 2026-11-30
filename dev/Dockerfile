@@ -14,7 +14,7 @@ RUN sh /tmp/uds-dev-install-tools /usr/local/bin \
     && rm /tmp/uds-dev-install-tools
 
 COPY requirements.txt /tmp/uds-dev-requirements.txt
-RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action=ignore -r /tmp/uds-dev-requirements.txt \
+RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action=ignore --only-binary=:all: --require-hashes -r /tmp/uds-dev-requirements.txt \
     && rm /tmp/uds-dev-requirements.txt \
     && ln -s /usr/local/bin/python3 /usr/bin/python3
 
