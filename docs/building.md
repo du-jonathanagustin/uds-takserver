@@ -20,6 +20,22 @@ The builder stage copies the files, removes the submodule's `.git` pointer file,
 
 Renovate's `git-submodules` manager is on. `.gitmodules` sets `branch = 5.7-RELEASE-14`, so Renovate looks for newer `X.Y-RELEASE-N` tags and moves the pinned commit, the tag in `.gitmodules`, and the other `5.7-RELEASE-14` strings in one pull request.
 
+
+## Changes this build makes to the source
+
+The image build applies every `.patch` file in [`.github/container-and-chart/docker/`](../.github/container-and-chart/docker/) with `git apply` before it compiles. Each one is named, dated and described in the image's `NOTICE.md`, and a unit test fails if a patch is missing from that notice.
+
+| Patch | What it changes |
+| --- | --- |
+| `cacheconfig-listener.patch` | Registers the configuration listener only when cluster cache configuration is on. See [Single sign-on](sso.md) |
+| `mission-route-paths.patch` | Gives three mission routes the paths their handlers were written for. Upstream 5.7-RELEASE-14 maps each to the same path as another route, so every call to any of the six failed with a 500 |
+
+Copa is a different step: it updates operating system packages in the finished image and does not touch the TAK Server code.
+
+## Maven Central
+
+The Gradle builds read Maven Central through Google's mirror first, `https://maven-central.storage-download.googleapis.com/maven2/`, because Maven Central answered `429` to shared CI runners. [`maven-central-mirror.init.gradle`](../.github/container-and-chart/docker/maven-central-mirror.init.gradle) adds the mirror ahead of the repositories the build already declares and removes none of them, so anything the mirror lacks still comes from its original source. The Federation Hub image build uses the same file.
+
 ## Running the build
 
 The host needs a container runtime. Docker Buildx is the supported one. It builds for the machine's architecture unless you set `PLATFORMS`.

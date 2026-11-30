@@ -41,6 +41,7 @@ const sidebarTemplate = [
       { label: 'TAK Server', slug: 'configuration' },
       { label: 'CloudTAK', slug: 'cloudtak' },
       { label: 'ATAK test device', slug: 'atak-device' },
+      { label: 'Federation Hub', slug: 'federation-hub' },
       { label: 'Data', slug: 'data' },
       { label: 'Values profiles', slug: 'profiles' },
     ],
@@ -62,6 +63,7 @@ const sidebarTemplate = [
     items: [
       { label: 'Building images', slug: 'building' },
       { label: 'CI workflows', slug: 'ci' },
+      { label: 'API tests', slug: 'api-testing' },
       { label: 'Review rules for main', slug: 'branch-protection' },
       { label: 'Benchmarks', slug: 'benchmarks' },
       { label: 'Contributing', slug: 'contributing' },

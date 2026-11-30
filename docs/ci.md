@@ -66,6 +66,10 @@ removed before redirecting, and descriptor digest/size and source bindings still
 apply. Unknown destinations continue to fail; signed URLs and tokens are not
 added to diagnostics.
 
+## API test suite
+
+The amd64 install job runs the TAK Server API suite against the cluster it has just created, after the install test passes. The cluster is discarded with the job, so the suite's writes reach nothing that is kept. A second workflow, `api-suite-standalone.yaml`, builds one TAK Server from the submodule and runs the same suite against it with both logins. See [API test suite](api-testing.md).
+
 ## Airgap install check
 
 Test includes an amd64 airgap install variant. It prepares the package and
@@ -92,6 +96,7 @@ The upgrade test deploys only the `takserver` package on the upgrade step when t
 | Container | `container.yaml` | changes to `.github/container-and-chart/`, the TAK submodule, or the workflow, and by hand | Builds the six TAK images on native amd64 and arm64 runners when their inputs changed, scans them, writes software bills of materials (SBOMs), and joins the two architectures into one index. See [Building the images](building.md) |
 | CloudTAK image | `cloudtak-image.yaml` | changes to the CloudTAK submodule or its build, and by hand | Builds the CloudTAK image per architecture and writes the multi-arch index. See [CloudTAK](cloudtak.md#image) |
 | PostGIS image | `postgis-image.yaml` | changes to the PostGIS build, and by hand | Builds the PostGIS image per architecture and writes the multi-arch index. See [architecture decision record (ADR) 13](../adr/0013-build-the-postgis-image-here.md) |
+| Federation Hub image | `fedhub-image.yaml` | changes to the hub's build, its chart, or the TAK submodule, and by hand | Builds the Federation Hub image per architecture, runs its smoke test and installs the chart in four configurations on a k3d cluster. On `main` it pushes the tested image, writes the multi-arch index and attests both. See [Federation Hub](federation-hub.md) |
 | Cosign | `cosign.yaml` | by hand only, with the `sign` input | Signs the published TAK images with keyless Cosign |
 
 The image workflows also attest the images they push. See [Verify a release](how-to/verify-a-release.md).
