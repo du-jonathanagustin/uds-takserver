@@ -132,6 +132,20 @@ packages:
           values:
             - path: quic.enabled
               value: true
+            # Non-default TAK Server settings, so every install test proves
+            # that coreConfig values reach the running server and not only
+            # the rendered file. tests/coreconfig-values.sh reads them back.
+            # The outgoing connection is disabled and points at a reserved
+            # name, so the server never tries to connect.
+            - path: coreConfig.buffer.missionUidLimit
+              value: 4096
+            - path: coreConfig.federation.outgoing
+              value:
+                - name: ci-outgoing
+                  address: federation-hub.invalid
+                  port: 9102
+                  enabled: false
+                  reconnectInterval: 45
         takserver:
           valuesFiles:
             - test-values.yaml

@@ -73,3 +73,239 @@ which Helm treats as true, so compare the text.
 {{- end -}}
 {{- $phase -}}
 {{- end -}}
+
+{{/*
+CoreConfig sections rendered from .Values.coreConfig. prereqs.yaml puts each
+one where files/config/CoreConfig.xml has the matching TAK_* marker. With the
+default values every section renders the text the file used to carry, so the
+ConfigMap is unchanged for an install that sets none of them.
+
+Every value goes through `html`, which escapes the five characters XML
+reserves, so a value cannot close its attribute or add an element.
+*/}}
+{{/*
+A whole number at or above .min, or the render fails with the value's path.
+Helm's own int conversion turns "abc" into 0 and 2.9 into 2 without a word,
+which would deploy a pool of zero connections from a typing mistake.
+*/}}
+{{- define "takserver.coreConfig.int" -}}
+{{- $value := .value -}}
+{{- if not (or (kindIs "int" $value) (kindIs "int64" $value) (kindIs "float64" $value)) -}}
+{{- fail (printf "coreConfig.%s must be a whole number, got %q" .path (toString $value)) -}}
+{{- end -}}
+{{- if ne (float64 $value) (floor (float64 $value)) -}}
+{{- fail (printf "coreConfig.%s must be a whole number, got %v" .path $value) -}}
+{{- end -}}
+{{- if lt (float64 $value) (float64 .min) -}}
+{{- fail (printf "coreConfig.%s must be at least %d, got %v" .path (int .min) $value) -}}
+{{- end -}}
+{{- if and (hasKey . "max") (gt (float64 $value) (float64 .max)) -}}
+{{- fail (printf "coreConfig.%s must be at most %d, got %v" .path (int .max) $value) -}}
+{{- end -}}
+{{- int64 $value -}}
+{{- end -}}
+
+{{/* true or false, or the render fails with the value's path. */}}
+{{- define "takserver.coreConfig.bool" -}}
+{{- if not (kindIs "bool" .value) -}}
+{{- fail (printf "coreConfig.%s must be true or false, got %q" .path (toString .value)) -}}
+{{- end -}}
+{{- .value -}}
+{{- end -}}
+
+{{- define "takserver.coreConfig.submission" -}}
+{{- with .Values.coreConfig.submission -}}
+{{ "\t" }}<submission ignoreStaleMessages="{{ include "takserver.coreConfig.bool" (dict "path" "submission.ignoreStaleMessages" "value" .ignoreStaleMessages) }}" validateXml="{{ include "takserver.coreConfig.bool" (dict "path" "submission.validateXml" "value" .validateXml) }}"/>
+{{- end -}}
+{{- end -}}
+
+{{- define "takserver.coreConfig.subscription" -}}
+{{ "\t" }}<subscription reloadPersistent="false">
+{{- end -}}
+
+{{- define "takserver.coreConfig.repository" -}}
+{{- with .Values.coreConfig.repository -}}
+{{ "\t" }}<repository enable="true" numDbConnections="{{ include "takserver.coreConfig.int" (dict "path" "repository.numDbConnections" "value" .numDbConnections "min" 1) }}" primaryKeyBatchSize="500" insertionBatchSize="{{ include "takserver.coreConfig.int" (dict "path" "repository.insertionBatchSize" "value" .insertionBatchSize "min" 1) }}">
+{{- end -}}
+{{- end -}}
+
+{{/*
+Some attributes in the file stay as fixed text and are not values, because
+TAK Server 5.7-RELEASE-14 does nothing with them. They are kept so the
+rendered file is unchanged.
+
+  - <repeater> connectionPoolAutoSize and numDbConnections: the schema does
+    not define them, so the loader drops them.
+  - <repository> primaryKeyBatchSize, <subscription> reloadPersistent and
+    <dissemination> smartRetry: the schema defines them and the loader keeps
+    them, but no server code calls their getters.
+*/}}
+{{- define "takserver.coreConfig.repeater" -}}
+{{- with .Values.coreConfig.repeater -}}
+{{ "\t" }}<repeater connectionPoolAutoSize="false" enable="{{ include "takserver.coreConfig.bool" (dict "path" "repeater.enabled" "value" .enabled) }}" numDbConnections="400" periodMillis="{{ include "takserver.coreConfig.int" (dict "path" "repeater.periodMillis" "value" .periodMillis "min" 1) }}" staleDelayMillis="{{ include "takserver.coreConfig.int" (dict "path" "repeater.staleDelayMillis" "value" .staleDelayMillis "min" 1) }}">
+{{- end -}}
+{{- end -}}
+
+{{- define "takserver.coreConfig.dissemination" -}}
+{{- with .Values.coreConfig.dissemination -}}
+{{ "\t" }}<dissemination smartRetry="false" enabled="{{ include "takserver.coreConfig.bool" (dict "path" "dissemination.enabled" "value" .enabled) }}"/>
+{{- end -}}
+{{- end -}}
+
+{{- define "takserver.coreConfig.buffer" -}}
+{{- with .Values.coreConfig.buffer -}}
+{{ "\t\t" }}<latestSA enable="{{ include "takserver.coreConfig.bool" (dict "path" "buffer.latestSA" "value" .latestSA) }}" />
+{{ "\t\t" }}<queue missionUidLimit="{{ include "takserver.coreConfig.int" (dict "path" "buffer.missionUidLimit" "value" .missionUidLimit "min" 1) }}" missionContentLimit="{{ include "takserver.coreConfig.int" (dict "path" "buffer.missionContentLimit" "value" .missionContentLimit "min" 1) }}" />
+{{- end -}}
+{{- end -}}
+
+{{/*
+Subject name entries the server stamps on certificates it signs at
+enrollment. They must match the CA subject (certs.organization and
+certs.organizationalUnit), so they default to the values this chart has
+always written.
+*/}}
+{{- define "takserver.coreConfig.nameEntries" -}}
+{{- range $index, $entry := .Values.coreConfig.certificateSigning.nameEntries -}}
+{{- if $index }}{{ "\n" }}{{ end -}}
+{{ "\t\t\t\t" }}<nameEntry name="{{ $entry.name | toString | html }}" value="{{ $entry.value | toString | html }}"/>
+{{- end -}}
+{{- end -}}
+
+{{- define "takserver.coreConfig.validityDays" -}}
+{{ "\t\t\t" }}validityDays="{{ include "takserver.coreConfig.int" (dict "path" "certificateSigning.validityDays" "value" .Values.coreConfig.certificateSigning.validityDays "min" 1) }}"
+{{- end -}}
+
+{{- define "takserver.coreConfig.federation" -}}
+{{- with .Values.coreConfig.federation -}}
+{{ "\t" }}<federation allowFederatedDelete="{{ include "takserver.coreConfig.bool" (dict "path" "federation.allowFederatedDelete" "value" .allowFederatedDelete) }}" allowMissionFederation="{{ include "takserver.coreConfig.bool" (dict "path" "federation.allowMissionFederation" "value" .allowMissionFederation) }}" enableFederation="{{ include "takserver.coreConfig.bool" (dict "path" "federation.enabled" "value" .enabled) }}">
+{{- end -}}
+{{- end -}}
+
+{{/*
+The listener ports stay 9000 and 9001: the Services and network policies name
+them. Only whether each protocol is served is a value.
+*/}}
+{{- define "takserver.coreConfig.federationServer" -}}
+{{- with .Values.coreConfig.federation -}}
+{{ "\t" }}  <federation-server port="9000" v1enabled="{{ include "takserver.coreConfig.bool" (dict "path" "federation.v1Enabled" "value" .v1Enabled) }}" v2port="9001" v2enabled="{{ include "takserver.coreConfig.bool" (dict "path" "federation.v2Enabled" "value" .v2Enabled) }}">
+{{- end -}}
+{{- end -}}
+
+{{/*
+Outgoing connections and trusted federate CAs. CoreConfig.xsd orders the
+children of <federation> as federation-server, federation-outgoing,
+fileFilter, federateCA, so an empty fileFilter is written before the first
+federateCA. A fingerprint is the CA certificate's SHA-256 in the form
+`openssl x509 -fingerprint -sha256` prints.
+*/}}
+{{- define "takserver.coreConfig.federationPeers" -}}
+{{- with .Values.coreConfig.federation -}}
+{{- range .outgoing }}
+{{- if not (and .name .address .port) }}{{ fail "coreConfig.federation.outgoing entries need name, address and port" }}{{ end }}
+{{ "\t" }}  <federation-outgoing displayName="{{ .name | toString | html }}" address="{{ .address | toString | html }}" port="{{ include "takserver.coreConfig.int" (dict "path" "federation.outgoing[].port" "value" .port "min" 1 "max" 65535) }}" enabled="{{ if hasKey . "enabled" }}{{ include "takserver.coreConfig.bool" (dict "path" "federation.outgoing[].enabled" "value" .enabled) }}{{ else }}true{{ end }}" protocolVersion="{{ include "takserver.coreConfig.int" (dict "path" "federation.outgoing[].protocolVersion" "value" (default 2 .protocolVersion) "min" 1 "max" 2) }}" reconnectInterval="{{ include "takserver.coreConfig.int" (dict "path" "federation.outgoing[].reconnectInterval" "value" (default 30 .reconnectInterval) "min" 1) }}"/>
+{{- end }}
+{{- if .federateCAs }}
+{{ "\t" }}  <fileFilter/>
+{{- end }}
+{{- range .federateCAs }}
+{{- if not (regexMatch "^([0-9A-F]{2}:){31}[0-9A-F]{2}$" (toString .fingerprint)) }}{{ fail "coreConfig.federation.federateCAs fingerprint must be an upper-case, colon-separated SHA-256" }}{{ end }}
+{{ "\t" }}  <federateCA fingerprint="{{ .fingerprint }}" maxHops="{{ include "takserver.coreConfig.int" (dict "path" "federation.federateCAs[].maxHops" "value" (default -1 .maxHops) "min" -1) }}">
+{{- range .inboundGroups }}
+{{ "\t" }}    <inboundGroup>{{ . | toString | html }}</inboundGroup>
+{{- end }}
+{{- range .outboundGroups }}
+{{ "\t" }}    <outboundGroup>{{ . | toString | html }}</outboundGroup>
+{{- end }}
+{{ "\t" }}  </federateCA>
+{{- end }}
+{{- if or .outgoing .federateCAs }}{{ "\n" }}{{ end }}
+{{- end -}}
+{{- end -}}
+
+{{/*
+One CoreConfig element from a values map, for coreConfig.sections.
+
+  .name    element name            .path    its path in coreconfig-schema.json
+  .node    the values for it       .schema  that file, parsed
+  .indent  leading whitespace
+
+In the map, a key the schema lists as an attribute becomes an attribute, a
+key it lists as a child element becomes that element (a list gives one per
+item), and `_text` is the element's text. Any other key fails the render with
+its path: TAK Server drops names its schema does not define, so a typing
+mistake would otherwise install and do nothing. An attribute the schema
+defines but no server code reads fails too. Attribute values are checked
+against the schema's type and XML-escaped.
+*/}}
+{{- define "takserver.coreConfig.element" -}}
+{{- $entry := index .schema.elements .path -}}
+{{- if not $entry }}{{ fail (printf "coreConfig.sections: CoreConfig.xsd has no element %s" .path) }}{{ end -}}
+{{- $where := printf "coreConfig.sections.%s" (replace "/" "." .path) -}}
+{{- if not (kindIs "map" .node) -}}
+{{- if or (kindIs "slice" .node) (not $entry.text) }}{{ fail (printf "%s must be a map of attributes and child elements" $where) }}{{ end -}}
+{{ .indent }}<{{ .name }}>{{ .node | toString | html }}</{{ .name }}>
+{{- else -}}
+{{- $attributes := "" -}}
+{{- $children := list -}}
+{{- $text := "" -}}
+{{- range $key := keys .node | sortAlpha -}}
+{{- $value := index $.node $key -}}
+{{- if eq $key "_text" -}}
+{{- if not $entry.text }}{{ fail (printf "%s._text: this element carries no text" $where) }}{{ end -}}
+{{- $text = $value | toString | html -}}
+{{- else if hasKey $entry.attributes $key -}}
+{{- if has $key $entry.unread }}{{ fail (printf "%s.%s: TAK Server loads this attribute and never reads it, so setting it does nothing" $where $key) }}{{ end -}}
+{{- $type := index $entry.attributes $key -}}
+{{- if or (kindIs "map" $value) (kindIs "slice" $value) (kindIs "invalid" $value) }}{{ fail (printf "%s.%s is an attribute and needs a single value" $where $key) }}{{ end -}}
+{{- if eq $type "boolean" -}}
+{{- if not (kindIs "bool" $value) }}{{ fail (printf "%s.%s must be true or false, got %q" $where $key (toString $value)) }}{{ end -}}
+{{- else if or (eq $type "integer") (eq $type "number") -}}
+{{- if not (or (kindIs "int" $value) (kindIs "int64" $value) (kindIs "float64" $value)) }}{{ fail (printf "%s.%s must be a number, got %q" $where $key (toString $value)) }}{{ end -}}
+{{- if and (eq $type "integer") (ne (float64 $value) (floor (float64 $value))) }}{{ fail (printf "%s.%s must be a whole number, got %v" $where $key $value) }}{{ end -}}
+{{- if eq $type "integer" }}{{ $value = int64 $value }}{{ end -}}
+{{- end -}}
+{{- $attributes = printf "%s %s=\"%s\"" $attributes $key ($value | toString | html) -}}
+{{- else if hasKey $entry.children $key -}}
+{{- $items := $value -}}
+{{- if not (kindIs "slice" $value) }}{{ $items = list $value }}{{ end -}}
+{{- if and (gt (len $items) 1) (not (index $entry.children $key)) }}{{ fail (printf "%s.%s may appear only once" $where $key) }}{{ end -}}
+{{- range $item := $items -}}
+{{- $children = append $children (include "takserver.coreConfig.element" (dict "name" $key "path" (printf "%s/%s" $.path $key) "node" $item "schema" $.schema "indent" (printf "%s\t" $.indent))) -}}
+{{- end -}}
+{{- else -}}
+{{- fail (printf "%s.%s: CoreConfig.xsd defines no such attribute or element under <%s>" $where $key $.name) -}}
+{{- end -}}
+{{- end -}}
+{{- range $name := $entry.required -}}
+{{- if not (hasKey $.node $name) }}{{ fail (printf "%s.%s is required by CoreConfig.xsd" $where $name) }}{{ end -}}
+{{- end -}}
+{{- if and (not $children) (not $text) -}}
+{{ .indent }}<{{ .name }}{{ $attributes }}/>
+{{- else if not $children -}}
+{{ .indent }}<{{ .name }}{{ $attributes }}>{{ $text }}</{{ .name }}>
+{{- else -}}
+{{ .indent }}<{{ .name }}{{ $attributes }}>{{ $text }}
+{{ join "\n" $children }}
+{{ .indent }}</{{ .name }}>
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+The sections of CoreConfig this chart does not otherwise write, from
+coreConfig.sections. A section the chart already writes is refused here: its
+content is tied to the package's Services, keystores, database and message
+bus, and has its own values.
+*/}}
+{{- define "takserver.coreConfig.sections" -}}
+{{- $schema := .Files.Get "files/config/coreconfig-schema.json" | fromJson -}}
+{{- $managed := list "network" "auth" "submission" "subscription" "repository" "repeater" "filter" "buffer" "dissemination" "certificateSigning" "security" "federation" "cluster" -}}
+{{- $rendered := list -}}
+{{- range $name := keys .Values.coreConfig.sections | sortAlpha -}}
+{{- if has $name $managed }}{{ fail (printf "coreConfig.sections.%s: the chart writes <%s> itself; use its own values" $name $name) }}{{ end -}}
+{{- if not (has $name $schema.sections) }}{{ fail (printf "coreConfig.sections.%s: CoreConfig.xsd has no <%s> section" $name $name) }}{{ end -}}
+{{- $rendered = append $rendered (include "takserver.coreConfig.element" (dict "name" $name "path" $name "node" (index $.Values.coreConfig.sections $name) "schema" $schema "indent" "\t")) -}}
+{{- end -}}
+{{- if $rendered }}{{ join "\n" $rendered }}{{ "\n" }}{{ end -}}
+{{- end -}}

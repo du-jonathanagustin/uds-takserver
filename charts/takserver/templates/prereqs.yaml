@@ -244,6 +244,19 @@ spec:
 {{- else }}
 {{- $core = replace "<!-- TAK_QUIC -->" "" $core }}
 {{- end }}
+{{- $core = replace "<!-- TAK_SUBMISSION -->" (include "takserver.coreConfig.submission" .) $core }}
+{{- $core = replace "<!-- TAK_SUBSCRIPTION -->" (include "takserver.coreConfig.subscription" .) $core }}
+{{- $core = replace "<!-- TAK_REPOSITORY -->" (include "takserver.coreConfig.repository" .) $core }}
+{{- $core = replace "<!-- TAK_REPEATER -->" (include "takserver.coreConfig.repeater" .) $core }}
+{{- $core = replace "<!-- TAK_DISSEMINATION -->" (include "takserver.coreConfig.dissemination" .) $core }}
+{{- $core = replace "<!-- TAK_BUFFER -->" (include "takserver.coreConfig.buffer" .) $core }}
+{{- $core = replace "<!-- TAK_NAME_ENTRIES -->" (include "takserver.coreConfig.nameEntries" .) $core }}
+{{- $core = replace "<!-- TAK_VALIDITY_DAYS -->" (include "takserver.coreConfig.validityDays" .) $core }}
+{{- $core = replace "<!-- TAK_FEDERATION -->" (include "takserver.coreConfig.federation" .) $core }}
+{{- $core = replace "<!-- TAK_FEDERATION_SERVER -->" (include "takserver.coreConfig.federationServer" .) $core }}
+{{- $core = replace "<!-- TAK_FEDERATION_PEERS -->" (include "takserver.coreConfig.federationPeers" .) $core }}
+{{- $core = replace "<!-- TAK_SECTIONS -->" (include "takserver.coreConfig.sections" .) $core }}
+{{- if contains "<!-- TAK_" $core }}{{ fail "CoreConfig.xml has a TAK_ marker that no template fills" }}{{ end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:

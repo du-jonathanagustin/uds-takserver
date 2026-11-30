@@ -186,6 +186,17 @@ packages:
           values:
             - path: backup.dump.enabled
               value: true
+            # The same non-default TAK Server settings as the slim bundle;
+            # tests/coreconfig-values.sh reads them back here too.
+            - path: coreConfig.buffer.missionUidLimit
+              value: 4096
+            - path: coreConfig.federation.outgoing
+              value:
+                - name: ci-outgoing
+                  address: federation-hub.invalid
+                  port: 9102
+                  enabled: false
+                  reconnectInterval: 45
         takserver:
           valuesFiles:
             - ../test-values.yaml

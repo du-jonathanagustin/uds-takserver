@@ -1,0 +1,2554 @@
+{
+ "elements": {
+  "async": {
+   "attributes": {
+    "enable": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "auth": {
+   "attributes": {
+    "DNUsernameExtractorRegex": "string",
+    "default": "string",
+    "x509addAnonymous": "boolean",
+    "x509assignAdminAllGroups": "boolean",
+    "x509checkRevocation": "boolean",
+    "x509groups": "boolean",
+    "x509groupsDefaultRDN": "boolean",
+    "x509tokenAuth": "boolean",
+    "x509useGroupCache": "boolean",
+    "x509useGroupCacheDefaultActive": "boolean",
+    "x509useGroupCacheDefaultUpdatesActive": "boolean",
+    "x509useGroupCacheRequiresActiveGroup": "boolean",
+    "x509useGroupCacheRequiresExtKeyUsage": "boolean"
+   },
+   "children": {
+    "File": false,
+    "ldap": false,
+    "oauth": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "auth/File": {
+   "attributes": {
+    "location": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "auth/ldap": {
+   "attributes": {
+    "adminGroup": "string",
+    "callsignAttribute": "string",
+    "colorAttribute": "string",
+    "connectionPoolTimeout": "string",
+    "dnAttributeName": "string",
+    "enableConnectionPool": "boolean",
+    "groupBaseRDN": "string",
+    "groupNameExtractorRegex": "string",
+    "groupObjectClass": "string",
+    "groupprefix": "string",
+    "ldapSecurityType": "string",
+    "ldapsTruststore": "string",
+    "ldapsTruststoreFile": "string",
+    "ldapsTruststorePass": "string",
+    "loginWithEmail": "boolean",
+    "matchGroupInChain": "boolean",
+    "nameAttr": "string",
+    "nameAttrAD": "string",
+    "nestedGroupLookup": "boolean",
+    "postMissionEventsAsPublic": "boolean",
+    "readGroupSuffix": "string",
+    "readOnlyGroup": "string",
+    "roleAttribute": "string",
+    "serviceAccountCredential": "string",
+    "serviceAccountDN": "string",
+    "style": "string",
+    "updateinterval": "integer",
+    "url": "string",
+    "userBaseRDN": "string",
+    "userObjectClass": "string",
+    "userstring": "string",
+    "writeGroupSuffix": "string",
+    "x509addAnonymous": "boolean",
+    "x509groups": "boolean"
+   },
+   "children": {
+    "filtergroup": true
+   },
+   "required": [
+    "url",
+    "userstring"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "auth/ldap/filtergroup": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "auth/oauth": {
+   "attributes": {
+    "adminTokenClaimName": "string",
+    "adminTokenClaimValue": "string",
+    "allowAccessTokenRetrieval": "boolean",
+    "allowUriQueryParameter": "boolean",
+    "groupNameExtractorRegex": "string",
+    "groupprefix": "string",
+    "groupsClaim": "string",
+    "loginWithEmail": "boolean",
+    "oauthAddAnonymous": "boolean",
+    "oauthUseGroupCache": "boolean",
+    "readGroupSuffix": "string",
+    "readOnlyGroup": "string",
+    "scopeClaim": "string",
+    "useTakServerLoginPage": "boolean",
+    "usernameClaim": "string",
+    "webtakScope": "string",
+    "writeGroupSuffix": "string"
+   },
+   "children": {
+    "authServer": true,
+    "client": true,
+    "openIdDiscoveryConfiguration": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "auth/oauth/authServer": {
+   "attributes": {
+    "accessTokenName": "string",
+    "authEndpoint": "string",
+    "clientId": "string",
+    "issuer": "string",
+    "name": "string",
+    "redirectUri": "string",
+    "refreshTokenName": "string",
+    "scope": "string",
+    "secret": "string",
+    "tokenEndpoint": "string",
+    "trustAllCerts": "boolean"
+   },
+   "children": {
+    "key": true
+   },
+   "required": [
+    "name",
+    "issuer",
+    "clientId",
+    "secret",
+    "redirectUri",
+    "authEndpoint",
+    "tokenEndpoint"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "auth/oauth/authServer/key": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "auth/oauth/client": {
+   "attributes": {
+    "authorities": "string",
+    "authorizedGrantTypes": "string",
+    "autoapprove": "string",
+    "clientId": "string",
+    "redirectUri": "string",
+    "refreshTokenValidity": "integer",
+    "resourceIds": "string",
+    "scope": "string",
+    "secret": "string"
+   },
+   "children": {},
+   "required": [
+    "clientId"
+   ],
+   "text": false,
+   "unread": [
+    "authorizedGrantTypes",
+    "autoapprove",
+    "refreshTokenValidity",
+    "resourceIds"
+   ]
+  },
+  "auth/oauth/openIdDiscoveryConfiguration": {
+   "attributes": {
+    "accessTokenName": "string",
+    "clientId": "string",
+    "configurationUri": "string",
+    "name": "string",
+    "redirectUri": "string",
+    "refreshTokenName": "string",
+    "secret": "string",
+    "trustAllCerts": "boolean"
+   },
+   "children": {},
+   "required": [
+    "name",
+    "clientId",
+    "secret",
+    "redirectUri",
+    "configurationUri"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "buffer": {
+   "attributes": {},
+   "children": {
+    "latestSA": false,
+    "queue": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "buffer/latestSA": {
+   "attributes": {
+    "enable": "boolean",
+    "validateClientUid": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "buffer/queue": {
+   "attributes": {
+    "cacheCotInRepository": "boolean",
+    "cacheLastTouchedExpiryMinutes": "integer",
+    "caffeineFileCacheSeconds": "integer",
+    "codecViewPendingCapacity": "integer",
+    "codecWrapperCapacity": "integer",
+    "contactCacheRecencyLimitSeconds": "integer",
+    "contactCacheUpdateRateLimitSeconds": "integer",
+    "coreExecutorCapacity": "integer",
+    "cotCacheBatchSize": "integer",
+    "cotCacheMaxMemorySize": "integer",
+    "cotCacheMaxSize": "integer",
+    "defaultCoreMaxPoolFactor": "integer",
+    "defaultExecQueueSize": "integer",
+    "defaultMaxPoolFactor": "integer",
+    "defaultMaxPoolSize": "integer",
+    "disconnectOnFull": "boolean",
+    "disconnectOnPendingExceeded": "boolean",
+    "enableCacheGroup": "boolean",
+    "enableCacheGroupPerName": "boolean",
+    "enableClientEndpointCache": "boolean",
+    "enableGetAllMissionsCacheWarmer": "boolean",
+    "enableIndividualHydratedMissionsCacheWarmer": "boolean",
+    "enableStoreForwardChat": "boolean",
+    "flushInterval": "integer",
+    "groupDescriptionCacheSeconds": "integer",
+    "inboundCapacity": "integer",
+    "maxWriteQueueSize": "integer",
+    "messageTimestampCacheSizeItems": "integer",
+    "messageWriteExecutorQueueSize": "integer",
+    "messageWriteQueueSize": "integer",
+    "missionCacheLockTimeoutMilliseconds": "integer",
+    "missionConcurrentDownloadLimit": "integer",
+    "missionContentLimit": "integer",
+    "missionUidLimit": "integer",
+    "nearCacheMaxSize": "integer",
+    "oAuthConfigurationsCacheSeconds": "integer",
+    "oAuthPublicKeyCacheSeconds": "integer",
+    "onHeapEnabled": "boolean",
+    "outboundCapacity": "integer",
+    "pluginDatafeedCacheSeconds": "integer",
+    "pubSubCapacity": "integer",
+    "queueSizeIncrement": "integer",
+    "queueSizeInitial": "integer",
+    "queueSizeMaxCapacity": "integer",
+    "springCacheBatchSize": "integer",
+    "springCacheMaxMemorySize": "integer",
+    "springCacheMaxSize": "integer",
+    "springCacheSizeScalingFactor": "integer",
+    "storeForwardQueryBufferMs": "integer",
+    "storeForwardSendBufferMs": "integer",
+    "tcpWriteQueueCapacity": "integer",
+    "throwOnAssertionFail": "boolean",
+    "websocketCompression": "boolean",
+    "websocketMaxBinaryMessageBufferSize": "integer",
+    "websocketMaxSessionIdleTimeout": "integer",
+    "websocketSendBufferSizeLimit": "integer",
+    "websocketSendTimeoutMs": "integer"
+   },
+   "children": {
+    "priority": false
+   },
+   "required": [],
+   "text": false,
+   "unread": [
+    "codecViewPendingCapacity",
+    "codecWrapperCapacity",
+    "contactCacheRecencyLimitSeconds",
+    "cotCacheBatchSize",
+    "cotCacheMaxMemorySize",
+    "defaultMaxPoolFactor",
+    "disconnectOnPendingExceeded",
+    "inboundCapacity",
+    "maxWriteQueueSize",
+    "outboundCapacity",
+    "pubSubCapacity",
+    "tcpWriteQueueCapacity"
+   ]
+  },
+  "buffer/queue/priority": {
+   "attributes": {
+    "levels": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": [
+    "levels"
+   ]
+  },
+  "certificateSigning": {
+   "attributes": {
+    "CA": "string"
+   },
+   "children": {
+    "MicrosoftCAConfig": false,
+    "TAKServerCAConfig": false,
+    "certificateConfig": false
+   },
+   "required": [
+    "CA"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "certificateSigning/MicrosoftCAConfig": {
+   "attributes": {
+    "password": "string",
+    "svcUrl": "string",
+    "templateName": "string",
+    "trustAllHosts": "boolean",
+    "truststore": "string",
+    "truststorePass": "string",
+    "username": "string"
+   },
+   "children": {},
+   "required": [
+    "username",
+    "password",
+    "truststore",
+    "truststorePass",
+    "svcUrl",
+    "templateName"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "certificateSigning/TAKServerCAConfig": {
+   "attributes": {
+    "CAcertificate": "string",
+    "CAkey": "string",
+    "keystore": "string",
+    "keystoreFile": "string",
+    "keystorePass": "string",
+    "signatureAlg": "string",
+    "useTokenExpiration": "boolean",
+    "validityDays": "integer",
+    "validityHours": "integer",
+    "validityNotBeforeOffsetMinutes": "integer"
+   },
+   "children": {},
+   "required": [
+    "keystore",
+    "keystoreFile",
+    "keystorePass",
+    "signatureAlg"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "certificateSigning/certificateConfig": {
+   "attributes": {},
+   "children": {
+    "nameEntries": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "certificateSigning/certificateConfig/nameEntries": {
+   "attributes": {},
+   "children": {
+    "nameEntry": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "certificateSigning/certificateConfig/nameEntries/nameEntry": {
+   "attributes": {
+    "name": "string",
+    "value": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "citrap": {
+   "attributes": {
+    "enableNotifications": "boolean",
+    "nonsubscriberCotFilter": "string",
+    "notificationCot": "string",
+    "searchRadius": "integer",
+    "searchSecago": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "cluster": {
+   "attributes": {
+    "cacheConfig": "boolean",
+    "enabled": "boolean",
+    "kubernetes": "boolean",
+    "metricsIntervalDelaySeconds": "integer",
+    "metricsIntervalSeconds": "integer",
+    "natsClusterID": "string",
+    "natsURL": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "cookie": {
+   "attributes": {
+    "customDomain": "string",
+    "customDomainEnabled": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "dissemination": {
+   "attributes": {
+    "boundedSubscriptionWrite": "boolean",
+    "enabled": "boolean",
+    "smartRetry": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": [
+    "smartRetry"
+   ]
+  },
+  "docs": {
+   "attributes": {
+    "adminOnly": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "email": {
+   "attributes": {
+    "from": "string",
+    "host": "string",
+    "logAlertsEnabled": "boolean",
+    "logAlertsSubject": "string",
+    "logAlertsTo": "string",
+    "password": "string",
+    "port": "integer",
+    "registrationPort": "integer",
+    "supportEmail": "string",
+    "supportName": "string",
+    "username": "string"
+   },
+   "children": {
+    "logAlertsExtension": true,
+    "whitelist": true
+   },
+   "required": [
+    "host",
+    "port",
+    "username",
+    "password",
+    "from",
+    "supportName",
+    "supportEmail"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "email/logAlertsExtension": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "email/whitelist": {
+   "attributes": {
+    "domain": "string",
+    "group": "string",
+    "privateGroup": "boolean",
+    "token": "string"
+   },
+   "children": {
+    "groups": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "email/whitelist/groups": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "federation": {
+   "attributes": {
+    "allowDataFeedFederation": "boolean",
+    "allowDuplicate": "boolean",
+    "allowFederatedDelete": "boolean",
+    "allowMissionFederation": "boolean",
+    "enableDataPackageAndMissionFileFilter": "boolean",
+    "enableFederation": "boolean",
+    "enableMissionFederationDisruptionTolerance": "boolean",
+    "federateOnlyPublicMissions": "boolean",
+    "missionFederationDisruptionToleranceRecencySeconds": "integer"
+   },
+   "children": {
+    "federate": true,
+    "federateCA": true,
+    "federation-outgoing": true,
+    "federation-server": false,
+    "fileFilter": false,
+    "mission-disruption-tolerance": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "federation/federate": {
+   "attributes": {
+    "archive": "boolean",
+    "automaticGroupMapping": "boolean",
+    "fallbackWhenNoGroupMappings": "boolean",
+    "federatedGroupMapping": "boolean",
+    "id": "string",
+    "maxHops": "integer",
+    "name": "string",
+    "notes": "string",
+    "shareAlerts": "boolean",
+    "tokenExpiration": "integer",
+    "tokenFederate": "boolean",
+    "useGroupHopLimiting": "boolean"
+   },
+   "children": {
+    "inboundGroup": true,
+    "inboundGroupMapping": true,
+    "mission": true,
+    "missionFederateDefault": false,
+    "outboundGroup": true,
+    "outboundGroupHopLimit": true
+   },
+   "required": [
+    "id",
+    "name"
+   ],
+   "text": false,
+   "unread": [
+    "useGroupHopLimiting"
+   ]
+  },
+  "federation/federate/inboundGroup": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "federation/federate/inboundGroupMapping": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "federation/federate/mission": {
+   "attributes": {
+    "enabled": "boolean",
+    "name": "string"
+   },
+   "children": {},
+   "required": [
+    "name",
+    "enabled"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "federation/federate/missionFederateDefault": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "federation/federate/outboundGroup": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "federation/federate/outboundGroupHopLimit": {
+   "attributes": {
+    "groupName": "string",
+    "hopLimit": "integer"
+   },
+   "children": {},
+   "required": [
+    "groupName"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "federation/federateCA": {
+   "attributes": {
+    "allowTokenAuth": "boolean",
+    "fingerprint": "string",
+    "maxHops": "integer",
+    "tokenAuthDuration": "integer"
+   },
+   "children": {
+    "inboundGroup": true,
+    "outboundGroup": true
+   },
+   "required": [
+    "fingerprint"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "federation/federateCA/inboundGroup": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "federation/federateCA/outboundGroup": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "federation/federation-outgoing": {
+   "attributes": {
+    "address": "string",
+    "connectionToken": "string",
+    "displayName": "string",
+    "enabled": "boolean",
+    "fallback": "string",
+    "filter": "string",
+    "maxFrameSize": "integer",
+    "maxRetries": "integer",
+    "port": "integer",
+    "protocolVersion": "integer",
+    "reconnectInterval": "integer",
+    "tls": "boolean",
+    "tokenType": "string",
+    "unlimitedRetries": "boolean",
+    "useToken": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "federation/federation-server": {
+   "attributes": {
+    "coreVersion": "integer",
+    "healthCheckIntervalSeconds": "integer",
+    "httpsPort": "integer",
+    "initializationDelaySeconds": "integer",
+    "maxMessageSizeBytes": "integer",
+    "port": "integer",
+    "v1enabled": "boolean",
+    "v2enabled": "boolean",
+    "v2port": "integer",
+    "webBaseUrl": "string"
+   },
+   "children": {
+    "federation-port": true,
+    "federation-token-authentication": true,
+    "tls": false,
+    "v1Tls": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "federation/federation-server/federation-port": {
+   "attributes": {
+    "port": "integer",
+    "tlsVersion": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "federation/federation-server/federation-token-authentication": {
+   "attributes": {
+    "enabled": "boolean",
+    "port": "integer",
+    "tls": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "federation/federation-server/tls": {
+   "attributes": {
+    "ciphers": "string",
+    "context": "string",
+    "enableOCSP": "boolean",
+    "keymanager": "string",
+    "keystore": "string",
+    "keystoreFile": "string",
+    "keystorePass": "string",
+    "responderUrl": "string",
+    "truststore": "string",
+    "truststoreFile": "string",
+    "truststorePass": "string"
+   },
+   "children": {
+    "crl": true
+   },
+   "required": [
+    "keystore",
+    "keystoreFile",
+    "keystorePass",
+    "truststore",
+    "truststoreFile",
+    "truststorePass",
+    "keymanager"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "federation/federation-server/tls/crl": {
+   "attributes": {
+    "_name": "string",
+    "crlFile": "string"
+   },
+   "children": {},
+   "required": [
+    "_name",
+    "crlFile"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "federation/federation-server/v1Tls": {
+   "attributes": {
+    "tlsVersion": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "federation/fileFilter": {
+   "attributes": {},
+   "children": {
+    "fileExtension": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "federation/fileFilter/fileExtension": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "federation/mission-disruption-tolerance": {
+   "attributes": {},
+   "children": {
+    "mission": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "federation/mission-disruption-tolerance/mission": {
+   "attributes": {
+    "name": "string",
+    "recencySeconds": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "ferry": {
+   "attributes": {
+    "enable": "boolean",
+    "stale": "integer",
+    "webserver": "string"
+   },
+   "children": {
+    "endpoint": true
+   },
+   "required": [
+    "webserver"
+   ],
+   "text": false,
+   "unread": [
+    "webserver"
+   ]
+  },
+  "ferry/endpoint": {
+   "attributes": {
+    "_name": "string",
+    "callsign": "string"
+   },
+   "children": {},
+   "required": [
+    "_name"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "filter": {
+   "attributes": {},
+   "children": {
+    "contact-api": true,
+    "dropfilter": false,
+    "flowtag": false,
+    "geospatialFilter": false,
+    "injectionfilter": false,
+    "qos": false,
+    "scrubber": false,
+    "streamingbroker": false,
+    "thumbnail": false,
+    "urladd": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/contact-api": {
+   "attributes": {
+    "groupName": "string",
+    "writeOnly": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/dropfilter": {
+   "attributes": {},
+   "children": {
+    "typefilter": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/dropfilter/typefilter": {
+   "attributes": {
+    "detail": "string",
+    "threshold": "integer",
+    "type": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/flowtag": {
+   "attributes": {
+    "enable": "boolean",
+    "text": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/geospatialFilter": {
+   "attributes": {
+    "filterTAKClients": "boolean",
+    "maxAltitude": "number",
+    "minAltitude": "number"
+   },
+   "children": {
+    "boundingBox": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/geospatialFilter/boundingBox": {
+   "attributes": {
+    "maxAltitude": "number",
+    "maxLatitude": "number",
+    "maxLongitude": "number",
+    "minAltitude": "number",
+    "minLatitude": "number",
+    "minLongitude": "number"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/injectionfilter": {
+   "attributes": {
+    "enable": "boolean"
+   },
+   "children": {
+    "uidInject": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/injectionfilter/uidInject": {
+   "attributes": {
+    "toInject": "string",
+    "uid": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/qos": {
+   "attributes": {},
+   "children": {
+    "deliveryRateLimiter": false,
+    "dosRateLimiter": false,
+    "readRateLimiter": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/qos/deliveryRateLimiter": {
+   "attributes": {
+    "enabled": "boolean"
+   },
+   "children": {
+    "rateLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/qos/deliveryRateLimiter/rateLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "reportingRateLimitSeconds": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/qos/dosRateLimiter": {
+   "attributes": {
+    "enabled": "boolean",
+    "intervalSeconds": "integer"
+   },
+   "children": {
+    "dosLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/qos/dosRateLimiter/dosLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "messageLimitPerInterval": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/qos/readRateLimiter": {
+   "attributes": {
+    "enabled": "boolean"
+   },
+   "children": {
+    "rateLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/qos/readRateLimiter/rateLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "reportingRateLimitSeconds": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/scrubber": {
+   "attributes": {
+    "action": "string",
+    "enable": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/streamingbroker": {
+   "attributes": {
+    "enable": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/thumbnail": {
+   "attributes": {
+    "enable": "boolean",
+    "pixels": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "filter/urladd": {
+   "attributes": {
+    "fullurl": "boolean",
+    "host": "string",
+    "overwriteurl": "boolean",
+    "script": "string",
+    "thumburl": "boolean",
+    "vidscript": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "geocache": {
+   "attributes": {
+    "cacheDir": "string",
+    "connectId": "string",
+    "enable": "boolean",
+    "maxSizeOfCacheInMb": "integer",
+    "maxTilesPerGoal": "integer",
+    "numThreads": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": [
+    "cacheDir",
+    "connectId",
+    "maxSizeOfCacheInMb",
+    "maxTilesPerGoal",
+    "numThreads"
+   ]
+  },
+  "locate": {
+   "attributes": {
+    "addToMission": "boolean",
+    "broadcast": "boolean",
+    "cot-type": "string",
+    "enabled": "boolean",
+    "group": "string",
+    "mission": "string",
+    "requireLogin": "boolean"
+   },
+   "children": {},
+   "required": [
+    "group"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "logging": {
+   "attributes": {
+    "auditLoggingEnabled": "boolean",
+    "doubleSpaced": "boolean",
+    "httpAccessEnabled": "boolean",
+    "jsonFormatEnabled": "boolean",
+    "lineSeparatorIncluded": "boolean",
+    "prettyLoggingEnabled": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network": {
+   "attributes": {
+    "MissionAllowGroupChange": "boolean",
+    "MissionBrokerUidAddsFromApi": "boolean",
+    "MissionCreateGroupsRegex": "string",
+    "MissionDeleteRequiresOwner": "boolean",
+    "MissionStrictUidMissionMembership": "boolean",
+    "MissionUseGroupsForContents": "boolean",
+    "allowAllOrigins": "boolean",
+    "alwaysArchiveMissionCot": "boolean",
+    "apiAsyncExecutorMultiplier": "integer",
+    "apiAsyncExecutorQueueSize": "integer",
+    "cloudwatchEnable": "boolean",
+    "cloudwatchMetricsBatchSize": "integer",
+    "cloudwatchName": "string",
+    "cloudwatchNamespace": "string",
+    "disableBroadcastMapItems": "boolean",
+    "enableHSTS": "boolean",
+    "enterpriseSyncSizeDownloadTimeoutMillis": "integer",
+    "enterpriseSyncSizeLimitMB": "integer",
+    "enterpriseSyncSizeUploadTimeoutMillis": "integer",
+    "esyncCotFilter": "string",
+    "esyncEnableCache": "integer",
+    "esyncEnableCotFilter": "boolean",
+    "extWebContentDir": "string",
+    "httpSessionTimeoutMinutes": "integer",
+    "missionCopTool": "string",
+    "missionPackageAutoExtractSizeLimitMB": "integer",
+    "multicastTTL": "integer",
+    "reportTimeoutCheckIntervalSeconds": "integer",
+    "reportTimeoutSeconds": "integer",
+    "serverId": "string",
+    "takServerHost": "string",
+    "tomcatMaxConnections": "integer",
+    "tomcatMaxPool": "integer",
+    "tomcatPoolIdleToMax": "boolean",
+    "tomcatPoolMultiplier": "integer",
+    "useLinuxEpoll": "boolean",
+    "version": "string",
+    "webCiphers": "string"
+   },
+   "children": {
+    "announce": false,
+    "connector": true,
+    "datafeed": true,
+    "filter": false,
+    "input": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/announce": {
+   "attributes": {
+    "enable": "boolean",
+    "group": "string",
+    "interval": "integer",
+    "ip": "string",
+    "port": "integer",
+    "svctype": "string",
+    "uid": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": [
+    "interval",
+    "ip",
+    "svctype"
+   ]
+  },
+  "network/connector": {
+   "attributes": {
+    "_name": "string",
+    "allowBasicAuth": "boolean",
+    "allowCredentials": "boolean",
+    "allowHeaders": "string",
+    "allowMethods": "string",
+    "allowOrigins": "string",
+    "clientAuth": "string",
+    "crlFile": "string",
+    "enableAdminUI": "boolean",
+    "enableNonAdminUI": "boolean",
+    "enableWebtak": "boolean",
+    "keystore": "string",
+    "keystoreFile": "string",
+    "keystorePass": "string",
+    "maxHttpHeaderSize": "integer",
+    "port": "integer",
+    "tls": "boolean",
+    "truststore": "string",
+    "truststoreFile": "string",
+    "truststorePass": "string",
+    "useFederationTruststore": "boolean"
+   },
+   "children": {
+    "header": true
+   },
+   "required": [
+    "port"
+   ],
+   "text": false,
+   "unread": [
+    "allowBasicAuth"
+   ]
+  },
+  "network/connector/header": {
+   "attributes": {
+    "key": "string",
+    "value": "string"
+   },
+   "children": {},
+   "required": [
+    "key",
+    "value"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed": {
+   "attributes": {
+    "_name": "string",
+    "anongroup": "boolean",
+    "archive": "boolean",
+    "archiveOnly": "boolean",
+    "auth": "string",
+    "authRequired": "boolean",
+    "binaryPayloadWebsocketOnly": "boolean",
+    "coreVersion": "integer",
+    "coreVersion2TlsVersions": "string",
+    "federateOnly": "boolean",
+    "federated": "boolean",
+    "group": "string",
+    "iface": "string",
+    "maxMessageReadSizeBytes": "integer",
+    "port": "integer",
+    "protocol": "string",
+    "quicConnectionTimeoutSeconds": "integer",
+    "syncCacheRetentionSeconds": "integer",
+    "takServerHost": "string"
+   },
+   "children": {
+    "filter": false,
+    "filtergroup": true,
+    "sync": false,
+    "tag": true,
+    "type": false,
+    "uuid": false
+   },
+   "required": [
+    "_name",
+    "protocol",
+    "port"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter": {
+   "attributes": {},
+   "children": {
+    "contact-api": true,
+    "dropfilter": false,
+    "flowtag": false,
+    "geospatialFilter": false,
+    "injectionfilter": false,
+    "qos": false,
+    "scrubber": false,
+    "streamingbroker": false,
+    "thumbnail": false,
+    "urladd": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/contact-api": {
+   "attributes": {
+    "groupName": "string",
+    "writeOnly": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/dropfilter": {
+   "attributes": {},
+   "children": {
+    "typefilter": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/dropfilter/typefilter": {
+   "attributes": {
+    "detail": "string",
+    "threshold": "integer",
+    "type": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/flowtag": {
+   "attributes": {
+    "enable": "boolean",
+    "text": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/geospatialFilter": {
+   "attributes": {
+    "filterTAKClients": "boolean",
+    "maxAltitude": "number",
+    "minAltitude": "number"
+   },
+   "children": {
+    "boundingBox": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/geospatialFilter/boundingBox": {
+   "attributes": {
+    "maxAltitude": "number",
+    "maxLatitude": "number",
+    "maxLongitude": "number",
+    "minAltitude": "number",
+    "minLatitude": "number",
+    "minLongitude": "number"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/injectionfilter": {
+   "attributes": {
+    "enable": "boolean"
+   },
+   "children": {
+    "uidInject": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/injectionfilter/uidInject": {
+   "attributes": {
+    "toInject": "string",
+    "uid": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/qos": {
+   "attributes": {},
+   "children": {
+    "deliveryRateLimiter": false,
+    "dosRateLimiter": false,
+    "readRateLimiter": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/qos/deliveryRateLimiter": {
+   "attributes": {
+    "enabled": "boolean"
+   },
+   "children": {
+    "rateLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/qos/deliveryRateLimiter/rateLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "reportingRateLimitSeconds": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/qos/dosRateLimiter": {
+   "attributes": {
+    "enabled": "boolean",
+    "intervalSeconds": "integer"
+   },
+   "children": {
+    "dosLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/qos/dosRateLimiter/dosLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "messageLimitPerInterval": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/qos/readRateLimiter": {
+   "attributes": {
+    "enabled": "boolean"
+   },
+   "children": {
+    "rateLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/qos/readRateLimiter/rateLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "reportingRateLimitSeconds": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/scrubber": {
+   "attributes": {
+    "action": "string",
+    "enable": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/streamingbroker": {
+   "attributes": {
+    "enable": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/thumbnail": {
+   "attributes": {
+    "enable": "boolean",
+    "pixels": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filter/urladd": {
+   "attributes": {
+    "fullurl": "boolean",
+    "host": "string",
+    "overwriteurl": "boolean",
+    "script": "string",
+    "thumburl": "boolean",
+    "vidscript": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/datafeed/filtergroup": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "network/datafeed/sync": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "network/datafeed/tag": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "network/datafeed/type": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "network/datafeed/uuid": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "network/filter": {
+   "attributes": {},
+   "children": {
+    "contact-api": true,
+    "dropfilter": false,
+    "flowtag": false,
+    "geospatialFilter": false,
+    "injectionfilter": false,
+    "qos": false,
+    "scrubber": false,
+    "streamingbroker": false,
+    "thumbnail": false,
+    "urladd": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/contact-api": {
+   "attributes": {
+    "groupName": "string",
+    "writeOnly": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/dropfilter": {
+   "attributes": {},
+   "children": {
+    "typefilter": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/dropfilter/typefilter": {
+   "attributes": {
+    "detail": "string",
+    "threshold": "integer",
+    "type": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/flowtag": {
+   "attributes": {
+    "enable": "boolean",
+    "text": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/geospatialFilter": {
+   "attributes": {
+    "filterTAKClients": "boolean",
+    "maxAltitude": "number",
+    "minAltitude": "number"
+   },
+   "children": {
+    "boundingBox": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/geospatialFilter/boundingBox": {
+   "attributes": {
+    "maxAltitude": "number",
+    "maxLatitude": "number",
+    "maxLongitude": "number",
+    "minAltitude": "number",
+    "minLatitude": "number",
+    "minLongitude": "number"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/injectionfilter": {
+   "attributes": {
+    "enable": "boolean"
+   },
+   "children": {
+    "uidInject": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/injectionfilter/uidInject": {
+   "attributes": {
+    "toInject": "string",
+    "uid": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/qos": {
+   "attributes": {},
+   "children": {
+    "deliveryRateLimiter": false,
+    "dosRateLimiter": false,
+    "readRateLimiter": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/qos/deliveryRateLimiter": {
+   "attributes": {
+    "enabled": "boolean"
+   },
+   "children": {
+    "rateLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/qos/deliveryRateLimiter/rateLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "reportingRateLimitSeconds": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/qos/dosRateLimiter": {
+   "attributes": {
+    "enabled": "boolean",
+    "intervalSeconds": "integer"
+   },
+   "children": {
+    "dosLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/qos/dosRateLimiter/dosLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "messageLimitPerInterval": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/qos/readRateLimiter": {
+   "attributes": {
+    "enabled": "boolean"
+   },
+   "children": {
+    "rateLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/qos/readRateLimiter/rateLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "reportingRateLimitSeconds": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/scrubber": {
+   "attributes": {
+    "action": "string",
+    "enable": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/streamingbroker": {
+   "attributes": {
+    "enable": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/thumbnail": {
+   "attributes": {
+    "enable": "boolean",
+    "pixels": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/filter/urladd": {
+   "attributes": {
+    "fullurl": "boolean",
+    "host": "string",
+    "overwriteurl": "boolean",
+    "script": "string",
+    "thumburl": "boolean",
+    "vidscript": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input": {
+   "attributes": {
+    "_name": "string",
+    "anongroup": "boolean",
+    "archive": "boolean",
+    "archiveOnly": "boolean",
+    "auth": "string",
+    "authRequired": "boolean",
+    "binaryPayloadWebsocketOnly": "boolean",
+    "coreVersion": "integer",
+    "coreVersion2TlsVersions": "string",
+    "federateOnly": "boolean",
+    "federated": "boolean",
+    "group": "string",
+    "iface": "string",
+    "maxMessageReadSizeBytes": "integer",
+    "port": "integer",
+    "protocol": "string",
+    "quicConnectionTimeoutSeconds": "integer",
+    "syncCacheRetentionSeconds": "integer",
+    "takServerHost": "string"
+   },
+   "children": {
+    "filter": false,
+    "filtergroup": true
+   },
+   "required": [
+    "_name",
+    "protocol",
+    "port"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter": {
+   "attributes": {},
+   "children": {
+    "contact-api": true,
+    "dropfilter": false,
+    "flowtag": false,
+    "geospatialFilter": false,
+    "injectionfilter": false,
+    "qos": false,
+    "scrubber": false,
+    "streamingbroker": false,
+    "thumbnail": false,
+    "urladd": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/contact-api": {
+   "attributes": {
+    "groupName": "string",
+    "writeOnly": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/dropfilter": {
+   "attributes": {},
+   "children": {
+    "typefilter": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/dropfilter/typefilter": {
+   "attributes": {
+    "detail": "string",
+    "threshold": "integer",
+    "type": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/flowtag": {
+   "attributes": {
+    "enable": "boolean",
+    "text": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/geospatialFilter": {
+   "attributes": {
+    "filterTAKClients": "boolean",
+    "maxAltitude": "number",
+    "minAltitude": "number"
+   },
+   "children": {
+    "boundingBox": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/geospatialFilter/boundingBox": {
+   "attributes": {
+    "maxAltitude": "number",
+    "maxLatitude": "number",
+    "maxLongitude": "number",
+    "minAltitude": "number",
+    "minLatitude": "number",
+    "minLongitude": "number"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/injectionfilter": {
+   "attributes": {
+    "enable": "boolean"
+   },
+   "children": {
+    "uidInject": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/injectionfilter/uidInject": {
+   "attributes": {
+    "toInject": "string",
+    "uid": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/qos": {
+   "attributes": {},
+   "children": {
+    "deliveryRateLimiter": false,
+    "dosRateLimiter": false,
+    "readRateLimiter": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/qos/deliveryRateLimiter": {
+   "attributes": {
+    "enabled": "boolean"
+   },
+   "children": {
+    "rateLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/qos/deliveryRateLimiter/rateLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "reportingRateLimitSeconds": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/qos/dosRateLimiter": {
+   "attributes": {
+    "enabled": "boolean",
+    "intervalSeconds": "integer"
+   },
+   "children": {
+    "dosLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/qos/dosRateLimiter/dosLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "messageLimitPerInterval": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/qos/readRateLimiter": {
+   "attributes": {
+    "enabled": "boolean"
+   },
+   "children": {
+    "rateLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/qos/readRateLimiter/rateLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "reportingRateLimitSeconds": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/scrubber": {
+   "attributes": {
+    "action": "string",
+    "enable": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/streamingbroker": {
+   "attributes": {
+    "enable": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/thumbnail": {
+   "attributes": {
+    "enable": "boolean",
+    "pixels": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filter/urladd": {
+   "attributes": {
+    "fullurl": "boolean",
+    "host": "string",
+    "overwriteurl": "boolean",
+    "script": "string",
+    "thumburl": "boolean",
+    "vidscript": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "network/input/filtergroup": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "plugins": {
+   "attributes": {
+    "allowPluginContacts": "boolean",
+    "interceptorParallelismLevel": "integer",
+    "interceptorThreadPoolMaxSize": "integer",
+    "pluginContactCleanupFrequencySeconds": "integer",
+    "usePluginMessageQueue": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "profile": {
+   "attributes": {
+    "useStreamingGroup": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "repeater": {
+   "attributes": {
+    "enable": "boolean",
+    "maxAllowedRepeatables": "integer",
+    "periodMillis": "integer",
+    "staleDelayMillis": "integer"
+   },
+   "children": {
+    "repeatableType": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "repeater/repeatableType": {
+   "attributes": {
+    "_name": "string",
+    "cancel-test": "string",
+    "initiate-test": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "repository": {
+   "attributes": {
+    "archive": "boolean",
+    "connectionPoolAutoSize": "boolean",
+    "contactCacheMaxClearRateSeconds": "integer",
+    "dbConnectionMaxIdleMs": "integer",
+    "dbConnectionMaxLifetimeMs": "integer",
+    "dbTimeoutMs": "integer",
+    "enable": "boolean",
+    "enableCallsignAudit": "boolean",
+    "iconsetDir": "string",
+    "insertionBatchSize": "integer",
+    "numDbConnections": "integer",
+    "poolScaleFactor": "integer",
+    "primaryKeyBatchSize": "integer"
+   },
+   "children": {
+    "connection": false
+   },
+   "required": [],
+   "text": false,
+   "unread": [
+    "contactCacheMaxClearRateSeconds",
+    "primaryKeyBatchSize"
+   ]
+  },
+  "repository/connection": {
+   "attributes": {
+    "password": "string",
+    "queryBufferMaxMemoryPercentage": "integer",
+    "sslCert": "string",
+    "sslEnabled": "boolean",
+    "sslKey": "string",
+    "sslMode": "string",
+    "sslRootCert": "string",
+    "url": "string",
+    "username": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "security": {
+   "attributes": {},
+   "children": {
+    "missionTls": true,
+    "tls": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "security/missionTls": {
+   "attributes": {
+    "keystore": "string",
+    "keystoreFile": "string",
+    "keystorePass": "string"
+   },
+   "children": {},
+   "required": [
+    "keystore",
+    "keystoreFile",
+    "keystorePass"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "security/tls": {
+   "attributes": {
+    "ciphers": "string",
+    "context": "string",
+    "enableOCSP": "boolean",
+    "keymanager": "string",
+    "keystore": "string",
+    "keystoreFile": "string",
+    "keystorePass": "string",
+    "responderUrl": "string",
+    "truststore": "string",
+    "truststoreFile": "string",
+    "truststorePass": "string"
+   },
+   "children": {
+    "crl": true
+   },
+   "required": [
+    "keystore",
+    "keystoreFile",
+    "keystorePass",
+    "truststore",
+    "truststoreFile",
+    "truststorePass",
+    "keymanager"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "security/tls/crl": {
+   "attributes": {
+    "_name": "string",
+    "crlFile": "string"
+   },
+   "children": {},
+   "required": [
+    "_name",
+    "crlFile"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "submission": {
+   "attributes": {
+    "dropMesssagesIfAnyServiceIsFull": "boolean",
+    "ignoreStaleMessages": "boolean",
+    "validateXml": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription": {
+   "attributes": {
+    "reloadPersistent": "boolean"
+   },
+   "children": {
+    "static": true
+   },
+   "required": [],
+   "text": false,
+   "unread": [
+    "reloadPersistent"
+   ]
+  },
+  "subscription/static": {
+   "attributes": {
+    "_name": "string",
+    "address": "string",
+    "federated": "boolean",
+    "iface": "string",
+    "port": "integer",
+    "protocol": "string",
+    "xpath": "string"
+   },
+   "children": {
+    "filter": false,
+    "filtergroup": true
+   },
+   "required": [
+    "_name",
+    "protocol",
+    "address",
+    "port"
+   ],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter": {
+   "attributes": {},
+   "children": {
+    "contact-api": true,
+    "dropfilter": false,
+    "flowtag": false,
+    "geospatialFilter": false,
+    "injectionfilter": false,
+    "qos": false,
+    "scrubber": false,
+    "streamingbroker": false,
+    "thumbnail": false,
+    "urladd": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/contact-api": {
+   "attributes": {
+    "groupName": "string",
+    "writeOnly": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/dropfilter": {
+   "attributes": {},
+   "children": {
+    "typefilter": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/dropfilter/typefilter": {
+   "attributes": {
+    "detail": "string",
+    "threshold": "integer",
+    "type": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/flowtag": {
+   "attributes": {
+    "enable": "boolean",
+    "text": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/geospatialFilter": {
+   "attributes": {
+    "filterTAKClients": "boolean",
+    "maxAltitude": "number",
+    "minAltitude": "number"
+   },
+   "children": {
+    "boundingBox": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/geospatialFilter/boundingBox": {
+   "attributes": {
+    "maxAltitude": "number",
+    "maxLatitude": "number",
+    "maxLongitude": "number",
+    "minAltitude": "number",
+    "minLatitude": "number",
+    "minLongitude": "number"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/injectionfilter": {
+   "attributes": {
+    "enable": "boolean"
+   },
+   "children": {
+    "uidInject": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/injectionfilter/uidInject": {
+   "attributes": {
+    "toInject": "string",
+    "uid": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/qos": {
+   "attributes": {},
+   "children": {
+    "deliveryRateLimiter": false,
+    "dosRateLimiter": false,
+    "readRateLimiter": false
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/qos/deliveryRateLimiter": {
+   "attributes": {
+    "enabled": "boolean"
+   },
+   "children": {
+    "rateLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/qos/deliveryRateLimiter/rateLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "reportingRateLimitSeconds": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/qos/dosRateLimiter": {
+   "attributes": {
+    "enabled": "boolean",
+    "intervalSeconds": "integer"
+   },
+   "children": {
+    "dosLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/qos/dosRateLimiter/dosLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "messageLimitPerInterval": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/qos/readRateLimiter": {
+   "attributes": {
+    "enabled": "boolean"
+   },
+   "children": {
+    "rateLimitRule": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/qos/readRateLimiter/rateLimitRule": {
+   "attributes": {
+    "clientThresholdCount": "integer",
+    "reportingRateLimitSeconds": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/scrubber": {
+   "attributes": {
+    "action": "string",
+    "enable": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/streamingbroker": {
+   "attributes": {
+    "enable": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/thumbnail": {
+   "attributes": {
+    "enable": "boolean",
+    "pixels": "integer"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filter/urladd": {
+   "attributes": {
+    "fullurl": "boolean",
+    "host": "string",
+    "overwriteurl": "boolean",
+    "script": "string",
+    "thumburl": "boolean",
+    "vidscript": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "subscription/static/filtergroup": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "vbm": {
+   "attributes": {
+    "disableChatSharing": "boolean",
+    "disableSASharing": "boolean",
+    "enabled": "boolean",
+    "ismConnectTimeoutSeconds": "integer",
+    "ismReadTimeoutSeconds": "integer",
+    "ismStrictEnforcing": "boolean",
+    "ismUrl": "string",
+    "networkClassification": "string",
+    "returnCopsWithPublicMissions": "boolean"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "webContent": {
+   "attributes": {},
+   "children": {
+    "accessFilter": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "webContent/accessFilter": {
+   "attributes": {
+    "folder": "string"
+   },
+   "children": {
+    "group": true
+   },
+   "required": [],
+   "text": false,
+   "unread": []
+  },
+  "webContent/accessFilter/group": {
+   "attributes": {},
+   "children": {},
+   "required": [],
+   "text": true,
+   "unread": []
+  },
+  "xmpp": {
+   "attributes": {
+    "takServerHost": "string",
+    "takServerPort": "integer",
+    "xmppComponentRetryCount": "integer",
+    "xmppComponentRetryDelay": "integer",
+    "xmppHost": "string",
+    "xmppPort": "integer",
+    "xmppSharedSecret": "string"
+   },
+   "children": {},
+   "required": [],
+   "text": false,
+   "unread": []
+  }
+ },
+ "sections": [
+  "network",
+  "cookie",
+  "auth",
+  "submission",
+  "subscription",
+  "repository",
+  "repeater",
+  "filter",
+  "buffer",
+  "dissemination",
+  "certificateSigning",
+  "logging",
+  "security",
+  "ferry",
+  "async",
+  "federation",
+  "geocache",
+  "citrap",
+  "xmpp",
+  "plugins",
+  "cluster",
+  "docs",
+  "email",
+  "locate",
+  "vbm",
+  "profile",
+  "webContent"
+ ]
+}
