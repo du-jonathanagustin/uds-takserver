@@ -43,7 +43,7 @@ and certificates first as [Back up and restore](backup-and-restore.md) describes
    **Directly onto a cluster that already runs UDS Core:**
 
    ```bash title="Deploy the package"
-   VERSION=1.4.6 # x-release-please-version
+   VERSION=1.5.0 # x-release-please-version
    uds zarf package deploy "oci://ghcr.io/jonathanagustin/uds-takserver/takserver:${VERSION}-upstream" --confirm
    ```
 

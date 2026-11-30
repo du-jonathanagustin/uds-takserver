@@ -44,7 +44,12 @@ extract() {
 
 ttp() {
   cd "${SRC}"
+  # mrsid_BINBUNDLE=disabled builds GDAL without the MrSID Decode SDK. Upstream
+  # supplies that SDK as a binary only (libltidsdk.so, which also contains
+  # Kakadu) under a proprietary license, so this build leaves it out. ATAK
+  # treats the library as optional: EngineLibrary ignores its load failure.
   make -C takthirdparty "TARGET=android-${ABI}" GDAL_USE_KDU=no \
+    mrsid_BINBUNDLE=disabled \
     build_spatialite build_commoncommo build_gdal build_assimp
 }
 

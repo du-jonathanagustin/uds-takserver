@@ -8,7 +8,8 @@
 domain: "###ZARF_VAR_DOMAIN###"
 
 # Extra annotations for the browser expose entry (for example portal.uds.dev/*).
-# Values override the default title. Client ports stay hidden from Portal.
+# Values override the default title and icon. Client ports stay hidden from Portal.
+# The default icon is the project artwork in files/icon.svg.
 exposeAnnotations: {}
 
 api:

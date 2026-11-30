@@ -119,8 +119,11 @@ Named overlays are in [Profiles](profiles.md). The package default stays `values
 
 ## Portal tiles and classification banners
 
-The browser expose entries use `uds.dev/title` for their Portal titles. CloudTAK
-also supplies its own map icon. Set `exposeAnnotations` on `uds-takserver-config`
+The browser expose entries use `uds.dev/title` for their Portal titles, and each
+supplies an icon in `uds.dev/icon`. The icons are drawn for this project and are
+not upstream artwork: TAK Server's tile shows a letter T in a shield,
+CloudTAK's a map, and the optional ATAK test device's viewer tile a phone with a
+heading arrow. All three share one background color. Set `exposeAnnotations` on `uds-takserver-config`
 or `uds-cloudtak` to add `portal.uds.dev/*` annotations or override the title and
 icon. For example, a bundle override for the CloudTAK chart is:
 
