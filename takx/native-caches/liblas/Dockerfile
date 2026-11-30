@@ -1,8 +1,8 @@
 # Copyright 2026 uds-takserver authors
 # SPDX-License-Identifier: GPL-3.0-only
 
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-laszip:3.4.3-amd64 AS laszip_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-gl-runner:bookworm-amd64 AS builder
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-laszip:3.4.3-amd64@sha256:75a33a079adb8b62bba1b68b649dd3e641d8518e64637962f0a3be8a5d94a50d AS laszip_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-gl-runner:bookworm-amd64@sha256:124c6af85a9e85fa68514d16a0582a686c4a5caafc8530f86a7a329949c374f4 AS builder
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 

@@ -1,12 +1,12 @@
 # Copyright 2026 uds-takserver authors
 # SPDX-License-Identifier: GPL-3.0-only
 
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-zlib:1.3.1-amd64 AS zlib_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-proj:4.9.1-amd64 AS proj_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-expat:2.10.0-amd64 AS expat_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-uriparser:0.9.8-amd64 AS uriparser_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libkml:1.3.0-amd64 AS libkml_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-gl-runner:bookworm-amd64 AS builder
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-zlib:1.3.1-amd64@sha256:c1388e27784857415d08b7a3dc0324714b78b0c59f01ae50fafa2ec7d5176517 AS zlib_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-proj:4.9.1-amd64@sha256:270bf1628b079d0c09230fb1dead83730c87f09f30f8a466b156ea491bcf9bcd AS proj_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-expat:2.10.0-amd64@sha256:c57349cb54ae06c47e4a5435211020d7f23e4c75327627d69fbb5154e85a58e8 AS expat_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-uriparser:0.9.8-amd64@sha256:d29c26adbdf224a16a355b06a3472bbf72d9a73baed013082a4f5a0fe482ca4d AS uriparser_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libkml:1.3.0-amd64@sha256:bbfc23a1efaeec2810674d42d535eb838b9bbc7056c09a002187ba1c4726e255 AS libkml_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-gl-runner:bookworm-amd64@sha256:124c6af85a9e85fa68514d16a0582a686c4a5caafc8530f86a7a329949c374f4 AS builder
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 

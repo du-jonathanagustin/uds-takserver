@@ -1,24 +1,24 @@
 # Copyright 2026 uds-takserver authors
 # SPDX-License-Identifier: GPL-3.0-only
 
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-sqlcipher:4.5.7-amd64 AS sqlcipher_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-openssl:3.5.9-amd64 AS openssl_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-draco:1.5.7-amd64 AS draco_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-asyncplusplus:1.1-amd64 AS asyncplusplus_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-fmt:10.2.1-amd64 AS fmt_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-spdlog:1.14.1-amd64 AS spdlog_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-uriparser:0.9.8-amd64 AS uriparser_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-zlib-ng:2.1.5-amd64 AS zlibng_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-zstd:1.5.6-amd64 AS zstd_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-ktx:4.3.1-amd64 AS ktx_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-meshoptimizer:0.20-amd64 AS meshopt_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libjpeg-turbo:3.0.3-amd64 AS jpeg_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-tinyxml2:10.0.0-amd64 AS tinyxml2_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libwebp:1.4.0-amd64 AS webp_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-abseil:20240116.2-amd64 AS abseil_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-s2geometry:0.11.1-amd64 AS s2_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-modp-base64:2020-09-26-amd64 AS modp_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-gl-runner:bookworm-amd64 AS builder
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-sqlcipher:4.5.7-amd64@sha256:3660b46cc15edd7bc5b1a3d9daf1bbb2e4d2ae2215cd4b32b7ece8e148a2fbba AS sqlcipher_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-openssl:3.5.9-amd64@sha256:bb5d02d847f5d2cde890e9e89ee986ef0cbb869c48564a1b35a0eafbc095e549 AS openssl_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-draco:1.5.7-amd64@sha256:6c6545b338aeadf2867e1de4ba749dbb325b5a912d2f8aebdd50c7d445529a59 AS draco_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-asyncplusplus:1.1-amd64@sha256:3f768e139d6d700b48009c693da3dd7ca472b5766c1fb74a74c0be4e85101fd3 AS asyncplusplus_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-fmt:10.2.1-amd64@sha256:cfef8ebc36a0443c8f495a3313583fad570d0f2f6abbae3fa77c855bf6adec81 AS fmt_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-spdlog:1.14.1-amd64@sha256:8eecfcc8861571e6ec2b150a12fcf73c9c665252b8c7d1f8ee631d885ca12125 AS spdlog_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-uriparser:0.9.8-amd64@sha256:d29c26adbdf224a16a355b06a3472bbf72d9a73baed013082a4f5a0fe482ca4d AS uriparser_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-zlib-ng:2.1.5-amd64@sha256:90ea77c5e3b278eb25031acfcdd87ae49f1ed7f7127019433f2f7f5bb66a6554 AS zlibng_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-zstd:1.5.6-amd64@sha256:a92b77a42ded56b5cd3b49e3a9952e5eb437a438dd36562d98f8244c1a1c2633 AS zstd_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-ktx:4.3.1-amd64@sha256:7becb37184d2ab2ef06c67615fd0de3a54ed06c99786c3104383faac93aa6e42 AS ktx_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-meshoptimizer:0.20-amd64@sha256:911d1e6a33d2c3159e7f3f283529f30acd5f30fa081d14eb5219dd3a2e6b0559 AS meshopt_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libjpeg-turbo:3.0.3-amd64@sha256:c8b3722cba96803af60644046cc222aa83600531a441afeac28a2abb210be37c AS jpeg_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-tinyxml2:10.0.0-amd64@sha256:50b459df2edd20cfe8cc7050d39a4ca0cddd1ebbcafb48c011b614a794de48bd AS tinyxml2_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libwebp:1.4.0-amd64@sha256:6b0603ef0bddcaf725ff22e14841a06b4bb89b123dc20cfb77fe84fb1c39c458 AS webp_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-abseil:20240116.2-amd64@sha256:f6c0bdf4fc8eb68415051cc1715a8b87b754e0a2e0d53f120d07ff635bd55c79 AS abseil_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-s2geometry:0.11.1-amd64@sha256:18ab3e21d56e32ff862b172330caedeef91bf89b6d7f49a9424f13d132d86cc4 AS s2_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-modp-base64:2020-09-26-amd64@sha256:86aebd0a0ab01b5a51fb8ac7f13603df279f73708d61d663a852579b51741f11 AS modp_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-gl-runner:bookworm-amd64@sha256:124c6af85a9e85fa68514d16a0582a686c4a5caafc8530f86a7a329949c374f4 AS builder
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 

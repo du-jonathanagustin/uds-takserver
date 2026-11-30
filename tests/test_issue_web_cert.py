@@ -101,6 +101,7 @@ class FakeApi:
 
         self.server = HTTPServer(('127.0.0.1', 0), Handler)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(directory / 'server.pem', directory / 'server.key')
         self.server.socket = context.wrap_socket(self.server.socket, server_side=True)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -205,7 +206,8 @@ class WebCertificateTests(unittest.TestCase):
 
     def certificate(self, api):
         store, pem = self.directory / 'issued.p12', self.directory / 'issued.pem'
-        store.write_bytes(base64.b64decode(api.secret[KEY]))
+        with open(store, "wb", opener=lambda path, flags: os.open(path, flags, 0o600)) as archive:
+            archive.write(base64.b64decode(api.secret[KEY]))
         pem.write_text(run(['keytool', '-exportcert', '-rfc', '-alias', 'takserver-web',
                             '-keystore', str(store), '-storepass', CAPASS]).stdout)
         run(['openssl', 'verify', '-CAfile', str(self.ca), '-purpose', 'sslserver',
@@ -298,6 +300,7 @@ class WebCertificateTests(unittest.TestCase):
         server.listen(1)
         server.settimeout(5)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(pem, key)
         errors = []
 
@@ -312,6 +315,7 @@ class WebCertificateTests(unittest.TestCase):
         thread = threading.Thread(target=serve)
         thread.start()
         client = ssl.create_default_context(cafile=str(self.ca))
+        client.minimum_version = ssl.TLSVersion.TLSv1_2
         # Exercise current Python TLS defaults on older Python runtimes, too.
         client.verify_flags |= ssl.VERIFY_X509_STRICT
         with socket.create_connection(server.getsockname(), timeout=5) as conn:

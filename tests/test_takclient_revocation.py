@@ -107,10 +107,12 @@ class PrivateMaterialTests(unittest.TestCase):
                 "-keyout", str(key), "-out", str(cert),
             ], check=True, capture_output=True, timeout=30)
             server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            server.minimum_version = ssl.TLSVersion.TLSv1_2
             server.load_cert_chain(cert, key)
             server.load_verify_locations(cafile=cert)
             server.verify_mode = ssl.CERT_REQUIRED
             client = ssl.create_default_context(cafile=cert)
+            client.minimum_version = ssl.TLSVersion.TLSv1_2
             data = {"client.pem": base64.b64encode(cert.read_bytes()).decode(),
                     "client.key": base64.b64encode(key.read_bytes()).decode()}
             with revocation.control_material(root, data) as paths:

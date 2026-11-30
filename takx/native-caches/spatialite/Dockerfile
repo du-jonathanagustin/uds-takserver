@@ -1,15 +1,15 @@
 # Copyright 2026 uds-takserver authors
 # SPDX-License-Identifier: GPL-3.0-only
 
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-sqlcipher:4.5.7-amd64 AS sqlcipher_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-sqlite3:3.46.0-amd64 AS sqlite3_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-openssl:3.5.9-amd64 AS openssl_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-proj:4.9.1-amd64 AS proj_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-geos:3.4.3-amd64 AS geos_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libiconv:1.15-amd64 AS libiconv_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libxml2:2.13.3-amd64 AS libxml2_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-zlib:1.3.1-amd64 AS zlib_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-gl-runner:bookworm-amd64 AS builder
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-sqlcipher:4.5.7-amd64@sha256:3660b46cc15edd7bc5b1a3d9daf1bbb2e4d2ae2215cd4b32b7ece8e148a2fbba AS sqlcipher_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-sqlite3:3.46.0-amd64@sha256:60b249b0e07c7c9e4471afb86c2951d26b0347eeae8f7294e361d2d51c13ffe2 AS sqlite3_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-openssl:3.5.9-amd64@sha256:bb5d02d847f5d2cde890e9e89ee986ef0cbb869c48564a1b35a0eafbc095e549 AS openssl_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-proj:4.9.1-amd64@sha256:270bf1628b079d0c09230fb1dead83730c87f09f30f8a466b156ea491bcf9bcd AS proj_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-geos:3.4.3-amd64@sha256:efe694c6617c8705e142930b0f70e52f47f4a53440f02d821068ce9a33d0cbc5 AS geos_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libiconv:1.15-amd64@sha256:2ead97ef9b9d7ed52e344d826a7d3fd2f2cd7142011afebfe851bfa0453fdd50 AS libiconv_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libxml2:2.13.3-amd64@sha256:56aa9fd0c0e7df6f7f768c3979c7aea13288017e31b8b33d261e1e9a301766d6 AS libxml2_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-zlib:1.3.1-amd64@sha256:c1388e27784857415d08b7a3dc0324714b78b0c59f01ae50fafa2ec7d5176517 AS zlib_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-gl-runner:bookworm-amd64@sha256:124c6af85a9e85fa68514d16a0582a686c4a5caafc8530f86a7a329949c374f4 AS builder
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 

@@ -1,15 +1,15 @@
 # Copyright 2026 uds-takserver authors
 # SPDX-License-Identifier: GPL-3.0-only
 
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-zlib:1.3.1-amd64 AS zlib_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libiconv:1.15-amd64 AS libiconv_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libxml2:2.13.3-amd64 AS libxml2_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-quictls:3.0.14-quic1-amd64 AS quictls_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-nghttp2:1.62.1-amd64 AS nghttp2_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-ngtcp2:1.6.0-amd64 AS ngtcp2_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libmicrohttpd:1.0.1-amd64 AS libmicrohttpd_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-protobuf:3.21.0-amd64 AS protobuf_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-gl-runner:bookworm-amd64 AS builder
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-zlib:1.3.1-amd64@sha256:c1388e27784857415d08b7a3dc0324714b78b0c59f01ae50fafa2ec7d5176517 AS zlib_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libiconv:1.15-amd64@sha256:2ead97ef9b9d7ed52e344d826a7d3fd2f2cd7142011afebfe851bfa0453fdd50 AS libiconv_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libxml2:2.13.3-amd64@sha256:56aa9fd0c0e7df6f7f768c3979c7aea13288017e31b8b33d261e1e9a301766d6 AS libxml2_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-quictls:3.0.14-quic1-amd64@sha256:3cacf96c423a9ba82779b1fa935e715ec88c4fcc36a1e756c71e6f99a47f4b1b AS quictls_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-nghttp2:1.62.1-amd64@sha256:bfa5ec960151e0b8e25bf765ff19850e9e2ec6062a25813c46f3e19308e104df AS nghttp2_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-ngtcp2:1.6.0-amd64@sha256:7942a773c5c4762f16305ca986350e76333685a51c74c1661e2c64a0c306ea40 AS ngtcp2_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-libmicrohttpd:1.0.1-amd64@sha256:a55b5d85082bc8e4e9eaef2b35ddd6252397fd55508f4311aec062a3c86edc4a AS libmicrohttpd_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-protobuf:3.21.0-amd64@sha256:720ec02cf625411ea86833f76db27dfea949ebe00b546ab4bcb4e6f807781ba1 AS protobuf_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-gl-runner:bookworm-amd64@sha256:124c6af85a9e85fa68514d16a0582a686c4a5caafc8530f86a7a329949c374f4 AS builder
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 

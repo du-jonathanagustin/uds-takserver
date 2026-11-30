@@ -91,6 +91,7 @@ jobs:
       pull-requests: read
     env:
       TEST_FLAVOR: upstream
+      CORE_RESTORE_QUALIFICATION: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 597 && github.event.pull_request.head.repo.full_name == github.repository }}
       # Test's package job publishes the dev package for these inputs; pull
       # it instead of creating it (.github/scripts/dev-package.sh).
       DEV_PACKAGE_WAIT_SECONDS: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && '900' || '0' }}
@@ -178,8 +179,36 @@ jobs:
       - name: Use this commit's TAK, CloudTAK and PostGIS images
         run: ./.github/scripts/pin-image-tags.sh
 
+      - name: Download the qualified signed Core provider
+        if: env.CORE_RESTORE_QUALIFICATION == 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          artifact-ids: ${{ matrix.arch == 'arm64' && '15329314693' || '15329753329' }}
+          run-id: ${{ matrix.arch == 'arm64' && '46311044041' || '46311076525' }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/qualified-core-provider
+
       - name: Deploy full core and test
-        run: uds run test-full-core --set FLAVOR="${{ env.TEST_FLAVOR }}" --no-progress
+        env:
+          ARCHITECTURE: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          if [[ "$CORE_RESTORE_QUALIFICATION" == true ]]; then
+            definition=bundle/full/uds-bundle.yaml
+            candidate=bundle/full/uds-bundle.qualified.yaml
+            cp -- "$definition" "$RUNNER_TEMP/full-core-original.yaml"
+            trap 'mv -- "$RUNNER_TEMP/full-core-original.yaml" "$definition"' EXIT
+            python3 -m pip --isolated install --no-deps --only-binary=:all: --require-hashes \
+              -r .github/test-infra/core-restore-source/requirements.txt
+            python3 .github/test-infra/core-restore-source/full_core.py \
+              --provider-dir "$RUNNER_TEMP/qualified-core-provider" \
+              --cli "$(command -v uds)" \
+              --verification "$RUNNER_TEMP/qualified-core-verification" \
+              --bundle "$definition" --output "$candidate"
+            mv -- "$candidate" "$definition"
+            echo "Full Core qualification tree: $(git rev-parse 'HEAD^{tree}')"
+          fi
+          uds run test-full-core --set FLAVOR="$TEST_FLAVOR" --no-progress
         shell: bash
         # Passing amd64 run 42180258293 finished in 68m45s, including a
         # completed api-smoke. The 70 minute cap cut later amd64 runs after
