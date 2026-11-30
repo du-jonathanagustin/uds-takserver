@@ -121,7 +121,8 @@ spec:
         host: {{ .Values.api.web.host | quote }}
         port: {{ .Values.api.web.port }}
         annotations:
-          {{- toYaml (mergeOverwrite (dict "uds.dev/title" "TAK Server") .Values.exposeAnnotations) | nindent 10 }}
+          {{- $icon := printf "data:image/svg+xml;base64,%s" (.Files.Get "files/icon.svg" | b64enc) }}
+          {{- toYaml (mergeOverwrite (dict "uds.dev/title" "TAK Server" "uds.dev/icon" $icon) .Values.exposeAnnotations) | nindent 10 }}
         # The operator turns each path into a Blackbox probe of
         # https://<host>.<domain><path>. TAK's own controller serves /login
         # with 200 and no redirect, so a pass means TAK answered, not

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="Phone showing a heading arrow">
+  <rect width="200" height="200" rx="32" fill="#1f4e79"/>
+  <rect x="60" y="25" width="80" height="150" rx="12" fill="#fff"/>
+  <rect x="68" y="40" width="64" height="112" rx="3" fill="#1f4e79"/>
+  <path d="M100 66l22 56-22-12-22 12z" fill="#2e9d5b"/>
+  <circle cx="100" cy="163" r="5" fill="#1f4e79"/>
+</svg>

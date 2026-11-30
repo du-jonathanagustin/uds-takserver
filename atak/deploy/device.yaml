@@ -147,6 +147,12 @@ spec:
         gateway: tenant
         host: atak
         port: 8000
+        # Portal tile. The icon is icon.svg in this directory, drawn for this
+        # project. tests/test_expose_annotations.py checks the two stay
+        # identical.
+        annotations:
+          uds.dev/title: ATAK test device
+          uds.dev/icon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiB2aWV3Qm94PSIwIDAgMjAwIDIwMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJQaG9uZSBzaG93aW5nIGEgaGVhZGluZyBhcnJvdyI+CiAgPHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIHJ4PSIzMiIgZmlsbD0iIzFmNGU3OSIvPgogIDxyZWN0IHg9IjYwIiB5PSIyNSIgd2lkdGg9IjgwIiBoZWlnaHQ9IjE1MCIgcng9IjEyIiBmaWxsPSIjZmZmIi8+CiAgPHJlY3QgeD0iNjgiIHk9IjQwIiB3aWR0aD0iNjQiIGhlaWdodD0iMTEyIiByeD0iMyIgZmlsbD0iIzFmNGU3OSIvPgogIDxwYXRoIGQ9Ik0xMDAgNjZsMjIgNTYtMjItMTItMjIgMTJ6IiBmaWxsPSIjMmU5ZDViIi8+CiAgPGNpcmNsZSBjeD0iMTAwIiBjeT0iMTYzIiByPSI1IiBmaWxsPSIjMWY0ZTc5Ii8+Cjwvc3ZnPgo="
         # /phone.html is the page the viewer serves. The expose is behind
         # Authservice, so the operator's probe client is what gets a 2xx.
         # The opt-in uptime_probe ATAK e2e run checks the authenticated
