@@ -1,0 +1,127 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+name: Source Bundle
+
+# Attaches the source archives for a release to that release: this repository
+# and the upstream submodules its images are built from, with a manifest of
+# commits and checksums.
+#
+# This is a separate workflow and not a job of Release Please. The strict image
+# scan requires the Release Please run of the latest release to have succeeded,
+# so a failure here must not change that run's result.
+on:
+  workflow_run:
+    workflows: ["Release Please"]
+    types: [completed]
+  # Add the bundle to an existing release, or rebuild it.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag, such as v1.4.7
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One lock for every run. A manual run and an automatic run can target the same
+# release, and two publishers must not upload to it at once.
+concurrency:
+  group: source-bundle
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    permissions:
+      # Upload the archives to the release.
+      contents: write
+    steps:
+      # The script comes from the default branch, so a release made before the
+      # script existed can still get a bundle.
+      - name: Check out the bundle script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: tooling
+          persist-credentials: false
+
+      - name: Find the release
+        shell: bash
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-}"
+          if [[ -z "${tag}" ]]; then
+            tag="$(gh release view --repo "${GITHUB_REPOSITORY}" --json tagName --jq .tagName)"
+          fi
+          if [[ ! "${tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Not a release tag: ${tag}" >&2
+            exit 1
+          fi
+          expected="$(python3 tooling/.github/scripts/source-bundle.py --print-assets --version "${tag#v}")"
+          present="$(gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" --json assets --jq '.assets[] | select(.size > 0) | .name')"
+          # Skip only when every file of the bundle is on the release and is not
+          # empty. A push
+          # to main that made no release finds the latest release complete. A
+          # partial upload is rebuilt. A manual run always rebuilds.
+          build=false
+          while IFS= read -r name; do
+            grep -qxF "${name}" <<< "${present}" || build=true
+          done <<< "${expected}"
+          if [[ -n "${INPUT_TAG:-}" ]]; then
+            build=true
+          fi
+          echo "build=${build}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+
+      - name: Check out the release
+        if: steps.release.outputs.build == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+          path: release
+          persist-credentials: false
+
+      - name: Check out the upstream submodules without LFS objects
+        shell: bash
+        if: steps.release.outputs.build == 'true'
+        working-directory: release
+        env:
+          GIT_LFS_SKIP_SMUDGE: "1"
+        run: |
+          set -euo pipefail
+          git submodule update --init --depth 1 \
+            upstream/takserver upstream/cloudtak upstream/atak-civ
+
+      - name: Build the archives
+        shell: bash
+        if: steps.release.outputs.build == 'true'
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          python3 tooling/.github/scripts/source-bundle.py \
+            --root release --output "${RUNNER_TEMP}/source" --version "${RELEASE_TAG#v}" \
+            --repository "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+
+      - name: Attach the archives to the release
+        shell: bash
+        if: steps.release.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # Archives first and the manifest last, one file per call, so a
+          # release that has the manifest has every archive.
+          python3 tooling/.github/scripts/source-bundle.py --print-assets --version "${RELEASE_TAG#v}" |
+            while IFS= read -r name; do
+              gh release upload "${RELEASE_TAG}" "${RUNNER_TEMP}/source/${name}" \
+                --clobber --repo "${GITHUB_REPOSITORY}"
+            done

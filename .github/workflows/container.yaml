@@ -184,12 +184,43 @@ jobs:
           path: .cache/gradle-user-home
           key: gradle-user-home-${{ runner.os }}-${{ runner.arch }}-${{ steps.src.outputs.sha }}
 
+      # The Actions cache above is evicted after a week without use, and a
+      # cold build then fetches every dependency from the Maven repositories.
+      # The store in GHCR holds the Gradle caches for one TAK source pin and is
+      # written once, so a cold cache is filled from the registry. A missing
+      # or unreadable store is not an error: the build fetches from Maven.
+      - name: Restore the Gradle dependency store when the cache is cold
+        env:
+          STORE_REF: ghcr.io/${{ github.repository }}/takserver-gradle-store:${{ steps.src.outputs.sha }}-${{ matrix.arch }}
+          ORAS: ${{ runner.temp }}/oras/oras
+        run: |
+          set -euo pipefail
+          if ! ./.github/scripts/gradle-store.sh install "${RUNNER_TEMP}/oras"; then
+            echo "::warning::oras was not installed; the Gradle dependency store is skipped"
+            exit 0
+          fi
+          ./.github/scripts/gradle-store.sh pull .cache/gradle-user-home
+
       - name: Build images
         env:
           IMAGE_TAG: ${{ needs.plan.outputs.tag }}-${{ matrix.arch }}
           PUSHED_REFS: ${{ runner.temp }}/pushed-refs.txt
           COPA_EVIDENCE_DIR: ${{ runner.temp }}/copa-evidence
         run: ./.github/container-and-chart/docker/build.sh
+
+      # Only a build of main writes the store: later builds trust its contents,
+      # so a pull request must not be able to fill it. Publishing must not
+      # fail a build that already made its images.
+      - name: Save the Gradle dependency store to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          STORE_REF: ghcr.io/${{ github.repository }}/takserver-gradle-store:${{ steps.src.outputs.sha }}-${{ matrix.arch }}
+          ORAS: ${{ runner.temp }}/oras/oras
+        run: |
+          set -euo pipefail
+          if [[ ! -x "${ORAS}" ]] || ! ./.github/scripts/gradle-store.sh push .cache/gradle-user-home; then
+            echo "::warning::the Gradle dependency store was not published"
+          fi
 
       - name: Retain only bounded Copa RPM scan evidence
         if: always()

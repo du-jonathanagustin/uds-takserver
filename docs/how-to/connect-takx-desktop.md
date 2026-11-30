@@ -32,8 +32,20 @@ checks do not supply a linked native Kernel, launchable TAKX desktop or Kasm ses
 
 Platform compiler probes still stop at missing native texture-rendering application programming interfaces (APIs);
 5.8 also has contour and vehicle-model gaps. [Native rendering](https://github.com/jonathanagustin/uds-takserver/issues/424)
-and live client/server interoperability remain unverified. Use an approved,
-working installation for the connection checks below.
+remains open. Use an approved, working installation for the connection checks below.
+
+In a [November 25 sandbox test](https://github.com/jonathanagustin/uds-takserver/issues/374#issuecomment-7176717279),
+a source-built TAKX `5.7.4-SNAPSHOT` (upstream commit `0b59a9bb`) used its
+connection form to load `client.p12` and `truststore.p12`. It connected over
+mutual TLS on port 8089 to TAK Server on UDS package `1.4.0-upstream` and
+exchanged synthetic markers with CloudTAK in both directions.
+
+The test used a sandbox-only hostname mapping to match the server certificate.
+The published streaming name failed hostname verification. Missions, data
+packages, and contacts still need HTTPS API validation, and the test did not
+establish a supported workstation build or plugin set. See the
+[gateway issue](https://github.com/jonathanagustin/uds-takserver/issues/940)
+before attempting a connection.
 
 ## Before you begin
 

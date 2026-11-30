@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/jonathanagustin/uds-takserver/compare/v1.5.0...v1.6.0) (2026-11-30)
+
+
+### Features
+
+* **release:** attach source archives to each release ([#1000](https://github.com/jonathanagustin/uds-takserver/issues/1000)) ([fbdf921](https://github.com/jonathanagustin/uds-takserver/commit/fbdf921353b1c179533f7711965ea4f2944fad66))
+
 ## [1.5.0](https://github.com/jonathanagustin/uds-takserver/compare/v1.4.7...v1.5.0) (2026-11-30)
 
 
