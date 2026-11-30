@@ -1,0 +1,62 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# The TAK CA key the config image writes must load in the Pepr controller,
+# whose Node runtime links a different OpenSSL (ADR 27, issue #852). This runs
+# both ends with the published config image and the Pepr controller image of
+# the pinned Pepr version. A base image or Pepr update can change either
+# OpenSSL, so it also runs weekly.
+name: pepr-key-interop
+
+on:
+  schedule:
+    - cron: "43 10 * * 3"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/container-and-chart/docker/publish-cert-configmap.sh
+      - pepr/capabilities/takclient-pki.ts
+      - pepr/package.json
+      - pepr/package-lock.json
+      - tests/pepr-key-interop.sh
+      - .github/workflows/pepr-key-interop.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pepr-key-interop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  interop:
+    name: config image key in the Pepr controller
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install the operator's dependencies
+        shell: bash
+        working-directory: pepr
+        run: npm ci
+
+      # The checkout's normalization script, run in the published image, so
+      # a pull request that changes the script is tested with its change.
+      - name: Load the config image's CA key in the Pepr controller
+        shell: bash
+        run: ./tests/pepr-key-interop.sh
+
+      # And the copy the published image shipped with, which is what a
+      # deployment runs today.
+      - name: The same with the image's own normalization script
+        shell: bash
+        env:
+          PEPR_KEY_INTEROP_SCRIPT: image
+        run: ./tests/pepr-key-interop.sh

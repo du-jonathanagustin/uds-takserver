@@ -62,6 +62,21 @@ architectures, and PostgreSQL 15 upgrades on both architectures. The explicit
 [Full Core run](https://github.com/jonathanagustin/uds-takserver/actions/runs/45347394048)
 passed on AMD64 and ARM64.
 
-Dedicated Pepr PKCS#8 interoperability evidence, vendor signature verification,
-and a decision on base-image mirroring for fork pull requests and airgap builds
-remain open in [#852](https://github.com/jonathanagustin/uds-takserver/issues/852).
+## Pepr key interoperability
+
+[`tests/pepr-key-interop.sh`](../tests/pepr-key-interop.sh) is the dedicated
+control. It makes a CA in the published config image, runs that image's own key
+normalization, and loads the key with the operator's code inside the Pepr
+controller image of the pinned Pepr version. On 2026-11-30 the config image had
+OpenSSL 3.5.9 and Pepr controller 2.0.7 had Node 26.12.1 with OpenSSL 4.0.3:
+
+- The controller loaded the normalized key and issued a certificate with it.
+- A wrong passphrase was refused.
+- The same key in the traditional 3DES format was refused with OpenSSL's
+  `unsupported` error. That is the format the normalization replaces.
+
+The `pepr-key-interop` workflow repeats it weekly and when either end changes.
+
+Vendor signature verification, and a decision on base-image mirroring for fork
+pull requests and airgap builds, remain open in
+[#852](https://github.com/jonathanagustin/uds-takserver/issues/852).
