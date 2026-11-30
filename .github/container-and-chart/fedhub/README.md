@@ -4,9 +4,9 @@
 # Federation Hub image
 
 Builds the TAK Server Federation Hub from the `upstream/takserver` submodule
-(issue #998). The image is not published and no package deploys it. This
-directory exists so the build, its entry point and its license files can be
-reviewed and tested before that decision.
+(issue #998). The `fedhub-image` workflow publishes it from `main` as
+`ghcr.io/jonathanagustin/uds-takserver/takserver-federation-hub`, for amd64 and
+arm64. No Zarf package deploys it yet.
 
 ## Build and test
 
@@ -73,18 +73,21 @@ jars, on the `5.7-RELEASE-14` build:
 | No license metadata inside the jar | 43 |
 
 - No MrSID, Oracle or other proprietary library was found.
-- The 43 jars with no embedded metadata are mostly well-known projects that
-  publish their license elsewhere (gRPC, Kotlin, the MongoDB driver, Bouncy
-  Castle, Hibernate). They still need to be matched against upstream's
-  `THIRDPARTY.md` one by one. That has not been done.
+- Every bundled library is accounted for in the image itself. The build
+  generates `/licenses/takserver/third-party/THIRD-PARTY.md` from the archives
+  and copies out each library's own license and notice files. A library that
+  declares no license and is not in `third-party-licenses.tsv` stops the build.
+- `third-party-licenses.tsv` holds the licenses of the libraries that state
+  none inside their own jar, each with the source it was confirmed against.
+  Review it again when a version in the image changes.
 - The image does not include MongoDB. Upstream's optional `hub-db` image is
   `mongo:6.0`, which is under the Server Side Public License.
 - The export-control and naming questions recorded in `docs/licensing.md` for
-  TAK Server apply to the hub as well. Publication waits on that review.
+  TAK Server apply to the hub as well, in the same way as for the TAK Server
+  images this project already publishes.
 
 ## Not done yet
 
 - A UDS package: chart, `Package` resource with passthrough ingress for 9102,
   network policies, read-only root filesystem and persistent volumes.
-- Multi-architecture build and publication.
 - Keycloak sign-in for the hub UI.

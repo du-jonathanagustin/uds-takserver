@@ -24,6 +24,20 @@ file. The upstream license files are in `/licenses/takserver/`: `LICENSE.md`,
 `LICENSE.txt`, `THIRDPARTY.md`, and `INTENT.md`. The files this project adds are
 licensed GPL-3.0-only.
 
+## Third-party libraries
+
+The Federation Hub archives bundle a few hundred third-party libraries under
+their own licenses, mostly the Apache License 2.0, with others under the MIT,
+BSD, Eclipse and GNU Lesser General Public licenses.
+
+- `/licenses/takserver/third-party/THIRD-PARTY.md` lists every bundled library
+  and the license it declares. It is generated from the archives when the image
+  is built.
+- `/licenses/takserver/third-party/files/` holds the license and notice files
+  those libraries carry, unchanged, one directory per library.
+- `/licenses/takserver/THIRDPARTY.md` is upstream's own list. It does not cover
+  every library in the image, which is why the generated list exists.
+
 ## Modifications
 
 The Federation Hub jars and default configuration files are the output of

@@ -1,8 +1,9 @@
 # Copyright 2026 uds-takserver authors
 # SPDX-License-Identifier: GPL-3.0-only
 
-# Federation Hub image, built from the upstream/takserver submodule. Not part
-# of any published set: nothing pushes this tag and no package deploys it.
+# Federation Hub image, built from the upstream/takserver submodule. The
+# fedhub-image workflow publishes it from main, one image per architecture
+# joined under the release tag. No Zarf package deploys it yet.
 #
 #   sha="$(git -C upstream/takserver rev-parse HEAD)"
 #   tree="$(git -C upstream/takserver rev-parse 'HEAD^{tree}')"

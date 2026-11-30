@@ -71,7 +71,12 @@ for file in LICENSE.md LICENSE.txt THIRDPARTY.md INTENT.md; do
   docker exec "${name}" test -s "/licenses/takserver/${file}" || fail "/licenses/takserver/${file} is missing"
 done
 docker exec "${name}" test -s /licenses/NOTICE.md || fail "/licenses/NOTICE.md is missing"
-pass "license and notice files are present"
+# The generated list has one table row per bundled library, and every library
+# in the archives has to be on it.
+listed="$(docker exec "${name}" grep -c '^| `' /licenses/takserver/third-party/THIRD-PARTY.md || true)"
+[[ "${listed}" -ge 200 ]] || fail "the third-party list names ${listed} libraries; the archives bundle a few hundred"
+docker exec "${name}" test -d /licenses/takserver/third-party/files || fail "the libraries' own license files are missing"
+pass "license and notice files are present, with ${listed} third-party libraries listed"
 
 status=000
 for _ in $(seq 1 60); do
