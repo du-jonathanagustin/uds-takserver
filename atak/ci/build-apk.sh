@@ -22,7 +22,7 @@ cd "$(dirname "$0")/../.."
 
 stage_inputs() {
   # Cumulative: a stage depends on everything the stage before it does.
-  local base=(atak/apk/Dockerfile atak/apk/requirements.txt)
+  local base=(atak/apk/Dockerfile atak/apk/requirements.txt atak/apk/conan-urllib3.patch)
   case "$1" in
     toolchain) echo "${base[*]}" ;;
     ttp) echo "${base[*]} upstream/atak-civ atak/ci/fetch-source.sh" ;;
