@@ -13,7 +13,7 @@ volumes to PostgreSQL 18, and keep the deploy-time certificate authority (CA) an
 - An existing 0.6 deployment and permission to upgrade its UDS bundle.
 - The UDS command-line interface (CLI) and `kubectl`, with the intended cluster context selected.
 - A tested recovery plan for both database volumes and certificate Secrets.
-- A selected, signed 0.7 release, verified using [Verify a release](../../README.md#verify-a-release).
+- A selected, signed 0.7 release, verified using [Verify a release](../getting-started.md#verify-a-release).
 
 ## Before you begin
 

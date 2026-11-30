@@ -47,8 +47,11 @@ const siteBase = `${assetBase}${args['url-prefix'] ? '/' + args['url-prefix'] : 
 const demoRelease = 'https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-44802574418-attempt-1';
 const demoDir = path.resolve(import.meta.dirname, '../public/demo');
 
+const gettingStarted = existsSync(path.join(repoRoot, 'docs/getting-started.md'))
+  ? 'docs/getting-started.md'
+  : 'README.md';
 const pages = [
-  { src: 'README.md', slug: 'getting-started', label: 'Getting started' },
+  { src: gettingStarted, slug: 'getting-started', label: 'Getting started' },
   { src: 'CONTRIBUTING.md', slug: 'contributing', label: 'Contributing' },
   { src: 'docs/networking.md', slug: 'networking', label: 'Networking' },
   { src: 'docs/sso.md', slug: 'sso', label: 'Single sign-on' },
@@ -330,7 +333,7 @@ function rewriteLinks(markdown, fromSrc, byPath) {
         const rewritten = rewriteDestination(fromSrc, destination, byPath);
         return rewritten === null ? full : `${before}${rewritten}${after}`;
       });
-    if (fromSrc === 'README.md') {
+    if (fromSrc === gettingStarted) {
       next = rewriteTestBadge(next);
     }
     return next;
@@ -407,6 +410,7 @@ for (const page of [...adrs, ...howTos]) {
 }
 const all = [...pages.filter((page) => existsSync(path.join(repoRoot, page.src))), ...adrs, ...howTos];
 const byPath = new Map(all.map((page) => [page.src, page.slug]));
+byPath.set('README.md', 'getting-started');
 const headings = new Map();
 for (const page of all) {
   const raw = await readFile(path.join(repoRoot, page.src), 'utf8');
@@ -445,7 +449,7 @@ sidebar:
 That page is not in these guides. The [home page](${siteHref('index', '')}) links to them.
 `,
 );
-// The splash page is site-only. README.md is Getting started. A hash on the
+// The splash page is site-only. Getting started comes from the versioned source. A hash on the
 // home URL is forwarded to that page so older links keep their section.
 // home.mdx imports LegacyHomeHash from the copied path, src/content/docs/.
 // A tag predating the splash page gets a small navigation shell; every guide
