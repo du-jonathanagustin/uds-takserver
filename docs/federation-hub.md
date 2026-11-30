@@ -7,7 +7,7 @@ The Federation Hub is the part of TAK Server that joins separate TAK Servers tog
 | Piece | Where | State |
 | --- | --- | --- |
 | Image | [`.github/container-and-chart/fedhub/`](../.github/container-and-chart/fedhub/) | Built for amd64 and arm64 and published as `ghcr.io/jonathanagustin/uds-takserver/takserver-federation-hub` |
-| Chart | [`charts/federation-hub/`](../charts/federation-hub/) | Deploys the hub with an optional UDS `Package` |
+| Chart | [`charts/federation-hub/`](../charts/federation-hub/) | Available from source. Deploys the hub with an optional UDS `Package` |
 | Zarf package | none | Not written yet. The chart is not part of the `takserver` package or bundle |
 
 ## How the hub works
@@ -18,6 +18,8 @@ The Federation Hub is the part of TAK Server that joins separate TAK Servers tog
 - **Ports.** 9102 is federation protocol version 2. 9101 is version 1, which upstream has deprecated and the chart leaves off. 9100 is the admin interface, which also requires a client certificate.
 
 ## Deploy the chart
+
+Use `charts/federation-hub/` from the repository checkout. The [OCI Helm chart publisher](helm-charts.md) currently publishes the TAK configuration and CloudTAK charts only.
 
 The chart reads two Secrets that you create first:
 
