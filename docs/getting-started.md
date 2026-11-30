@@ -7,7 +7,7 @@
 </p>
 
 Start here. This page routes you to the right guide for TAK Server and CloudTAK
-on Defense Unicorns’ [Unified Defense Stack (UDS)](https://docs.defenseunicorns.com/).
+on [Defense Unicorns’](https://defenseunicorns.com/) [Unified Defense Stack (UDS)](https://docs.defenseunicorns.com/).
 It does not hold the instructions itself. Each guide it links to stands on its
 own, so you can open any of them directly.
 
