@@ -1,0 +1,66 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Builds the Federation Hub image from the upstream/takserver submodule and
+# runs its smoke test (#998). Nothing here pushes the image, and no package
+# deploys it: publication waits on the licensing and distribution review.
+name: fedhub-image
+
+on:
+  pull_request:
+    paths:
+      - .github/container-and-chart/fedhub/**
+      - .github/workflows/fedhub-image.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fedhub-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # The base images need the dhi.io login, which a fork does not have.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    name: build and smoke (amd64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check out the TAK submodule
+        shell: bash
+        run: git submodule update --init --depth 1 upstream/takserver
+
+      - name: Free disk
+        shell: bash
+        run: ./.github/scripts/free-runner-disk.sh
+        env:
+          PRUNE_DOCKER: "true"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to dhi.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: dhi.io
+          username: ${{ secrets.DHI_USERNAME }}
+          password: ${{ secrets.DHI_TOKEN }}
+
+      - name: Build the Federation Hub image
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=upstream/takserver
+          UPSTREAM_SHA="$(git -C "${src}" rev-parse HEAD)" \
+          UPSTREAM_TREE="$(git -C "${src}" rev-parse 'HEAD^{tree}')" \
+          REPO=fedhub-ci \
+            docker buildx bake -f .github/container-and-chart/fedhub/docker-bake.hcl --load
+
+      - name: Smoke test the image
+        shell: bash
+        run: ./.github/container-and-chart/fedhub/smoke.sh fedhub-ci/takserver-federation-hub:5.7-RELEASE-14
