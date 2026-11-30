@@ -72,10 +72,10 @@ class FakeApi:
                 if self.path.endswith('/secrets') and api.secret_exists:
                     self.reply(409, {})
                     return
-                if self.path.endswith('/deployments/takserver-api') and api.fail_reload:
+                if '/deployments/' in self.path and api.fail_reload:
                     self.reply(403, {})
                     return
-                if self.path.endswith('/deployments/takserver-api') and not api.deployment:
+                if '/deployments/' in self.path and not api.deployment:
                     self.reply(404, {})
                     return
                 api.writes.append((self.path, body))
@@ -191,10 +191,10 @@ class WebCertificateTests(unittest.TestCase):
         self.addCleanup(api.server.shutdown)
         return api
 
-    def execute(self, api, name, ca_file=True):
+    def execute(self, api, name, ca_file=True, stream_host=""):
         result = subprocess.run(['bash', str(SCRIPTS / name)], text=True, capture_output=True, timeout=45,
                                 env={**os.environ, 'CAPASS': CAPASS, 'SA_DIR': str(self.sa),
-                                     'KUBE_API': api.url, 'WEB_SERVICE': 'takserver-web',
+                                     'KUBE_API': api.url, 'WEB_SERVICE': 'takserver-web', 'STREAM_TLS_HOST': stream_host,
                                      'CA_KEY_FILE': str(self.ca_key if ca_file else self.directory / 'absent')})
         self.assertNotIn(CAPASS, result.stdout + result.stderr)
         return result
@@ -205,21 +205,48 @@ class WebCertificateTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def certificate(self, api, key=None):
-        store, pem = self.directory / 'issued.p12', self.directory / 'issued.pem'
-        try:
-            with open(store, "wb", opener=lambda path, flags: os.open(path, flags, 0o600)) as archive:
-                archive.write(base64.b64decode(api.secret[KEY]))
+        pem = self.directory / 'issued.pem'
+        with os.fdopen(os.memfd_create('web-cert-keystore'), 'w+b') as archive:
+            archive.write(base64.b64decode(api.secret[KEY]))
+            archive.seek(0)
+            fd = archive.fileno()
+            store = f'/proc/self/fd/{fd}'
             pem.write_text(run(['keytool', '-exportcert', '-rfc', '-alias', 'takserver-web',
-                                '-keystore', str(store), '-storepass', CAPASS]).stdout)
+                                '-keystore', store, '-storepass', CAPASS], pass_fds=(fd,)).stdout)
             run(['openssl', 'verify', '-CAfile', str(self.ca), '-purpose', 'sslserver',
                  '-verify_hostname', FQDN, str(pem)])
             run(['openssl', 'x509', '-in', str(pem), '-noout', '-checkend', '2592000'])
             if key is not None:
-                run(['openssl', 'pkcs12', '-in', str(store), '-passin', f'pass:{CAPASS}',
-                     '-nocerts', '-nodes', '-out', str(key)])
+                run(['openssl', 'pkcs12', '-in', store, '-passin', f'pass:{CAPASS}',
+                     '-nocerts', '-nodes', '-out', str(key)], pass_fds=(fd,))
             return pem
-        finally:
-            store.unlink(missing_ok=True)
+
+    def test_streaming_keystore_names_the_external_and_legacy_hosts(self):
+        api = self.api()
+        host = 'takserver-stream.fixture.test'
+        for attempt in range(2):
+            result = self.execute(api, 'issue-web-cert.sh', stream_host=host)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            store = base64.b64decode(api.cm['binaryData']['takserver.jks'])
+            if attempt == 0:
+                first = store
+        self.assertEqual(first, store)
+        result = self.execute(api, 'split-key-material.sh', stream_host=host)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn('takserver.jks', api.cm['binaryData'])
+        self.assertEqual(base64.b64decode(api.secret['takserver.jks']), store)
+        patched = [path.rsplit('/', 1)[-1] for path, body in api.writes
+                   if 'uds.dev/stream-keystore-sha256' in
+                   body.get('spec', {}).get('template', {}).get('metadata', {}).get('annotations', {})]
+        self.assertEqual(patched, ['takserver-api', 'takserver-messaging'])
+        path = self.directory / 'stream.jks'
+        path.write_bytes(store)
+        cert = self.directory / 'stream.pem'
+        cert.write_text(run(['keytool', '-exportcert', '-rfc', '-alias', 'takserver',
+                             '-keystore', str(path), '-storepass', CAPASS]).stdout)
+        for name in (host, 'takserver'):
+            run(['openssl', 'verify', '-CAfile', str(self.ca), '-purpose', 'sslserver',
+                 '-verify_hostname', name, str(cert)])
 
     def test_current_keystore_is_preserved_in_both_locations(self):
         for location in ('ConfigMap', 'Secret'):

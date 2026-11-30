@@ -359,25 +359,31 @@ while IFS=$'\t' read -r name _; do
 done < "${work}/after-fields.txt"
 echo "Secret takserver-certs holds the certificate files. ConfigMap cert-migration has no private keys."
 
-# TAK reads this keystore at startup. After publication, a content annotation
-# restarts only the API when its web keystore changes, including on a retry
-# where issuance has already succeeded. A missing Deployment is first install.
-web_keystore="${WEB_KEYSTORE:-takserver-web.jks}"
-if [[ -n "${merged[${web_keystore}]:-}" ]]; then
-  deploy_api="${kube_api}/apis/apps/v1/namespaces/${ns}/deployments/takserver-api"
-  digest="$(printf '%s' "${merged[${web_keystore}]}" | sha256sum | cut -d ' ' -f 1)"
-  printf '{"spec":{"template":{"metadata":{"annotations":{"uds.dev/web-keystore-sha256":"%s"}}}}}' \
-    "${digest}" > "${work}/reload.json"
-  # Reapplying the same annotation leaves the pod template unchanged and
-  # does not create a new ReplicaSet. No Deployment read grant is needed.
+# TAK reads keystores at startup. Reapplying the same content annotation
+# stays idempotent, including retries after issuance has already completed.
+reload_keystore() {
+  local deployment="$1" annotation="$2" keystore="$3" digest code
+  if [[ -z "${merged[${keystore}]:-}" ]]; then
+    return
+  fi
+  digest="$(printf '%s' "${merged[${keystore}]}" | sha256sum | cut -d ' ' -f 1)"
+  printf '{"spec":{"template":{"metadata":{"annotations":{"%s":"%s"}}}}}' \
+    "${annotation}" "${digest}" > "${work}/reload.json"
   code="$(api_curl -o "${work}/reload-resp" -w '%{http_code}' --cacert "${ca}" \
     -H "Authorization: Bearer ${token}" -H "Content-Type: application/merge-patch+json" \
-    -X PATCH --data-binary @"${work}/reload.json" "${deploy_api}")"
+    -X PATCH --data-binary @"${work}/reload.json" \
+    "${kube_api}/apis/apps/v1/namespaces/${ns}/deployments/${deployment}")"
   if [[ "${code}" == "200" ]]; then
-    echo "Applied the TAK API web-keystore content annotation"
+    echo "Applied the keystore content annotation to ${deployment}"
   elif [[ "${code}" != "404" ]]; then
-    echo "Reloading the TAK API returned HTTP ${code}" >&2
+    echo "Reloading ${deployment} returned HTTP ${code}" >&2
     exit 1
   fi
+}
+
+reload_keystore takserver-api uds.dev/web-keystore-sha256 "${WEB_KEYSTORE:-takserver-web.jks}"
+if [[ -n "${STREAM_TLS_HOST:-}" ]]; then
+  reload_keystore takserver-api uds.dev/stream-keystore-sha256 takserver.jks
+  reload_keystore takserver-messaging uds.dev/stream-keystore-sha256 takserver.jks
 fi
 # @lulaEnd 614ae906-f071-5d33-af56-6b7157bdc9a2

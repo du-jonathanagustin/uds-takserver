@@ -76,6 +76,8 @@ standardPorts:
   enabled: true
   certPort: 8446
   streamPort: 8089
+  # Trial only. Core must also expose this port on the passthrough Service.
+  desktopApiEnabled: false
   hosts:
     - takserver
     - takserver-stream

@@ -7,7 +7,7 @@
 		<input _name="stdssl" protocol="tls" port="8089" coreVersion="2"/>
 <!-- TAK_QUIC --><!-- TAK_INPUTS -->
 		<!-- web connectors -->
-		<connector port="8443" _name="https"/>
+		<connector port="8443" clientAuth="true" _name="https"/>
 		<connector port="8444" useFederationTruststore="true" _name="fed_https"/>
 		<!-- Certificate enrollment and the OIDC discovery document. Not the browser UI. -->
 		<connector port="8446" clientAuth="false" enableAdminUI="false" enableWebtak="false" _name="cert_https"/>

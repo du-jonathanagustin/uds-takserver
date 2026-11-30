@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 # @lulaStart 1d49897a-a738-5e02-b561-715b77ff099b
-# Issue the server certificate for the 8447 web connector and add it to
+# Issue the streaming certificate when STREAM_TLS_HOST is set. Otherwise,
+# issue the server certificate for the 8447 web connector and add it to
 # ConfigMap cert-migration as takserver-web.jks. The tenant gateway connects
 # to 8447 over TLS and verifies this certificate against the deploy-time CA,
 # so its SANs are the in-cluster names of Service WEB_SERVICE.
@@ -39,6 +40,17 @@ if [[ -z "${CAPASS:-}" ]]; then
   exit 1
 fi
 pass="${CAPASS}"
+alias_name=takserver-web
+usage=serverAuth
+if [[ -n "${STREAM_TLS_HOST:-}" ]]; then
+  if [[ ! "${STREAM_TLS_HOST}" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)+$ ]]; then
+    echo "Invalid streaming TLS hostname" >&2
+    exit 1
+  fi
+  key_name=takserver.jks
+  alias_name=takserver
+  usage=serverAuth,clientAuth
+fi
 
 # These overrides also let the executable tests use a local Kubernetes API.
 sa="${SA_DIR:-/var/run/secrets/kubernetes.io/serviceaccount}"
@@ -49,6 +61,13 @@ base="${KUBE_API:-https://kubernetes.default.svc}/api/v1/namespaces/${ns}"
 api="${base}/configmaps/cert-migration"
 ca_key_file="${CA_KEY_FILE:-/opt/tak/certs/files/ca-do-not-share.key}"
 fqdn="${service}.${ns}.svc.cluster.local"
+subject="${fqdn}"
+sans="DNS:${fqdn}, DNS:${service}.${ns}.svc, DNS:${service}.${ns}, DNS:${service}"
+if [[ -n "${STREAM_TLS_HOST:-}" ]]; then
+  fqdn="${STREAM_TLS_HOST}"
+  subject=takserver
+  sans="DNS:takserver, DNS:${fqdn}"
+fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
@@ -84,13 +103,16 @@ fi
 current_keystore() {
   printf '%s' "${stored}" | base64 -d > "${work}/existing.jks" || return 1
   # A trusted-certificate entry without a private key cannot serve TLS.
-  keytool -J-Duser.language=en -J-Duser.country=US -list -v -alias takserver-web \
+  keytool -J-Duser.language=en -J-Duser.country=US -list -v -alias "${alias_name}" \
     -keystore "${work}/existing.jks" -storepass "${pass}" > "${work}/entry.txt" 2>/dev/null || return 1
   grep -F 'PrivateKeyEntry' "${work}/entry.txt" >/dev/null || return 1
-  keytool -exportcert -rfc -alias takserver-web -keystore "${work}/existing.jks" \
+  keytool -exportcert -rfc -alias "${alias_name}" -keystore "${work}/existing.jks" \
     -storepass "${pass}" > "${work}/existing.pem" 2>/dev/null || return 1
   openssl verify -CAfile "${work}/ca.pem" -purpose sslserver -verify_hostname "${fqdn}" \
     "${work}/existing.pem" >/dev/null 2>&1 || return 1
+  if [[ -n "${STREAM_TLS_HOST:-}" ]]; then
+    openssl verify -CAfile "${work}/ca.pem" -purpose sslserver -verify_hostname takserver "${work}/existing.pem" >/dev/null 2>&1 || return 1
+  fi
   openssl x509 -in "${work}/existing.pem" -noout -checkend 2592000 >/dev/null || return 1
   # Istio checks SANs, so a matching CN alone is insufficient.
   openssl x509 -in "${work}/existing.pem" -noout -ext subjectAltName \
@@ -101,7 +123,7 @@ if [[ -n "${stored}" ]] && current_keystore; then
   echo "${key_name} already has a current certificate for ${fqdn}"
   exit 0
 fi
-echo "Issuing ${key_name}: the web keystore is missing, unreadable, expires soon, or does not match the CA and Service"
+echo "Issuing ${key_name}: the keystore is missing, unreadable, expires soon, or does not match the CA and Service"
 
 # The CA key is not left in the ConfigMap TAK pods mount. A fresh install
 # still has it on local disk. An older ConfigMap, or Secret takserver-ca-key,
@@ -119,20 +141,20 @@ else
   fi
 fi
 if [[ ! -s "${work}/ca.pem" ]] || [[ ! -s "${work}/ca.key" ]]; then
-  echo "Could not read ca.pem and the CA key for the web certificate" >&2
+  echo "Could not read ca.pem and the CA key for the server certificate" >&2
   exit 1
 fi
 
 cat > "${work}/ext.cnf" <<CNF
 basicConstraints = CA:FALSE
 keyUsage = critical, digitalSignature, keyEncipherment
-extendedKeyUsage = serverAuth
-subjectAltName = DNS:${fqdn}, DNS:${service}.${ns}.svc, DNS:${service}.${ns}, DNS:${service}
+extendedKeyUsage = ${usage}
+subjectAltName = ${sans}
 CNF
 
 openssl req -new -newkey rsa:2048 -nodes \
   -keyout "${work}/web.key" -out "${work}/web.csr" \
-  -subj "/CN=${fqdn}/O=${ORGANIZATION:-TAK}/OU=${ORGANIZATIONAL_UNIT:-UDS}"
+  -subj "/CN=${subject}/O=${ORGANIZATION:-TAK}/OU=${ORGANIZATIONAL_UNIT:-UDS}"
 openssl x509 -req -in "${work}/web.csr" -days 730 -sha256 \
   -CA "${work}/ca.pem" -CAkey "${work}/ca.key" -passin "pass:${pass}" \
   -set_serial "0x$(openssl rand -hex 16)" \
@@ -141,11 +163,11 @@ openssl verify -CAfile "${work}/ca.pem" "${work}/web.pem"
 
 openssl pkcs12 -export \
   -in "${work}/web.pem" -inkey "${work}/web.key" -certfile "${work}/ca.pem" \
-  -name takserver-web -out "${work}/web.p12" -passout "pass:${pass}"
+  -name "${alias_name}" -out "${work}/web.p12" -passout "pass:${pass}"
 keytool -importkeystore -noprompt \
   -srckeystore "${work}/web.p12" -srcstoretype PKCS12 -srcstorepass "${pass}" \
   -destkeystore "${work}/web.jks" -deststoretype PKCS12 \
-  -deststorepass "${pass}" -destkeypass "${pass}" -alias takserver-web
+  -deststorepass "${pass}" -destkeypass "${pass}" -alias "${alias_name}"
 
 printf '{"binaryData": {"%s": "%s"}}' "${key_name}" "$(base64 -w 0 "${work}/web.jks")" > "${work}/patch.json"
 code="$(api_curl -o "${work}/resp" -w '%{http_code}' --cacert "${ca}" \
@@ -154,7 +176,6 @@ code="$(api_curl -o "${work}/resp" -w '%{http_code}' --cacert "${ca}" \
   -X PATCH --data-binary @"${work}/patch.json" "${api}")"
 if [[ "${code}" != "200" ]]; then
   echo "ConfigMap cert-migration patch returned HTTP ${code}" >&2
-  cat "${work}/resp" >&2 || true
   exit 1
 fi
 echo "Added ${key_name} for ${fqdn} to ConfigMap cert-migration"
