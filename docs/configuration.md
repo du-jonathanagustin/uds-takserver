@@ -67,6 +67,7 @@ global:
 | `dns.passthroughHosts` | `PASSTHROUGH_HOSTS` | the watcher's passthrough host list |
 | `tak.plugins.memoryRequest` | `PLUGINS_MEMORY_REQUEST` | the plugins memory request |
 | `tak.plugins.memoryLimit` | `PLUGINS_MEMORY_LIMIT` | the plugins memory limit |
+| `tak.scheduling` | `{}` (no variable) | where the four TAK Deployments may run. See [Pod scheduling](#pod-scheduling) |
 | `backup.filesystem.enabled` | `FILESYSTEM_BACKUP` | Velero file-system backup annotations and node-agent switch |
 | `backup.filesystem.owner` | `FILESYSTEM_BACKUP_OWNER` | file-system node-agent owner (`local` or `core`) |
 | `storage.postgresClass` | `POSTGRES_STORAGE_CLASS` | TAK Postgres StatefulSet StorageClass |
@@ -229,6 +230,28 @@ overrides:
 - **Tested on a deployment.** The test bundle sets a non-default mission queue limit and a disabled outgoing connection, and `uds run test:coreconfig-values` checks both in the deployed file and reads the outgoing connection back from the server's API. `uds run test:coreconfig-inputs` adds two inputs and checks that a labeled pod in the allowed namespace completes a TLS handshake, that an unlabeled pod beside it cannot connect, and that an input with no `allowFrom` is unreachable.
 - **Bad values fail the render.** A number that is not whole or is out of range, or a switch that is not `true` or `false`, stops Helm with the value's path.
 
+## Pod scheduling
+
+`tak.scheduling` sets where the API, messaging, config and plugins pods may run. Each field is written as the Kubernetes pod spec takes it:
+
+```yaml title="scheduling-values.yaml"
+tak:
+  scheduling:
+    nodeSelector:
+      pool: tak
+    tolerations:
+      - key: dedicated
+        operator: Equal
+        value: tak
+        effect: NoSchedule
+    priorityClassName: tak-critical
+```
+
+- **Fields:** `nodeSelector`, `tolerations`, `affinity`, `topologySpreadConstraints` and `priorityClassName`. Any other field fails admission.
+- **Who writes them:** the `takserver-workload` hook, because the TAK chart has no value for any of them. It owns the five fields on those four Deployments, so a field you leave out is removed.
+- **What it does not cover:** Ignite, PostgreSQL, NATS and CloudTAK. Their pods are not changed by this value.
+- **A change restarts the pods.** The fields are part of the pod template, so the four Deployments roll.
+
 ## Portal tiles and classification banners
 
 The browser expose entries use `uds.dev/title` for their Portal titles, and each
@@ -303,7 +326,7 @@ The upstream chart has no values for init containers, probes, or the extra objec
 | Capability | What it does |
 | --- | --- |
 | `takserver-oidc-render` | Adds an init container to each new TAK pod. It renders the OIDC client secret and keystore password into `CoreConfig.xml`. The capability also swaps the `cert-migration` volume for Secret `takserver-certs`, and names the `metrics` port on the API and messaging pods. A pod it cannot prepare is rejected, not started unrendered. See [Single sign-on](sso.md#render-at-admission) |
-| `takserver-workload` | Writes the startup order, probes, plugins memory (from `PLUGINS_MEMORY_REQUEST` and `PLUGINS_MEMORY_LIMIT`), and Ignite timeouts. It writes them onto the four TAK Deployments, the Ignite ConfigMap, and the Ignite StatefulSet. When the Deployments are Available, it creates ConfigMap `takserver-startup`. See [Startup order](startup-order.md) |
+| `takserver-workload` | Writes the startup order, probes, plugins memory (from `PLUGINS_MEMORY_REQUEST` and `PLUGINS_MEMORY_LIMIT`), pod scheduling (from `tak.scheduling`), and Ignite timeouts. It writes them onto the four TAK Deployments, the Ignite ConfigMap, and the Ignite StatefulSet. When the Deployments are Available, it creates ConfigMap `takserver-startup`. See [Startup order](startup-order.md) |
 | `takserver-coredns` | Adds CoreDNS rewrites so `DOMAIN` hosts reach the right Istio gateway inside the cluster when `IN_CLUSTER_DNS` is true, and removes its existing rewrites when false. It does nothing when `kube-system/coredns-custom` does not exist. See [Networking](networking.md#in-cluster-dns) |
 | `takserver-gateway-ca` | Copies the TAK certificate authority (CA) certificate to the tenant gateway's namespace, where the gateway DestinationRule points. The gateway uses it to verify TAK's certificate on 8447. See [Networking](networking.md#tenant-gateway-to-8447) |
 | `takserver-cloudtak-admin` | Copies the TAK CA, the admin certificate and key, and the keystore password to the `cloudtak` namespace. CloudTAK uses them to connect to TAK. See [CloudTAK](cloudtak.md#tak-connection) |

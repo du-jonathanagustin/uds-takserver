@@ -19,6 +19,11 @@ tak:
   plugins:
     memoryRequest: "###ZARF_VAR_PLUGINS_MEMORY_REQUEST###"
     memoryLimit: "###ZARF_VAR_PLUGINS_MEMORY_LIMIT###"
+  # Where the four TAK Deployments may run: nodeSelector, tolerations,
+  # affinity, topologySpreadConstraints and priorityClassName, each as the pod
+  # spec takes it. The takserver-oidc module writes them, because the TAK
+  # chart has no value for any. A field left out is removed from the pods.
+  scheduling: {}
 dns:
   inCluster: "###ZARF_VAR_IN_CLUSTER_DNS###"
   passthroughHosts: "###ZARF_VAR_PASSTHROUGH_HOSTS###"

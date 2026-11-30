@@ -41,6 +41,7 @@ import {
   waitSchema,
   type WorkloadDeploy,
   type WorkloadPodSpec,
+  scheduling,
 } from "./workload.ts";
 
 const IMAGE = "registry.example/takserver-config:1";
@@ -1294,4 +1295,110 @@ test("ephemeral port range sysctl is enforced on TAK deployments and Ignite Stat
   assert.equal(missingSysctl.calls.includes("patch-sts"), true);
   assert.equal(missingSysctl.calls.includes("restart false"), true);
   assert.equal(missingSysctl.calls.includes("patch-xml"), false);
+});
+
+test("scheduling is empty unless TAK_SCHEDULING names a field with content", () => {
+  assert.deepEqual(scheduling({}), {});
+  assert.deepEqual(scheduling({ TAK_SCHEDULING: "  " }), {});
+  assert.deepEqual(scheduling({ TAK_SCHEDULING: "null" }), {});
+  assert.deepEqual(scheduling({ TAK_SCHEDULING: "{}" }), {});
+  assert.deepEqual(
+    scheduling({
+      TAK_SCHEDULING: JSON.stringify({
+        nodeSelector: {},
+        tolerations: [],
+        affinity: {},
+        topologySpreadConstraints: [],
+        priorityClassName: "",
+      }),
+    }),
+    {},
+  );
+  const full = {
+    nodeSelector: { pool: "tak" },
+    tolerations: [{ key: "dedicated", operator: "Equal", value: "tak", effect: "NoSchedule" }],
+    affinity: { podAntiAffinity: { preferredDuringSchedulingIgnoredDuringExecution: [] } },
+    topologySpreadConstraints: [{ maxSkew: 1, topologyKey: "kubernetes.io/hostname", whenUnsatisfiable: "ScheduleAnyway" }],
+    priorityClassName: "tak-critical",
+  };
+  assert.deepEqual(scheduling({ TAK_SCHEDULING: JSON.stringify(full) }), full);
+});
+
+test("scheduling refuses a value that is not what the pod spec takes", () => {
+  const bad: [unknown, RegExp][] = [
+    ["{not json", /TAK_SCHEDULING is not JSON/],
+    [[], /TAK_SCHEDULING must be a map/],
+    ["text", /TAK_SCHEDULING must be a map/],
+    [{ hostNetwork: true }, /a field the module does not set: hostNetwork/],
+    [{ nodeSelector: ["pool"] }, /nodeSelector must map label names to strings/],
+    [{ nodeSelector: { pool: 1 } }, /nodeSelector must map label names to strings/],
+    [{ tolerations: {} }, /tolerations must be a list of maps/],
+    [{ tolerations: ["dedicated"] }, /tolerations must be a list of maps/],
+    [{ affinity: [] }, /affinity must be a map/],
+    [{ topologySpreadConstraints: [1] }, /topologySpreadConstraints must be a list of maps/],
+    [{ priorityClassName: 7 }, /priorityClassName must be a string/],
+  ];
+  for (const [value, message] of bad) {
+    const raw = typeof value === "string" && value.startsWith("{not") ? value : JSON.stringify(value);
+    assert.throws(() => scheduling({ TAK_SCHEDULING: raw }), message);
+  }
+});
+
+test("the module writes the scheduling fields it is given and removes the ones it is not", () => {
+  const want = {
+    nodeSelector: { pool: "tak" },
+    tolerations: [{ key: "dedicated", operator: "Exists" }],
+  };
+  const current = deploy("takserver-api", {
+    containers: [{ name: "api" }],
+    nodeSelector: { pool: "old", zone: "a" },
+    priorityClassName: "left-over",
+  });
+  const { next, changed } = shapeDeployment(current, { image: IMAGE, issuerHost: "sso.uds.dev", scheduling: want });
+  assert.equal(changed, true);
+  const pod = next.spec?.template?.spec;
+  assert.deepEqual(pod?.nodeSelector, { pool: "tak" });
+  assert.deepEqual(pod?.tolerations, [{ key: "dedicated", operator: "Exists" }]);
+  assert.equal(pod?.priorityClassName, undefined);
+  // The stored value is a copy, so a later edit of one pod does not reach the setting.
+  assert.notEqual(pod?.tolerations, want.tolerations);
+
+  const ops = deploymentOps(current, next).filter(op => /nodeSelector|tolerations|priorityClassName/.test(op.path));
+  assert.deepEqual(ops, [
+    { op: "replace", path: "/spec/template/spec/nodeSelector", value: { pool: "tak" } },
+    { op: "add", path: "/spec/template/spec/tolerations", value: [{ key: "dedicated", operator: "Exists" }] },
+    { op: "remove", path: "/spec/template/spec/priorityClassName" },
+  ]);
+
+  // A second pass over the result changes nothing, in any key order.
+  const settled = shapeDeployment(next, {
+    image: IMAGE,
+    issuerHost: "sso.uds.dev",
+    scheduling: { tolerations: [{ operator: "Exists", key: "dedicated" }], nodeSelector: { pool: "tak" } },
+  });
+  assert.equal(settled.changed, false);
+
+  // A shorter list is a change: a toleration taken out has to go.
+  const fewer = shapeDeployment(next, { image: IMAGE, issuerHost: "sso.uds.dev", scheduling: { nodeSelector: { pool: "tak" } } });
+  assert.equal(fewer.changed, true);
+  assert.equal(fewer.next.spec?.template?.spec?.tolerations, undefined);
+});
+
+test("a caller that passes no scheduling leaves the fields as they are", () => {
+  const current = deploy("takserver-config", { containers: [{ name: "config" }], nodeSelector: { pool: "kept" } });
+  const { next } = shapeDeployment(current, { image: IMAGE, issuerHost: "sso.uds.dev" });
+  assert.deepEqual(next.spec?.template?.spec?.nodeSelector, { pool: "kept" });
+});
+
+test("admission and the watcher both read TAK_SCHEDULING", async () => {
+  const env = { RENDER_IMAGE: IMAGE, TAK_SCHEDULING: JSON.stringify({ nodeSelector: { pool: "tak" } }) };
+  const admitted = deploy("takserver-config");
+  await prepareDeployment(admitted, env, {} as Cluster);
+  assert.deepEqual(admitted.spec?.template?.spec?.nodeSelector, { pool: "tak" });
+
+  const patches: JsonOp[][] = [];
+  const cluster = { patchDeployment: async (_ns: string, _name: string, ops: JsonOp[]) => { patches.push(ops); } } as unknown as Cluster;
+  await reconcileDeployment(admitted, "UPDATED", cluster, { ...env, TAK_SCHEDULING: "" });
+  assert.deepEqual(patches, [[{ op: "remove", path: "/spec/template/spec/nodeSelector" }]]);
+  await assert.rejects(prepareDeployment(deploy("takserver-config"), { RENDER_IMAGE: IMAGE, TAK_SCHEDULING: "[]" }, {} as Cluster), /must be a map/);
 });
