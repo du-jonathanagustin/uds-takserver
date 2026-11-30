@@ -200,6 +200,33 @@ jobs:
           "${RUNNER_TEMP}/bench-venv/bin/pip" install --disable-pip-version-check --require-hashes \
             -r bench/load-test-requirements.txt
 
+      - name: Generate and verify the load tester protobuf bindings
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          # Match the protobuf runtime version in the benchmark lockfile.
+          version=36.2
+          case "${ARCH}" in
+            amd64) platform=x86_64; sha=121f6c7afe1d4d0e3ea6aab9432038599250134cbf4474cb1167d2c7decd4278 ;;
+            arm64) platform=aarch_64; sha=8b8f18bd2b30346efbc698dd5a73dd7c805f3ef8380f6dfc95c768f3f1852f6a ;;
+            *) echo "Unsupported protoc architecture: ${ARCH}" >&2; exit 1 ;;
+          esac
+          archive="${RUNNER_TEMP}/benchmark-protoc.zip"
+          curl --fail --silent --show-error --location --retry 3 -o "${archive}" \
+            "https://github.com/protocolbuffers/protobuf/releases/download/v${version}/protoc-${version}-linux-${platform}.zip"
+          echo "${sha}  ${archive}" | sha256sum -c -
+          unzip -q "${archive}" -d "${RUNNER_TEMP}/benchmark-protoc"
+
+          upstream="${RUNNER_TEMP}/tak-load"
+          schema="${upstream}/src/takserver-protobuf/src/main/proto"
+          tester="${upstream}/src/testing/load_test"
+          bindings="${tester}/protobuf_msg"
+          "${RUNNER_TEMP}/benchmark-protoc/bin/protoc" -I "${schema}" --python_out="${bindings}" "${schema}"/*.proto
+          # protoc emits absolute sibling imports for these flat schema paths.
+          sed -i -E 's/^import ([a-z0-9_]+_pb2) as /from . import \1 as /' "${bindings}"/*_pb2.py
+          "${RUNNER_TEMP}/bench-venv/bin/python" "${tester}/tak_tester.py" --help >/dev/null
+
       - name: Run the sweep
         id: sweep
         env:
