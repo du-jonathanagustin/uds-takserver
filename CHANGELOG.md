@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.1](https://github.com/jonathanagustin/uds-takserver/compare/v1.8.0...v1.8.1) (2026-11-30)
+
+
+### Miscellaneous
+
+* **deps:** update org.junit.jupiter:junit-jupiter to v6 ([#1021](https://github.com/jonathanagustin/uds-takserver/issues/1021)) ([5cd7f68](https://github.com/jonathanagustin/uds-takserver/commit/5cd7f68f0e98a7cb5262d337b6d2067bd7caa8a3))
+
 ## [1.8.0](https://github.com/jonathanagustin/uds-takserver/compare/v1.7.0...v1.8.0) (2026-11-30)
 
 
