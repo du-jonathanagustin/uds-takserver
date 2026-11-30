@@ -5,7 +5,8 @@
 # the upstream/takserver submodule: one server with an embedded Ignite and its
 # own database. The Test workflow already runs the suite against the clustered
 # deployment the package installs. This is the other shape, and the suite's
-# password-login baseline comes from it.
+# password-login baseline comes from it. The same server then takes the
+# VR-TAK client library check (tests/vrtak).
 #
 # The server is built with upstream's docker bundle task, which takes about
 # ten minutes, so this runs weekly and on demand, and on pull requests only
@@ -19,6 +20,8 @@ on:
   pull_request:
     paths:
       - tests/crud/standalone/**
+      - tests/vrtak/**
+      - pepr/capabilities/takclient-pki.ts
       - .github/workflows/api-suite-standalone.yaml
 
 permissions:
@@ -84,6 +87,30 @@ jobs:
       - name: Run the API suite with a password, then with the admin certificate
         shell: bash
         run: ./tests/crud/standalone/server.sh test
+
+      # VR-TAK's client library with a data package from the TakClient
+      # exporter, against the same server. See docs/how-to/connect-vr-tak.md.
+      - name: Check out the ATAK submodule
+        shell: bash
+        run: git submodule update --init --depth 1 upstream/atak-civ
+
+      - name: Build the VR-TAK probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq autoconf automake libtool pkg-config libxml2-dev libmicrohttpd-dev \
+            libcurl4-openssl-dev libprotobuf-dev protobuf-compiler >/dev/null
+          ./tests/vrtak/build.sh
+
+      - name: Install the operator's dependencies
+        shell: bash
+        working-directory: pepr
+        run: npm ci
+
+      - name: VR-TAK client library with a TakClient data package
+        shell: bash
+        run: ./tests/vrtak/run.sh
 
       - name: Server logs
         if: failure()

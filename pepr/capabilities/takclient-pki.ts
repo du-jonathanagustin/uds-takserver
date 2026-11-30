@@ -107,8 +107,15 @@ export function clientP12(issued: Issued, ca: Ca, name: string, password: string
   return Buffer.from(asn1.toDer(p12).getBytes(), "binary");
 }
 
+// No localKeyID on the CA certificate. OpenSSL takes a certificate that has one
+// for a client certificate, so `openssl pkcs12 -cacerts` skipped it and wrote
+// an empty file. VR-TAK makes its CA file for HTTPS calls with that command.
 export function trustP12(ca: Ca, password: string): Buffer {
-  const p12 = pkcs12.toPkcs12Asn1(null, [ca.cert], password, { algorithm: "3des", friendlyName: "tak-ca" });
+  const p12 = pkcs12.toPkcs12Asn1(null, [ca.cert], password, {
+    algorithm: "3des",
+    friendlyName: "tak-ca",
+    generateLocalKeyId: false,
+  });
   return Buffer.from(asn1.toDer(p12).getBytes(), "binary");
 }
 

@@ -698,6 +698,34 @@ jobs:
         shell: bash
         timeout-minutes: 20
 
+      # VR-TAK's client library, built from the ATAK submodule, against the
+      # same disposable cluster. The build is cached on its inputs.
+      - name: Resolve the ATAK submodule commit
+        id: atak-src
+        if: steps.install-execution.outcome == 'success' && matrix.arch == 'amd64'
+        shell: bash
+        run: echo "sha=$(git ls-tree HEAD upstream/atak-civ | awk '{print $3}')" >> "${GITHUB_OUTPUT}"
+
+      - name: Restore the VR-TAK probe build
+        if: steps.install-execution.outcome == 'success' && matrix.arch == 'amd64'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tests/.playwright/vrtak
+          key: vrtak-probe-${{ runner.os }}-${{ runner.arch }}-${{ steps.atak-src.outputs.sha }}-${{ hashFiles('tests/vrtak/build.sh', 'tests/vrtak/vrtak-probe.cpp') }}
+
+      - name: VR-TAK client library against the deployed package
+        if: steps.install-execution.outcome == 'success' && matrix.arch == 'amd64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule update --init --depth 1 upstream/atak-civ
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq autoconf automake libtool pkg-config libxml2-dev libmicrohttpd-dev \
+            libcurl4-openssl-dev libprotobuf-dev protobuf-compiler >/dev/null
+          ./tests/vrtak/build.sh
+          uds run test:vrtak --no-progress
+        timeout-minutes: 25
+
       - name: Install and test without node internet egress
         id: airgap-execution
         if: env.TEST_TYPE == 'install' && env.AIRGAP_TEST == 'true'

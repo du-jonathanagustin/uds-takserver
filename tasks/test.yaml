@@ -887,6 +887,11 @@ tasks:
     actions:
       - cmd: ./tests/takclient.sh
 
+  - name: vrtak
+    description: VR-TAK's network library connects with a TakClient data package as issued, through the gateway's 8089, and receives a marker from a second client. Not part of `all`. Run tests/vrtak/build.sh first
+    actions:
+      - cmd: ./tests/vrtak/cluster.sh
+
   - name: api-smoke
     description: Marti API on 8443, 8447, 8446, and 8089 after install and upgrade
     actions:

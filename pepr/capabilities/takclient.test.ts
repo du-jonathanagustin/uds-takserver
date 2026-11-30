@@ -314,6 +314,9 @@ test("the PKCS#12 files open with the password and use SHA-1 and 3DES", () => {
   const trusted = trust.getBags({ bagType: forge.pki.oids.certBag })[forge.pki.oids.certBag] ?? [];
   assert.equal(trusted.length, 1);
   assert.equal(trusted[0].attributes.friendlyName?.[0], "tak-ca");
+  // A localKeyID would make OpenSSL file the CA under client certificates.
+  assert.equal(trusted[0].attributes.localKeyId, undefined);
+  assert.notEqual(certs[0].attributes.localKeyId, undefined);
   assert.throws(() => read(trustP12(CA, "other")));
 });
 

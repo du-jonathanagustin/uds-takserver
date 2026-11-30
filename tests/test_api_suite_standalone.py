@@ -94,7 +94,12 @@ class StandaloneRigTests(unittest.TestCase):
         paths = self.workflow.split("pull_request:", 1)[1].split("permissions:", 1)[0]
         self.assertEqual(
             sorted(re.findall(r"^\s+- (\S+)$", paths, flags=re.M)),
-            [".github/workflows/api-suite-standalone.yaml", "tests/crud/standalone/**"],
+            [
+                ".github/workflows/api-suite-standalone.yaml",
+                "pepr/capabilities/takclient-pki.ts",
+                "tests/crud/standalone/**",
+                "tests/vrtak/**",
+            ],
         )
         self.assertIn("contents: read", self.workflow)
         self.assertNotIn("packages: write", self.workflow)
