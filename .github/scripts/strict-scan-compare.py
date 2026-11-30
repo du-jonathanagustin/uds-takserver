@@ -624,6 +624,23 @@ def load_policy(name):
     return module
 
 
+def verify_release_invocation(path, source):
+    for attempt in range(7):
+        invocation = api(path)
+        require(invocation['head_sha'] == source
+                and invocation['path'].split('@', 1)[0] in (
+                    '.github/workflows/release.yaml', '.github/workflows/release-please.yaml')
+                and invocation['event'] in ('push', 'release', 'workflow_dispatch'),
+                'wrong_release_invocation')
+        if invocation.get('conclusion') == 'success':
+            return
+        require(invocation.get('conclusion') is None
+                and invocation.get('status') in ('queued', 'in_progress', 'pending', 'waiting', 'requested'),
+                'wrong_release_invocation')
+        require(attempt < 6, 'release_invocation_pending_retry_scan')
+        time.sleep(10)
+
+
 def acquire_release(architecture, directory, run=child, release_tag=None):
     """Acquire only the SBOM layer bound by the verified public release index.
 
@@ -662,11 +679,8 @@ def acquire_release(architecture, directory, run=child, release_tag=None):
     require(workflow['ref'] in ('refs/heads/main', 'refs/tags/' + tag)
             and re.fullmatch(r'[1-9][0-9]*', workflow['runID'])
             and re.fullmatch(r'[1-9][0-9]*', workflow['runAttempt']), 'invalid_release_workflow')
-    invocation = api('/actions/runs/' + workflow['runID'] + '/attempts/' + workflow['runAttempt'])
-    require(invocation['head_sha'] == source and invocation['conclusion'] == 'success'
-            and invocation['path'].split('@', 1)[0] in (
-                '.github/workflows/release.yaml', '.github/workflows/release-please.yaml')
-            and invocation['event'] in ('push', 'release', 'workflow_dispatch'), 'wrong_release_invocation')
+    invocation_path = '/actions/runs/' + workflow['runID'] + '/attempts/' + workflow['runAttempt']
+    verify_release_invocation(invocation_path, source)
     subjects = statement['subject']
     require(type(subjects) is list and len(subjects) == 1 and subjects[0]['name'] == SUBJECT,
             'wrong_release_subject')
