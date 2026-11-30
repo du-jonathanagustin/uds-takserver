@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.8.0](https://github.com/jonathanagustin/uds-takserver/compare/v1.7.0...v1.8.0) (2026-11-30)
+
+
+### Features
+
+* **fedhub:** add a UDS chart for the Federation Hub, not yet packaged ([#1011](https://github.com/jonathanagustin/uds-takserver/issues/1011)) ([9064fc3](https://github.com/jonathanagustin/uds-takserver/commit/9064fc3bc30dd85002f266201bed586c6c2af0f9))
+
+
+### Bug Fixes
+
+* **ci:** retry transient GHCR blob errors ([#1023](https://github.com/jonathanagustin/uds-takserver/issues/1023)) ([25abd19](https://github.com/jonathanagustin/uds-takserver/commit/25abd19266a679e19b124411831de6a4b34d496b))
+* **ci:** wait for release baseline provenance workflow ([#1031](https://github.com/jonathanagustin/uds-takserver/issues/1031)) ([e7ce491](https://github.com/jonathanagustin/uds-takserver/commit/e7ce49196f93edd1220ebb3060f719197a339a6f))
+* **takserver:** name the streaming gateway in its certificate ([#972](https://github.com/jonathanagustin/uds-takserver/issues/972)) ([583eb59](https://github.com/jonathanagustin/uds-takserver/commit/583eb5995c2032866b7194a5ecf9495ae1b14b8a))
+
 ## [1.7.0](https://github.com/jonathanagustin/uds-takserver/compare/v1.6.0...v1.7.0) (2026-11-30)
 
 

@@ -42,6 +42,7 @@ const sidebarTemplate = [
       { label: 'CloudTAK', slug: 'cloudtak' },
       { label: 'ATAK test device', slug: 'atak-device' },
       { label: 'Federation Hub', slug: 'federation-hub' },
+      { label: 'Helm charts', slug: 'helm-charts' },
       { label: 'Data', slug: 'data' },
       { label: 'Values profiles', slug: 'profiles' },
     ],

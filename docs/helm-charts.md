@@ -19,11 +19,10 @@ publication does not change local chart paths, Helm release names or templates.
 
 ## Inspect a published chart
 
-A version is available after its charts workflow succeeds. For example, after
-backfilling 0.11:
+Both charts are available at version 1.8.0. To download and inspect the TAK configuration chart:
 
 ```sh
-VERSION=0.11.0
+VERSION=1.8.0
 helm pull oci://ghcr.io/jonathanagustin/uds-takserver/charts/uds-takserver-config --version "$VERSION"
 helm show chart "uds-takserver-config-${VERSION}.tgz"
 ```
