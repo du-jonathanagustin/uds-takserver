@@ -255,6 +255,7 @@ spec:
 {{- $core = replace "<!-- TAK_FEDERATION -->" (include "takserver.coreConfig.federation" .) $core }}
 {{- $core = replace "<!-- TAK_FEDERATION_SERVER -->" (include "takserver.coreConfig.federationServer" .) $core }}
 {{- $core = replace "<!-- TAK_FEDERATION_PEERS -->" (include "takserver.coreConfig.federationPeers" .) $core }}
+{{- $core = replace "<!-- TAK_INPUTS -->" (include "takserver.coreConfig.inputs" .) $core }}
 {{- $core = replace "<!-- TAK_SECTIONS -->" (include "takserver.coreConfig.sections" .) $core }}
 {{- if contains "<!-- TAK_" $core }}{{ fail "CoreConfig.xml has a TAK_ marker that no template fills" }}{{ end }}
 apiVersion: v1

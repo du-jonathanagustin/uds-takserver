@@ -197,6 +197,17 @@ packages:
                   port: 9102
                   enabled: false
                   reconnectInterval: 45
+            - path: coreConfig.network.inputs
+              value:
+                - name: ci-input
+                  port: 8189
+                  allowFrom:
+                    - remoteNamespace: takserver-input-test
+                      remoteSelector:
+                        app: input-client
+                      remoteServiceAccount: input-client
+                - name: ci-closed
+                  port: 8190
         takserver:
           valuesFiles:
             - ../test-values.yaml

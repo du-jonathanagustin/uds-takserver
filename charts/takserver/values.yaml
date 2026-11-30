@@ -261,6 +261,25 @@ workloadIdentityPhase: shared
 # the package has always deployed, so leaving this block alone changes nothing.
 # Each key is an attribute of the element it is named after in CoreConfig.xsd.
 coreConfig:
+  network:
+    # More streaming inputs on the messaging pods, beside the built-in 8089.
+    # Each one is written to CoreConfig, published on the takserver-inputs
+    # Service, and opened only to the peers listed under allowFrom.
+    #
+    #   - name: sensors           # also the Service port name
+    #     port: 8189
+    #     protocol: tls           # tls (default), cottls, prototls or ssl
+    #     auth: x509              # x509 (default), ldap or file
+    #     groups: ["Sensors"]     # groups this input's traffic is filed under
+    #     archive: true           # optional
+    #     allowFrom:              # UDS Package remote fields; none means no one
+    #       - remoteNamespace: sensors
+    #         remoteSelector:
+    #           app: feeder
+    #         remoteServiceAccount: feeder   # required when pods are selected
+    #
+    # Plaintext transports and anonymous authentication are refused.
+    inputs: []
   submission:
     ignoreStaleMessages: false
     validateXml: false

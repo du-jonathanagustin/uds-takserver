@@ -309,3 +309,63 @@ bus, and has its own values.
 {{- end -}}
 {{- if $rendered }}{{ join "\n" $rendered }}{{ "\n" }}{{ end -}}
 {{- end -}}
+
+{{/*
+Extra streaming inputs from coreConfig.network.inputs, checked and returned
+as a JSON list for the templates that need them: the CoreConfig lines, the
+Service and the network rules.
+
+Only the transports TAK Server treats as TLS are accepted (tls, cottls,
+prototls and ssl: TransportCotEvent.isTls), and anonymous authentication is refused,
+so an extra input cannot be a plaintext or unauthenticated way in. A port the
+package already uses is refused.
+*/}}
+{{- define "takserver.inputs" -}}
+{{- $reserved := list 8080 8089 8443 8444 8446 9000 9001 (int .Values.api.web.port) (int .Values.quic.port) -}}
+{{- $names := dict -}}
+{{- $ports := dict -}}
+{{- $out := list -}}
+{{- range $index, $input := .Values.coreConfig.network.inputs -}}
+{{- $where := printf "coreConfig.network.inputs[%d]" $index -}}
+{{- if not (kindIs "map" $input) }}{{ fail (printf "%s must be a map" $where) }}{{ end -}}
+{{- range $key := keys $input -}}
+{{- if not (has $key (list "name" "port" "protocol" "auth" "groups" "archive" "allowFrom")) }}{{ fail (printf "%s.%s is not a setting of an input" $where $key) }}{{ end -}}
+{{- end -}}
+{{- $name := toString (default "" $input.name) -}}
+{{- if not (regexMatch "^[a-z]([a-z0-9-]{0,13}[a-z0-9])?$" $name) }}{{ fail (printf "%s.name must be 1 to 15 lower-case letters, digits or hyphens, starting with a letter; it also names the Service port" $where) }}{{ end -}}
+{{- if hasKey $names $name }}{{ fail (printf "%s.name %q is used twice" $where $name) }}{{ end -}}
+{{- $_ := set $names $name true -}}
+{{- $port := include "takserver.coreConfig.int" (dict "path" (printf "network.inputs[%d].port" $index) "value" $input.port "min" 1024 "max" 65535) | int -}}
+{{- if has $port $reserved }}{{ fail (printf "%s.port %d is already used by the package" $where $port) }}{{ end -}}
+{{- if hasKey $ports (toString $port) }}{{ fail (printf "%s.port %d is used twice" $where $port) }}{{ end -}}
+{{- $_ := set $ports (toString $port) true -}}
+{{- $protocol := toString (default "tls" $input.protocol) -}}
+{{- if not (has $protocol (list "tls" "cottls" "prototls" "ssl")) }}{{ fail (printf "%s.protocol must be tls, cottls, prototls or ssl; %q is not a TLS transport" $where $protocol) }}{{ end -}}
+{{- $auth := toString (default "x509" $input.auth) -}}
+{{- if not (has $auth (list "x509" "ldap" "file")) }}{{ fail (printf "%s.auth must be x509, ldap or file; %q is not allowed" $where $auth) }}{{ end -}}
+{{- $groups := default (list) $input.groups -}}
+{{- if not (kindIs "slice" $groups) }}{{ fail (printf "%s.groups must be a list of group names" $where) }}{{ end -}}
+{{- $allowFrom := default (list) $input.allowFrom -}}
+{{- if not (kindIs "slice" $allowFrom) }}{{ fail (printf "%s.allowFrom must be a list" $where) }}{{ end -}}
+{{- range $allowFrom -}}
+{{- if not (and (kindIs "map" .) (or .remoteNamespace .remoteSelector .remoteGenerated .remoteCidr)) }}{{ fail (printf "%s.allowFrom entries need remoteNamespace, remoteSelector, remoteGenerated or remoteCidr" $where) }}{{ end -}}
+{{- /* A rule between pods has to name the client's ServiceAccount. In ambient
+mode the mesh checks identity, not pod labels: without one the
+AuthorizationPolicy admits the whole namespace and only the NetworkPolicy
+looks at the labels. */ -}}
+{{- if and (or .remoteNamespace .remoteSelector) (not .remoteServiceAccount) }}{{ fail (printf "%s.allowFrom entries that select pods need remoteServiceAccount, the ServiceAccount those pods run as" $where) }}{{ end -}}
+{{- end -}}
+{{- $node := dict "_name" $name "protocol" $protocol "port" $port "auth" $auth "coreVersion" 2 -}}
+{{- if hasKey $input "archive" }}{{ $_ := set $node "archive" $input.archive }}{{ end -}}
+{{- if $groups }}{{ $_ := set $node "filtergroup" $groups }}{{ end -}}
+{{- $out = append $out (dict "name" $name "port" $port "node" $node "allowFrom" $allowFrom) -}}
+{{- end -}}
+{{- dict "inputs" $out | toJson -}}
+{{- end -}}
+
+{{- define "takserver.coreConfig.inputs" -}}
+{{- $schema := .Files.Get "files/config/coreconfig-schema.json" | fromJson -}}
+{{- range (include "takserver.inputs" . | fromJson).inputs }}
+{{ include "takserver.coreConfig.element" (dict "name" "input" "path" "network/input" "node" .node "schema" $schema "indent" "\t\t") }}
+{{- end -}}
+{{- end -}}

@@ -399,6 +399,17 @@ spec:
         description: "Ingress {{ $port }} to TAK API from the TakClient watcher"
       {{- end }}
 
+      {{- range $input := (include "takserver.inputs" $ | fromJson).inputs }}
+      {{- range $peer := $input.allowFrom }}
+      - direction: Ingress
+        selector:
+          {{- toYaml $.Values.messaging.selector | nindent 10 }}
+        {{- toYaml (omit $peer "direction" "selector" "port" "ports" "description") | nindent 8 }}
+        port: {{ $input.port }}
+        description: {{ printf "Ingress %d to TAK messaging for input %s" (int $input.port) $input.name | quote }}
+      {{- end }}
+      {{- end }}
+
       {{- with .Values.additionalNetworkAllow }}
       {{- toYaml . | nindent 6 }}
       {{- end }}
