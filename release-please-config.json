@@ -15,7 +15,7 @@
       "extra-files": [
         { "type": "generic", "path": "charts/takserver/Chart.yaml" },
         { "type": "generic", "path": "common/zarf.yaml" },
-        { "type": "generic", "path": "README.md" },
+        { "type": "generic", "path": "docs/getting-started.md" },
         { "type": "generic", "path": "docs-site/public/badges/release.svg" },
         { "type": "json", "path": "pepr/package.json", "jsonpath": "$.version" },
         { "type": "json", "path": "pepr/package.json", "jsonpath": "$.pepr.appVersion" },

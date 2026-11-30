@@ -19,15 +19,14 @@
 
 <!-- github-only:start -->
 <p align="center">
-  <a href="https://jonathanagustin.github.io/uds-takserver/">Read the documentation</a> ·
-  <a href="https://jonathanagustin.github.io/uds-takserver/#ui-preview">Watch the overview trailer</a>
+  <a href="https://jonathanagustin.github.io/uds-takserver/">Read the documentation</a>
 </p>
 
 https://github.com/user-attachments/assets/0643628a-e255-4ca2-8f91-9e6eb42a719b
 
 <!-- github-only:end -->
 
-TAK Server on the Unified Defense Stack (UDS) brings applications, identity, networking, security, and operations together in one integrated environment. [TAK Server](https://github.com/TAK-Product-Center/Server) provides the services that connect Team Awareness Kit (TAK) clients and exchange data. Deploying it on a shared platform also requires identity integration, client certificates, gateways, network rules, databases, and an upgrade process. Adding [CloudTAK](https://github.com/dfpc-coe/CloudTAK) introduces a browser application and its own database. Those pieces need to work together and stay aligned as the deployment changes.
+TAK Server on Defense Unicorns’ [Unified Defense Stack (UDS)](https://docs.defenseunicorns.com/) brings applications, identity, networking, security, and operations together in one integrated environment. [TAK Server](https://github.com/TAK-Product-Center/Server) provides the services that connect Team Awareness Kit (TAK) clients and exchange data. Deploying it on a shared platform also requires identity integration, client certificates, gateways, network rules, databases, and an upgrade process. Adding [CloudTAK](https://github.com/dfpc-coe/CloudTAK) introduces a browser application and its own database. Those pieces need to work together and stay aligned as the deployment changes.
 
 This package connects TAK Server and CloudTAK to [UDS Core](https://docs.defenseunicorns.com/core/)'s Keycloak sign-in, gateways, and default-deny networking. It supplies deployment charts and configuration, uses TAK's certificate tooling at install time, and includes database backup and recovery workflows. Operators get a defined integration to deploy, test, and maintain alongside their other UDS applications.
 
@@ -145,18 +144,7 @@ The host needs a POSIX shell and a running container engine; see
 
 ### Deploy a release
 
-Release packages are published to `oci://ghcr.io/jonathanagustin/uds-takserver/takserver:<version>-upstream`, with one artifact per architecture. Add the package to a UDS bundle alongside UDS Core with the [`keylessVerification`](#verify-a-release) block below, or deploy it directly onto a cluster that already runs UDS Core with the passthrough gateway:
-
-```bash
-VERSION=1.4.5 # x-release-please-version
-uds zarf package deploy "oci://ghcr.io/jonathanagustin/uds-takserver/takserver:${VERSION}-upstream" --confirm
-```
-
-Pass `--architecture amd64` or `--architecture arm64` when the cluster architecture differs from the machine you deploy from.
-
-[![Demo clip: the package is one file, TAK images come from the in-cluster Zarf registry, and the SBOMs are inside the package](docs-site/public/demo/demo-clip-airgap.jpg)](#operate-and-trust)
-
-![TAK pods with image references rewritten to the in-cluster Zarf registry](docs-site/public/demo/screens/zarf-registry-images.webp)
+[Deploy a signed release on an existing UDS Core cluster](docs/getting-started.md#deploy-a-release).
 
 ### Quick start
 
@@ -173,22 +161,6 @@ Then open `https://takserver.uds.dev/` for TAK Server and `https://map.uds.dev/`
 
 Package creation pulls the published images from GHCR and Docker Hub. You do not need to build them first. `build.sh` also checks out the TAK source submodule if you cloned without it.
 
-[![Demo clip: build the Zarf package, bundle it with UDS Core, and deploy it on a new k3d cluster](docs-site/public/demo/demo-clip-deploy.jpg)](#deploy)
-
-### Upgrade from 0.6
-
-Follow [Upgrade from 0.6 to 0.7](docs/how-to/upgrade-from-0-6.md) for the
-preparation, deployment, verification, and rollback procedure.
-
-The first deploy of 0.7 changes the following on an existing install:
-
-- **UDS Core 1.16.0.** The test bundle moved `core-base` from 1.15.2 to 1.16.0. The `takserver-oidc` module is built with Pepr 2.0.7, the version Core 1.16.0 runs. The package does not carry the Pepr controller image. It uses the one UDS Core put in the Zarf registry. Upgrade Core first, or deploy both from one bundle as `bundle/uds-bundle.yaml` does.
-- **PostgreSQL 15 to 18.** Each TAK and CloudTAK database moves to PostgreSQL 18 in place when its pod first starts. Snapshot the volumes or take a `pg_dumpall` first. Rollback is that snapshot. See [Upgrading from PostgreSQL 15](docs/data.md#upgrading-from-postgresql-15).
-- **Keystore password.** An install with ConfigMap `cert-migration` keeps the old `atakatak` keystore password. Its certificates were made with that password. A new install gets a random password in Secret `takserver-keystore`. See [Certificates](docs/configuration.md#certificates).
-- **Private keys leave the ConfigMap.** The certificate Job moves private keys and keystores from `cert-migration` to Secrets `takserver-certs` and `takserver-ca-key`. Enrolled clients still chain to the same certificate authority (CA).
-- **Gzipped dumps.** The dump CronJobs now write key `dump.sql.gz`. A Secret from 0.6 with key `dump.sql` still restores. See [Backup](docs/data.md#backup).
-
-The new variables `FILESYSTEM_BACKUP` and `POSTGRES_STORAGE_CLASS` default to off and empty, so they change nothing on an upgrade.
 
 ## Usage
 
@@ -217,8 +189,6 @@ Run `uds run --list` for the rest. `hk check` runs the pre-commit checks in [`hk
 After deployment, use the [Access](#access) table to choose a browser or certificate endpoint. See [Configuration](#configuration) for package variables and [Documentation](#documentation) for operating guides.
 
 ## Demo
-
-[Watch the overview trailer](https://jonathanagustin.github.io/uds-takserver/#ui-preview): civilian first-responder scenes combined with recorded CloudTAK mapping and sharing on TAK Server.
 
 ### Deploy
 
@@ -261,55 +231,7 @@ https://github.com/user-attachments/assets/2773b517-9793-45b9-811b-147ce0671d69
 
 ## Verify a release
 
-Each release package is signed keylessly by `.github/workflows/release.yaml` on `main`, and the signature is recorded in the public Sigstore transparency log. Verify it before deploying, once per architecture:
-
-```bash
-VERSION=1.4.5 # x-release-please-version
-uds zarf package verify "oci://ghcr.io/jonathanagustin/uds-takserver/takserver:${VERSION}-upstream" \
-  --architecture amd64 \
-  --certificate-identity-regexp '^https://github\.com/jonathanagustin/(uds-k3d-takserver|uds-takserver)/\.github/workflows/release\.yaml@refs/(tags/v[0-9]+\.[0-9]+\.[0-9]+|heads/main)$' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-```
-
-Add the same `keylessVerification` block to the package entry in your bundle (as `core-base` does in [bundle/uds-bundle.yaml](bundle/uds-bundle.yaml)):
-
-```yaml title="uds-bundle.yaml"
-  - name: takserver
-    repository: ghcr.io/jonathanagustin/uds-takserver/takserver
-    ref: <version>-upstream # the VERSION you verified above, followed by -upstream
-    keylessVerification:
-      certificateIdentityRegexp: "^https://github\\.com/jonathanagustin/(uds-k3d-takserver|uds-takserver)/\\.github/workflows/release\\.yaml@refs/(tags/v[0-9]+\\.[0-9]+\\.[0-9]+|heads/main)$"
-      certificateOIDCIssuer: https://token.actions.githubusercontent.com
-```
-
-The package index also carries signed SLSA v1 build provenance in GHCR and in the repository's attestations. Verify it with the [GitHub CLI](https://cli.github.com/):
-
-```bash
-VERSION=1.4.5 # x-release-please-version
-gh attestation verify "oci://ghcr.io/jonathanagustin/uds-takserver/takserver:${VERSION}-upstream" \
-  --owner jonathanagustin \
-  --signer-workflow jonathanagustin/uds-takserver/.github/workflows/release.yaml
-```
-
-Each release attaches the same provenance as a Sigstore bundle (`takserver-<version>-upstream.provenance.sigstore.json`, pass `--bundle <file>`) and as an in-toto JSONL statement (`takserver-<version>-upstream.intoto.jsonl`). To read the verification bundle directly from GHCR, add `--bundle-from-oci`.
-
-The TAK, CloudTAK, and PostGIS container images carry signed SLSA v1 build provenance as well. To verify an image tag listed in `zarf.yaml`:
-
-```bash
-gh attestation verify "oci://ghcr.io/jonathanagustin/uds-takserver/<image>:<tag>" --owner jonathanagustin
-```
-
-Demo videos on the `demo` release include Cosign bundles (`<video>.sigstore.json`) and SLSA v1 provenance (`demo-videos.intoto.jsonl`):
-
-```bash
-cosign verify-blob demo-deploy.mp4 --bundle demo-deploy.mp4.sigstore.json \
-  --certificate-identity https://github.com/jonathanagustin/uds-k3d-takserver/.github/workflows/demo.yaml@refs/heads/main \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-```
-
-![uds zarf package verify accepts the release package against the release workflow's signing identity](docs-site/public/demo/screens/release-signature-verified.webp)
-
-![gh attestation verify accepts the build provenance for the same release package](docs-site/public/demo/screens/release-provenance-verified.webp)
+[Verify the package signature and build provenance](docs/getting-started.md#verify-a-release).
 
 ## Architecture
 
@@ -427,7 +349,7 @@ The first six also have package values (`global.domain`, `tak.imageTag`, `dns.in
 ## Security
 
 > [!NOTE]
-> **Status:** pre-1.0 and under active development. See [Known limitations](docs/reference.md#known-limitations).
+> See [Known limitations](docs/reference.md#known-limitations).
 
 
 

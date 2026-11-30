@@ -18,7 +18,6 @@ from types import SimpleNamespace
 from pathlib import Path
 import subprocess
 import unittest
-import warnings
 from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location("trust_live", Path(__file__).with_name("trust-bundle-live.py"))
@@ -508,14 +507,17 @@ class SsoDiscoveryTLS(unittest.TestCase):
                     with socket.create_connection(("127.0.0.1", server.server_port), timeout=5) as raw:
                         with client.wrap_socket(raw, server_hostname="localhost") as secure:
                             self.assertEqual(secure.version(), version.name.replace("_", "."))
-                legacy = ssl.create_default_context(cafile=str(root / "root.pem"))
-                with warnings.catch_warnings():
-                    warnings.simplefilter("ignore", DeprecationWarning)
-                    legacy.minimum_version = legacy.maximum_version = ssl.TLSVersion.TLSv1_1
-                legacy.set_ciphers("DEFAULT:@SECLEVEL=0")
-                with socket.create_connection(("127.0.0.1", server.server_port), timeout=5) as raw:
-                    with self.assertRaisesRegex(ssl.SSLError, "ALERT_PROTOCOL_VERSION"):
-                        legacy.wrap_socket(raw, server_hostname="localhost")
+                # Send a legacy ClientHello from an independent loopback client.
+                # The server must reject the protocol, even with a trusted CA.
+                legacy = subprocess.run(
+                    ["openssl", "s_client", "-connect", f"127.0.0.1:{server.server_port}",
+                     "-servername", "localhost", "-verify_hostname", "localhost",
+                     "-verify_return_error", "-CAfile", str(root / "root.pem"),
+                     "-tls1_1", "-cipher", "DEFAULT:@SECLEVEL=0"],
+                    input="", capture_output=True, text=True, timeout=5,
+                )
+                self.assertNotEqual(legacy.returncode, 0)
+                self.assertIn("alert protocol version", legacy.stderr.lower())
                 kube.exec_sso = fixture_exec
                 root_fp = next(iter(live.fingerprints((root / "root.pem").read_text())))
                 self.assertEqual(kube.signing_status("fixture"), "IN_BUNDLE " + root_fp)

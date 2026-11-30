@@ -316,6 +316,7 @@ jobs:
             --bundle-from-oci --repo "${GITHUB_REPOSITORY}" \
             --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/release.yaml"
       - name: Prepare checked application release binding
+        id: prepare-binding
         env:
           GH_TOKEN: ${{ github.token }}
           WORKFLOW_SHA: ${{ github.workflow_sha }}
@@ -327,9 +328,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          binding_dir="$(mktemp -d "${RUNNER_TEMP}/release-binding.XXXXXXXXXX")"
           python3 .github/test-infra/release-binding.py prepare \
-            --digest "${INDEX_DIGEST}" --metadata "${RUNNER_TEMP}/release-binding-metadata.json" \
-            --index "${RUNNER_TEMP}/release-binding-index.json" > "${RUNNER_TEMP}/release-binding-predicate.json"
+            --digest "${INDEX_DIGEST}" --metadata "${binding_dir}/metadata.json" \
+            --index "${binding_dir}/index.json" \
+            --predicate-output "${binding_dir}/predicate.json"
+          printf 'directory=%s\n' "${binding_dir}" >> "${GITHUB_OUTPUT}"
 
       - name: Attest application release binding
         id: binding
@@ -338,12 +342,13 @@ jobs:
           subject-name: ${{ steps.index.outputs.name }}
           subject-digest: ${{ steps.index.outputs.digest }}
           predicate-type: https://github.com/jonathanagustin/uds-takserver/attestations/release-binding/v1
-          predicate-path: ${{ runner.temp }}/release-binding-predicate.json
+          predicate-path: ${{ steps.prepare-binding.outputs.directory }}/predicate.json
           push-to-registry: true
           create-storage-record: false
 
       - name: Verify application release binding independently
         env:
+          BINDING_DIR: ${{ steps.prepare-binding.outputs.directory }}
           GH_TOKEN: ${{ github.token }}
           WORKFLOW_SHA: ${{ github.workflow_sha }}
           RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
@@ -354,8 +359,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 .github/test-infra/release-binding.py verify-live \
-            --metadata "${RUNNER_TEMP}/release-binding-metadata.json" \
-            --index "${RUNNER_TEMP}/release-binding-index.json"
+            --metadata "${BINDING_DIR}/metadata.json" \
+            --index "${BINDING_DIR}/index.json"
 
       - name: Store verified supplementary binding bundle
         env:

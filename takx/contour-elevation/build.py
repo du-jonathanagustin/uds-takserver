@@ -48,7 +48,7 @@ def contract():
     for name, digest in lock['owned'].items():
         require(sha(HERE / name) == digest, 'owned adapter bytes differ')
     require(sha(GRID) == lock['grid_sha256'] and sha(CLIP) == lock['clip_sha256'], 'reviewed contour algorithm differs')
-    require(set(lock['experimental_controls']) == {'experiments/ContourDrawProbe.java'}, 'experimental source membership differs')
+    require(set(lock['experimental_controls']) == {'experiments/ContourDrawExperiment.java'}, 'experimental source membership differs')
     for name, digest in lock['experimental_controls'].items():
         require(sha(HERE / name) == digest, 'experimental source bytes differ')
     return lock

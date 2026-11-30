@@ -168,7 +168,7 @@ def assemble(src: Path, output: Path, poster: Path | None) -> None:
             "intro",
             wm_png,
             "ZERO-TRUST TACTICAL AWARENESS  //  UDS CORE",
-            "Signed Zarf package  ·  Keycloak SSO  ·  CloudTAK + TAK Server",
+            "Signed Zarf package  |  Keycloak SSO  |  CloudTAK + TAK Server",
             INTRO_S,
             zoom_in=True,
         )

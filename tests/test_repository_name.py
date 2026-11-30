@@ -15,7 +15,7 @@ OLD = 'uds-' + 'k3d-takserver'
 NEW = 'uds-takserver'
 SIGNERS = {
     '.github/workflows/release.yaml': 1,
-    'README.md': 2,
+    'docs/getting-started.md': 2,
     'demo/record-terminal.sh': 1,
     'demo/shell.sh': 1,
     'demo/upgrade.sh': 1,
@@ -50,12 +50,12 @@ def readme_uses_legacy_packages(readme, version):
     expected = _PUBLISHED.published_package_ref(version)
     markers = re.findall(r'^VERSION=([^ #]+) # x-release-please-version$', readme, re.MULTILINE)
     if not markers:
-        raise ValueError('README release version markers are missing')
+        raise ValueError('Getting-started release version markers are missing')
     if any(marker != version for marker in markers):
-        raise ValueError(f'README VERSION markers must match manifest release {version}')
+        raise ValueError(f'Getting-started VERSION markers must match manifest release {version}')
     legacy = f'/{OLD}/' in expected
     if not legacy and f'ghcr.io/jonathanagustin/{OLD}/takserver' in readme:
-        raise ValueError(f'Release {version} resolves to {expected}, but README still uses legacy package examples; '
+        raise ValueError(f'Release {version} resolves to {expected}, but the getting-started guide still uses legacy package examples; '
                          'update package references together with VERSION markers')
     return legacy
 
@@ -63,7 +63,7 @@ def readme_uses_legacy_packages(readme, version):
 class RepositoryNameTests(unittest.TestCase):
     def test_only_documented_immutable_compatibility_uses_the_previous_name(self):
         version = json.loads((ROOT / '.release-please-manifest.json').read_text())['.']
-        self.assertFalse(readme_uses_legacy_packages((ROOT / 'README.md').read_text(), version))
+        self.assertFalse(readme_uses_legacy_packages((ROOT / 'docs/getting-started.md').read_text(), version))
         names = subprocess.check_output(
             ['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], cwd=ROOT)
         counts = Counter()
@@ -83,7 +83,7 @@ class RepositoryNameTests(unittest.TestCase):
                     signer_counts[name] += 1
                     self.assertIn(f'/({OLD}|{NEW})/', line, name)
                     self.assertIn('workflows/release', line, name)
-                elif name == 'README.md':
+                elif name == 'docs/getting-started.md':
                     self.assertEqual(line.strip(),
                         f'--certificate-identity https://github.com/jonathanagustin/{OLD}/.github/workflows/demo.yaml@refs/heads/main ' + chr(92))
                 elif name == 'docs-site/src/lib/repository-links.mjs':
@@ -96,17 +96,17 @@ class RepositoryNameTests(unittest.TestCase):
                 else:
                     self.fail(f'Active legacy repository reference in {name}')
         self.assertEqual(signer_counts, Counter(SIGNERS))
-        self.assertEqual(counts, Counter({**SIGNERS, 'README.md': 3,
+        self.assertEqual(counts, Counter({**SIGNERS, 'docs/getting-started.md': 3,
                          'docs-site/src/lib/repository-links.mjs': 1,
                          '.github/scripts/migrate-ghcr.py': 1,
                          '.github/workflows/migrate-packages.yaml': 3}))
 
     def test_release_version_update_cannot_leave_legacy_package_examples(self):
         readme = legacy_readme_fixture()
-        with self.assertRaisesRegex(ValueError, 'README still uses legacy package examples'):
+        with self.assertRaisesRegex(ValueError, 'the getting-started guide still uses legacy package examples'):
             readme_uses_legacy_packages(readme, '0.10.0')
         updated_markers = readme.replace('VERSION=0.10.0', 'VERSION=0.11.0')
-        with self.assertRaisesRegex(ValueError, 'README still uses legacy package examples'):
+        with self.assertRaisesRegex(ValueError, 'the getting-started guide still uses legacy package examples'):
             readme_uses_legacy_packages(updated_markers, '0.11.0')
         with self.assertRaisesRegex(ValueError, 'VERSION markers must match manifest'):
             readme_uses_legacy_packages(updated_markers, '0.10.0')

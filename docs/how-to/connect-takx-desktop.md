@@ -12,7 +12,7 @@ Record the results in [the compatibility issue](https://github.com/jonathanagust
 
 ## Prerequisites
 
-- A working [Team Awareness Kit (TAK) deployment](../../README.md#install), the Unified Defense Stack (UDS) command-line interface (CLI), Python 3,
+- A working [Team Awareness Kit (TAK) deployment](../getting-started.md#install), the Unified Defense Stack (UDS) command-line interface (CLI), Python 3,
   and permission to create `TakClient` resources and read their device Secrets.
 - An approved TAKX installation on a test workstation. Record its version,
   source, operating system and plugins. This repository supplies no installer.

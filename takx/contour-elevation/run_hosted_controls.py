@@ -28,7 +28,7 @@ BUILD_SCRIPT = HERE / "build.py"
 LOCK_FILE = HERE / "inputs.lock.json"
 
 SCHEMA = "uds-takx-contour-elevation-hosted-v1"
-EXPECTED_LOCK_SHA = "752e9b05ed874c0c53022ee5d1b624a7c9a30401da84ce0692f21ed244c159f5"
+EXPECTED_LOCK_SHA = "c094d80d6105ac187c2aae74f84eab770c46bb22cafdff3898b59315f1db0d5d"
 EXPECTED_PROFILE = "public-elevation-contours-v2"
 EXPECTED_CHECKS = 615
 

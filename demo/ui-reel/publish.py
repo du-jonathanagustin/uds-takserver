@@ -211,9 +211,9 @@ def preview_section(repo, tag, run):
     return (f"{MARKER}\n### UI preview\n\n"
             "An edit of previously recorded CloudTAK mapping and TAK Server "
             "administration footage.\n\n"
-            f"[Video]({base}/{VIDEO}) · [Poster]({base}/poster.jpg) · "
-            f"[Review strip]({base}/review-strip.jpg) · [Manifest]({base}/{MANIFEST}) · "
-            f"[Attestation]({base}/{BUNDLE}) · [Font license]({base}/Inter-LICENSE.txt)\n\n"
+            f"[Video]({base}/{VIDEO}) | [Poster]({base}/poster.jpg) | "
+            f"[Review strip]({base}/review-strip.jpg) | [Manifest]({base}/{MANIFEST}) | "
+            f"[Attestation]({base}/{BUNDLE}) | [Font license]({base}/Inter-LICENSE.txt)\n\n"
             f"Source: [verified run {run['id']}, attempt {run['run_attempt']}]"
             f"({invocation(repo, run)}), commit `{run['head_sha']}`.\n{END_MARKER}")
 

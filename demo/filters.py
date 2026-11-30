@@ -432,12 +432,12 @@ def zoom_filter(at, ax, ay, factor):
 
 
 def split_caption(text):
-    """'Label (real time 2m 05s, shown about 9x faster)' -> ('Label', '9× faster · 2m 05s real')."""
+    """'Label (real time 2m 05s, shown about 9x faster)' -> ('Label', '9× faster | 2m 05s real')."""
     m = re.match(r"^(.*?)\s*\(real time ([^,)]+)(?:, shown about (\d+)x faster)?\)$", text)
     if not m:
         return text, ""
     label, real, faster = m.groups()
-    return label, (f"{faster}× faster · {real} real" if faster else "")
+    return label, (f"{faster}× faster | {real} real" if faster else "")
 
 
 def still_src(path, fmt="rgba"):
