@@ -1,0 +1,10 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Federation v1 only. The readiness probe has to follow the listener that exists.
+federation:
+  v1Enabled: true
+  v2Enabled: false
+expect:
+  v1Enabled: true
+  v2Enabled: false

@@ -5,31 +5,31 @@
 	<!-- @lulaStart 0ba6e9e4-4061-5ff4-9c29-69bffbd3a489 -->
 	<network tomcatMaxPool="300" esyncEnableCache="1" multicastTTL="5">
 		<input _name="stdssl" protocol="tls" port="8089" coreVersion="2"/>
-<!-- TAK_QUIC -->
+<!-- TAK_QUIC --><!-- TAK_INPUTS -->
 		<!-- web connectors -->
 		<connector port="8443" _name="https"/>
 		<connector port="8444" useFederationTruststore="true" _name="fed_https"/>
 		<!-- Certificate enrollment and the OIDC discovery document. Not the browser UI. -->
 		<connector port="8446" clientAuth="false" enableAdminUI="false" enableWebtak="false" _name="cert_https"/>
 		<!-- Browser UI behind the tenant gateway. charts/takserver/templates/_helpers.tpl renders it. -->
-<!-- TAK_WEB_CONNECTOR -->
+<!-- TAK_WEB_CONNECTOR --><!-- TAK_CONNECTORS -->
 	</network>
 	<!-- @lulaEnd 0ba6e9e4-4061-5ff4-9c29-69bffbd3a489 -->
 	<auth default="file" x509groups="true" x509tokenAuth="true" x509checkRevocation="true">
 	        <File location="/opt/tak/UserAuthenticationFile.xml"/>
 <!-- TAK_OAUTH -->
 	</auth>
-	<submission ignoreStaleMessages="false" validateXml="false"/>
+<!-- TAK_SUBMISSION -->
 
-	<subscription reloadPersistent="false">
+<!-- TAK_SUBSCRIPTION -->
 
 	</subscription>
 
-	<repository enable="true" numDbConnections="100" primaryKeyBatchSize="500" insertionBatchSize="500">
+<!-- TAK_REPOSITORY -->
 		<connection url="jdbc:postgresql://takserver-postgresql:5432/cot" username="postgres" password="postgres" />
 	</repository>
 
-	<repeater connectionPoolAutoSize="false" enable="true" numDbConnections="400" periodMillis="3000" staleDelayMillis="15000">
+<!-- TAK_REPEATER -->
 	    <!-- Examples -->
 		<repeatableType initiate-test="/event/detail/emergency[@type='911 Alert']" cancel-test="/event/detail/emergency[@cancel='true']" _name="911"/>
 		<repeatableType initiate-test="/event/detail/emergency[@type='Ring The Bell']" cancel-test="/event/detail/emergency[@cancel='true']" _name="RingTheBell"/>
@@ -37,7 +37,7 @@
 		<repeatableType initiate-test="/event/detail/emergency[@type='Troops In Contact']" cancel-test="/event/detail/emergency[@cancel='true']" _name="TroopsInContact"/>
 	</repeater>
 
-	<dissemination smartRetry="false" enabled="true"/>
+<!-- TAK_DISSEMINATION -->
 
 	<filter>
 		<flowtag enable="false" text="" />
@@ -57,23 +57,21 @@
 	</filter>
 
 	<buffer>
-		<latestSA enable="true" />
-		<queue missionUidLimit="2048" missionContentLimit="2048" />
+<!-- TAK_BUFFER -->
 	</buffer>
 
 	<!-- Enrollment on 8446. The CSR CN must be the OAuth username. O and OU match the CA subject. -->
 	<certificateSigning CA="TAKServer">
 		<certificateConfig>
 			<nameEntries>
-				<nameEntry name="O" value="TAK"/>
-				<nameEntry name="OU" value="UDS"/>
+<!-- TAK_NAME_ENTRIES -->
 			</nameEntries>
 		</certificateConfig>
 		<TAKServerCAConfig
 			keystore="JKS"
 			keystoreFile="certs/files/ca-signing.jks"
 			keystorePass="${TAK_KEYSTORE_PASS}"
-			validityDays="30"
+<!-- TAK_VALIDITY_DAYS -->
 			signatureAlg="SHA256WithRSA"/>
 	</certificateSigning>
 
@@ -94,14 +92,14 @@
 	</security>
 	<!-- @lulaEnd 0ba6e9e4-4061-5ff4-9c29-69bffbd3a489 -->
 
-	<federation allowFederatedDelete="false" allowMissionFederation="true" enableFederation="true">
-	  <federation-server port="9000" v1enabled="true" v2port="9001" v2enabled="true">
+<!-- TAK_FEDERATION -->
+<!-- TAK_FEDERATION_SERVER -->
 	    <tls context="TLSv1.2"
 		 keymanager="SunX509"
 		 keystore="JKS" keystoreFile="certs/files/takserver.jks" keystorePass="${TAK_KEYSTORE_PASS}"
 		 truststore="JKS" truststoreFile="certs/files/fed-truststore.jks" truststorePass="${TAK_KEYSTORE_PASS}"/>
 	  </federation-server>
-	</federation>
+<!-- TAK_FEDERATION_PEERS -->	</federation>
 
 	<!-- cacheConfig="false" keeps this node's file. The image build registers
 	     the Ignite continuous-query listener only when cacheConfig is true, so a
@@ -111,5 +109,5 @@
 	     starts. The takserver-oidc admission module adds that init container
 	     when the pod is created. -->
 	<cluster enabled="true" cacheConfig="false" kubernetes="true" natsClusterID="takserver" natsURL="nats://takserver-nats:4222"/>
-
+<!-- TAK_SECTIONS -->
 </Configuration>

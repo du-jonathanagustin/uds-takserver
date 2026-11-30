@@ -9,6 +9,7 @@
 // Deployment once. The scale-down remains for a stored Ignite config that
 // was admitted without this webhook.
 
+import { isDeepStrictEqual } from "node:util";
 import type { Cluster, DeploymentDoc, JsonOp, StatefulSetDoc } from "../cluster.ts";
 import { addRender, RELOAD_LABEL, RELOAD_VALUE, type PodLike } from "./oidc-render.ts";
 
@@ -87,6 +88,11 @@ export interface VolumeDoc {
 }
 
 export interface WorkloadPodSpec {
+  nodeSelector?: Record<string, string>;
+  tolerations?: unknown[];
+  affinity?: Record<string, unknown>;
+  topologySpreadConstraints?: unknown[];
+  priorityClassName?: string;
   automountServiceAccountToken?: boolean;
   serviceAccountName?: string;
   hostAliases?: unknown;
@@ -361,6 +367,126 @@ export interface StartupContext {
   issuerHost?: string;
   ssoEnabled?: boolean;
   pluginsMemory?: PluginsMemory;
+  scheduling?: Scheduling;
+}
+
+// Where the four TAK Deployments may run. The TAK chart has no value for any
+// of these, so the module owns them: a field named here is written, and a
+// field left out is removed. TAK_SCHEDULING is the tak.scheduling package
+// value as JSON (values/pepr-values.yaml).
+export interface Scheduling {
+  nodeSelector?: Record<string, string>;
+  tolerations?: unknown[];
+  affinity?: Record<string, unknown>;
+  topologySpreadConstraints?: unknown[];
+  priorityClassName?: string;
+}
+
+export const SCHEDULING_FIELDS = [
+  "nodeSelector",
+  "tolerations",
+  "affinity",
+  "topologySpreadConstraints",
+  "priorityClassName",
+] as const;
+
+function isMap(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isMapList(value: unknown): value is Record<string, unknown>[] {
+  return Array.isArray(value) && value.every(isMap);
+}
+
+export function scheduling(env: NodeJS.ProcessEnv): Scheduling {
+  const raw = env.TAK_SCHEDULING?.trim();
+  if (!raw) {
+    return {};
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("TAK_SCHEDULING is not JSON");
+  }
+  if (parsed === null) {
+    return {};
+  }
+  if (!isMap(parsed)) {
+    throw new Error("TAK_SCHEDULING must be a map");
+  }
+  const known = new Set<string>(SCHEDULING_FIELDS);
+  const extra = Object.keys(parsed).filter(key => !known.has(key));
+  if (extra.length > 0) {
+    throw new Error(`TAK_SCHEDULING has a field the module does not set: ${extra.join(", ")}`);
+  }
+  const out: Scheduling = {};
+  const { nodeSelector, tolerations, affinity, topologySpreadConstraints, priorityClassName } = parsed;
+  if (nodeSelector != null) {
+    if (!isMap(nodeSelector) || Object.values(nodeSelector).some(value => typeof value !== "string")) {
+      throw new Error("TAK_SCHEDULING nodeSelector must map label names to strings");
+    }
+    if (Object.keys(nodeSelector).length > 0) {
+      out.nodeSelector = nodeSelector as Record<string, string>;
+    }
+  }
+  if (tolerations != null) {
+    if (!isMapList(tolerations)) {
+      throw new Error("TAK_SCHEDULING tolerations must be a list of maps");
+    }
+    if (tolerations.length > 0) {
+      out.tolerations = tolerations;
+    }
+  }
+  if (affinity != null) {
+    if (!isMap(affinity)) {
+      throw new Error("TAK_SCHEDULING affinity must be a map");
+    }
+    if (Object.keys(affinity).length > 0) {
+      out.affinity = affinity;
+    }
+  }
+  if (topologySpreadConstraints != null) {
+    if (!isMapList(topologySpreadConstraints)) {
+      throw new Error("TAK_SCHEDULING topologySpreadConstraints must be a list of maps");
+    }
+    if (topologySpreadConstraints.length > 0) {
+      out.topologySpreadConstraints = topologySpreadConstraints;
+    }
+  }
+  if (priorityClassName != null) {
+    if (typeof priorityClassName !== "string") {
+      throw new Error("TAK_SCHEDULING priorityClassName must be a string");
+    }
+    if (priorityClassName !== "") {
+      out.priorityClassName = priorityClassName;
+    }
+  }
+  return out;
+}
+
+// Mutates spec. An absent ctx.scheduling leaves the fields alone, so a caller
+// that shapes a pod for another reason does not strip them. The comparison is
+// exact, not a subset: a toleration taken out of the list has to be removed.
+function applyScheduling(spec: WorkloadPodSpec, want: Scheduling | undefined): boolean {
+  if (want === undefined) {
+    return false;
+  }
+  let changed = false;
+  const fields = spec as Record<string, unknown>;
+  for (const field of SCHEDULING_FIELDS) {
+    const desired = want[field];
+    if (desired === undefined) {
+      if (fields[field] !== undefined) {
+        delete fields[field];
+        changed = true;
+      }
+    } else if (!isDeepStrictEqual(fields[field], desired)) {
+      fields[field] = structuredClone(desired);
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 export interface PluginsMemory {
@@ -451,6 +577,9 @@ export function shapePodSpec(spec: WorkloadPodSpec, app: TakDeploy, ctx: Startup
     changed = true;
   }
   if (ensureSysctl(spec, IGNITE_EPHEMERAL_PORT_SYSCTL)) {
+    changed = true;
+  }
+  if (applyScheduling(spec, ctx.scheduling)) {
     changed = true;
   }
   if (app === "takserver-api" && spec.hostAliases !== undefined) {
@@ -584,6 +713,7 @@ export async function prepareDeployment(
     issuerHost: sso.issuerHost,
     ssoEnabled: sso.ssoEnabled,
     pluginsMemory: pluginsMemory(env),
+    scheduling: scheduling(env),
     identityPhase: workloadIdentityPhase(env),
   });
   deploy.spec = next.spec;
@@ -785,6 +915,9 @@ function specOps(before: WorkloadDeploy["spec"], after: WorkloadDeploy["spec"]):
   pushValue(ops, "/spec/template/spec/serviceAccountName", current.serviceAccountName, next.serviceAccountName);
   pushValue(ops, "/spec/template/spec/automountServiceAccountToken", current.automountServiceAccountToken, next.automountServiceAccountToken);
   pushValue(ops, "/spec/template/spec/hostAliases", current.hostAliases, next.hostAliases);
+  for (const field of SCHEDULING_FIELDS) {
+    pushValue(ops, `/spec/template/spec/${field}`, current[field], next[field]);
+  }
   if (hasSysctl(next, IGNITE_EPHEMERAL_PORT_SYSCTL)) {
     ops.push(...sysctlOps(current.securityContext, IGNITE_EPHEMERAL_PORT_SYSCTL));
   }
@@ -897,6 +1030,7 @@ export async function reconcileDeployment(
     issuerHost: sso.issuerHost,
     ssoEnabled: sso.ssoEnabled,
     pluginsMemory: pluginsMemory(env),
+    scheduling: scheduling(env),
     identityPhase: workloadIdentityPhase(env),
   });
   if (!changed) {

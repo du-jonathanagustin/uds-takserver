@@ -70,6 +70,18 @@ RUN git -C /src -c apply.whitespace=nowarn apply --check /tmp/cacheconfig-listen
     && git -C /src -c apply.whitespace=nowarn apply /tmp/cacheconfig-listener.patch \
     && test "$(git -C /src diff --name-only)" = "src/takserver-common/src/main/java/com/bbn/marti/remote/config/DistributedConfiguration.java"
 
+# Three mission routes are declared twice in 5.7-RELEASE-14: the by-name and
+# the by-guid handler carry the same path, so Spring answers every request to
+# them with "Ambiguous handler methods" and a 500. The patch gives each
+# handler the path its sibling routes use. It changes three path strings.
+COPY mission-route-paths.patch /tmp/mission-route-paths.patch
+RUN git -C /src -c apply.whitespace=nowarn apply --check /tmp/mission-route-paths.patch \
+    && git -C /src -c apply.whitespace=nowarn apply /tmp/mission-route-paths.patch \
+    && changed_paths="$(git -C /src diff --name-only)" \
+    && test "$changed_paths" = "$(printf '%s\n' \
+        src/takserver-common/src/main/java/com/bbn/marti/remote/config/DistributedConfiguration.java \
+        src/takserver-core/takserver-war/src/main/java/com/bbn/marti/sync/api/MissionApi.java)"
+
 WORKDIR /src/src
 
 # The committed gradle.properties asks for 768m. bootWar needs more than that,
@@ -90,10 +102,14 @@ ENV GRADLE_USER_HOME=/gradle \
 # gradle-seed is an extra build context. CI points it at the restored Gradle
 # home. An empty directory is a cold cache. The copy at the end is a real
 # layer so the gradle-export target can publish it for the next run.
+# Maven Central rate-limits shared runners, and a build then fails on its first
+# plugin POM. The init script puts Google's mirror of Maven Central first and
+# leaves the build's own repositories as the fallback.
+COPY maven-central-mirror.init.gradle /opt/maven-central-mirror.init.gradle
 RUN --mount=type=cache,id=tak-gradle,target=/gradle,sharing=locked \
     --mount=type=bind,from=gradle-seed,source=/,target=/gradle-seed,ro \
     if [ -d /gradle-seed/caches ]; then cp -a /gradle-seed/. /gradle/; fi \
-    && ./gradlew --no-daemon bootWar bootJar shadowJar \
+    && ./gradlew --no-daemon --init-script /opt/maven-central-mirror.init.gradle bootWar bootJar shadowJar \
         :takserver-cluster:pullTakserverCore \
         :takserver-cluster:pullSchemaManager \
         :takserver-cluster:pullUserManager \
@@ -214,6 +230,12 @@ RUN chmod 0755 \
 COPY UserAuthenticationFile.xml /opt/tak/UserAuthenticationFile.xml
 RUN chmod 0666 /opt/tak/UserAuthenticationFile.xml
 
+# The upstream license files and this project's notice of modification travel
+# with the image: GPL-3.0 section 4 asks for a copy of the license with the
+# program, and section 5(a) for a notice that the work was modified.
+COPY --from=takserver-src LICENSE.md LICENSE.txt THIRDPARTY.md INTENT.md /licenses/takserver/
+COPY NOTICE.md /licenses/NOTICE.md
+
 ARG UPSTREAM_REF=5.7-RELEASE-14
 ARG UPSTREAM_SHA
 ARG SOURCE_REPO=https://github.com/jonathanagustin/uds-takserver
@@ -257,7 +279,8 @@ ARG SOURCE_REPO=https://github.com/jonathanagustin/uds-takserver
 LABEL org.opencontainers.image.source="${SOURCE_REPO}" \
       org.opencontainers.image.revision="${UPSTREAM_SHA}" \
       org.opencontainers.image.version="${UPSTREAM_REF}" \
-      org.opencontainers.image.title="takserver-config"
+      org.opencontainers.image.title="takserver-config" \
+      org.opencontainers.image.licenses="GPL-3.0-only"
 # Cert generation stays in this image. The pre-install Job runs
 # publish-cert-configmap.sh. The other TAK images do not need openssl.
 # gettext provides envsubst for the OIDC init container. The stock chart
@@ -281,7 +304,8 @@ ARG SOURCE_REPO=https://github.com/jonathanagustin/uds-takserver
 LABEL org.opencontainers.image.source="${SOURCE_REPO}" \
       org.opencontainers.image.revision="${UPSTREAM_SHA}" \
       org.opencontainers.image.version="${UPSTREAM_REF}" \
-      org.opencontainers.image.title="takserver-messaging"
+      org.opencontainers.image.title="takserver-messaging" \
+      org.opencontainers.image.licenses="GPL-3.0-only"
 CMD ["sh", "/takserver-messaging-cluster.sh"]
 
 FROM cluster-base AS takserver-api
@@ -291,7 +315,8 @@ ARG SOURCE_REPO=https://github.com/jonathanagustin/uds-takserver
 LABEL org.opencontainers.image.source="${SOURCE_REPO}" \
       org.opencontainers.image.revision="${UPSTREAM_SHA}" \
       org.opencontainers.image.version="${UPSTREAM_REF}" \
-      org.opencontainers.image.title="takserver-api"
+      org.opencontainers.image.title="takserver-api" \
+      org.opencontainers.image.licenses="GPL-3.0-only"
 CMD ["sh", "/takserver-api-cluster.sh"]
 
 FROM cluster-base AS takserver-plugins
@@ -301,7 +326,8 @@ ARG SOURCE_REPO=https://github.com/jonathanagustin/uds-takserver
 LABEL org.opencontainers.image.source="${SOURCE_REPO}" \
       org.opencontainers.image.revision="${UPSTREAM_SHA}" \
       org.opencontainers.image.version="${UPSTREAM_REF}" \
-      org.opencontainers.image.title="takserver-plugins"
+      org.opencontainers.image.title="takserver-plugins" \
+      org.opencontainers.image.licenses="GPL-3.0-only"
 CMD ["sh", "/takserver-plugins-cluster.sh"]
 
 FROM ${RUNTIME_IMAGE} AS takserver-database-setup
@@ -321,6 +347,12 @@ COPY --from=builder \
     /image-root/generic-cluster-database-configuration.sh \
     /
 
+# The upstream license files and this project's notice of modification travel
+# with the image: GPL-3.0 section 4 asks for a copy of the license with the
+# program, and section 5(a) for a notice that the work was modified.
+COPY --from=takserver-src LICENSE.md LICENSE.txt THIRDPARTY.md INTENT.md /licenses/takserver/
+COPY NOTICE.md /licenses/NOTICE.md
+
 ARG UPSTREAM_REF=5.7-RELEASE-14
 ARG UPSTREAM_SHA
 ARG SOURCE_REPO=https://github.com/jonathanagustin/uds-takserver
@@ -328,7 +360,8 @@ ARG SOURCE_REPO=https://github.com/jonathanagustin/uds-takserver
 LABEL org.opencontainers.image.source="${SOURCE_REPO}" \
       org.opencontainers.image.revision="${UPSTREAM_SHA}" \
       org.opencontainers.image.version="${UPSTREAM_REF}" \
-      org.opencontainers.image.title="takserver-database-setup"
+      org.opencontainers.image.title="takserver-database-setup" \
+      org.opencontainers.image.licenses="GPL-3.0-only"
 
 RUN chmod 0755 /generic-cluster-database-configuration.sh
 
@@ -367,10 +400,17 @@ RUN curl -fsSL -o /tmp/ignite.zip "${IGNITE_URL}" \
 # 0777 matches the chmod -R a+rwx above.
 COPY --from=takserver-src --chmod=0777 src/takserver-cluster/docker-files/scripts/takserver-ignite/ignite.sh /opt/ignite/bin/ignite.sh
 
+# The upstream license files and this project's notice of modification travel
+# with the image: GPL-3.0 section 4 asks for a copy of the license with the
+# program, and section 5(a) for a notice that the work was modified.
+COPY --from=takserver-src LICENSE.md LICENSE.txt THIRDPARTY.md INTENT.md /licenses/takserver/
+COPY NOTICE.md /licenses/NOTICE.md
+
 LABEL org.opencontainers.image.source="${SOURCE_REPO}" \
       org.opencontainers.image.revision="${UPSTREAM_SHA}" \
       org.opencontainers.image.version="${UPSTREAM_REF}" \
       org.opencontainers.image.title="takserver-ignite" \
+      org.opencontainers.image.licenses="GPL-3.0-only AND Apache-2.0" \
       org.opencontainers.image.description="Apache Ignite ${IGNITE_VERSION} for TAK Server ${UPSTREAM_REF}"
 
 ENV IGNITE_HOME=/opt/ignite

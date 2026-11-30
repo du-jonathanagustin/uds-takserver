@@ -22,6 +22,10 @@ admission:
       value: "{{ .Values.tak.plugins.memoryRequest }}"
     - name: PLUGINS_MEMORY_LIMIT
       value: "{{ .Values.tak.plugins.memoryLimit }}"
+    # Node selector, tolerations and the other scheduling fields for the TAK
+    # Deployments, as JSON. Both read it, for the same reason as the memory.
+    - name: TAK_SCHEDULING
+      value: '{{ .Values.tak.scheduling | toJson }}'
   # Two replicas keep admission available through a rollout. The requests
   # are small so both fit beside TAK on a 2 CPU node, as for pepr-uds-core.
   resources:
@@ -53,6 +57,10 @@ watcher:
       value: "{{ .Values.tak.plugins.memoryRequest }}"
     - name: PLUGINS_MEMORY_LIMIT
       value: "{{ .Values.tak.plugins.memoryLimit }}"
+    # Node selector, tolerations and the other scheduling fields for the TAK
+    # Deployments, as JSON. Both read it, for the same reason as the memory.
+    - name: TAK_SCHEDULING
+      value: '{{ .Values.tak.scheduling | toJson }}'
   # The watcher caches every object its reconciles watch. At 256Mi it was
   # OOM-killed during CI installs, so the limit is 512Mi.
   resources:

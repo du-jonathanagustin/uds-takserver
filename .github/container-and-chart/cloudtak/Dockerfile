@@ -8,8 +8,8 @@
 # with no changes (see docker-bake.hcl). That image keeps the compilers, the
 # web app's node_modules, and the API's dev dependencies it built with, about
 # 2.2 GB. This file copies the built API and web app onto the same nginx
-# base with only the runtime packages, and changes how the container starts:
-# nginx and node run as the image's nginx user (uid 101), and every file
+# release on a hardened base with only the runtime packages, and changes how
+# the container starts: nginx and node run as uid 101, and every file
 # written at runtime goes under /tmp, so the pod can run with a read-only
 # root filesystem.
 # cloudtak-upstream is not a registry image. docker-bake.hcl builds
@@ -41,18 +41,44 @@ RUN npm prune --omit=dev \
       echo "esbuild is still in the API's node_modules: ${left}" >&2; exit 1; \
     fi
 
-# Same base tag as upstream's Dockerfile, pinned by digest. Renovate updates
-# the digest when the tag moves. Alpine packages still float, as upstream.
-FROM nginx:alpine3.24@sha256:b50897d5c7b1aa08067c3d90c5e8b3e47ec4e3c91c91446f67820228f7b41e34
+# Runtime base: Docker Hardened Images nginx on Alpine 3.24, pinned by the
+# multi-arch index digest. Upstream's Dockerfile uses nginx:alpine3.24 from
+# Docker Hub; this is the same nginx release line and the same Alpine release.
+# The -dev variant is used because start.sh needs a shell and the packages
+# below come from apk. dhi.io needs a registry login, so Renovate cannot move
+# this digest; update it by hand with
+#   docker buildx imagetools inspect dhi.io/nginx:1-alpine3.24-dev
+FROM dhi.io/nginx:1-alpine3.24-dev@sha256:4977565630ae9da307e79bf6670dfec29ce1d39c34a7e2233ee266ecaef43b81
+# The hardened image's nginx user is uid 65532. The chart, the tests and
+# existing volumes all use uid 101, the nginx uid of the Docker Hub image, so
+# that uid keeps a passwd entry here.
+#
+# The hardened image has no /etc/alpine-release. node-gyp-build decides between
+# a package's glibc and musl prebuilds by whether that file exists, so without
+# it @datadog/pprof loads its glibc build and the API exits at startup with a
+# relocation error (arm64: ld-linux-aarch64.so.1 not found). The file is what
+# the Docker Hub Alpine images carry.
 # hadolint ignore=DL3018
-RUN apk add --no-cache bash nodejs-current openssl
+RUN apk add --no-cache bash nodejs-current openssl \
+ && addgroup -g 101 -S cloudtak \
+ && adduser -u 101 -S -D -H -h /tmp -G cloudtak cloudtak \
+ && if [ ! -f /etc/alpine-release ]; then printf '3.24\n' > /etc/alpine-release; fi
 COPY --from=built /home/etl/api /home/etl/api
 COPY --from=cloudtak-upstream /home/etl/app/dist /home/etl/app/dist
+# Fail the build if a native module cannot load on this base. These two ship
+# prebuilt binaries and pick one by C library, which is what broke above. The
+# check runs on the build platform, so each architecture checks its own.
+RUN node -e "const m = '/home/etl/api/node_modules/'; require(m + '@datadog/pprof'); require(m + 'sharp')"
 # node-tak 12.31.1 (CloudTAK v13.112.3's lock) drops the TLS error listener
 # if 'end' arrives first. Fail the build if that handler is not the expected one.
 COPY patch-node-tak.mjs /tmp/patch-node-tak.mjs
 RUN node /tmp/patch-node-tak.mjs /home/etl/api/node_modules/@tak-ps/node-tak/dist/index.js \
  && rm /tmp/patch-node-tak.mjs
+
+# The upstream license file and this project's notice of modification travel
+# with the image. cloudtak-src is the submodule work tree (docker-bake.hcl).
+COPY --from=cloudtak-src LICENSE /licenses/cloudtak/LICENSE
+COPY NOTICE.md /licenses/NOTICE.md
 
 ARG CLOUDTAK_VERSION
 ARG UPSTREAM_SHA
@@ -73,7 +99,11 @@ COPY --chmod=0644 sso-fetch.mjs /home/etl/api/sso-fetch.mjs
 # from the same directory and @tak-ps/node-tak from node_modules here.
 COPY --chmod=0644 tak-error-guard.mjs uds-tak-error-guard.mjs /home/etl/api/
 
-ENV HOME=/tmp
+# The hardened Alpine base lacks the release marker node-gyp-build uses
+# to detect musl. Select the musl native prebuilds explicitly.
+ENV HOME=/tmp LIBC=musl
 WORKDIR /home/etl/api
 USER 101:101
+# Check the profiler with the final Node runtime and UID on each architecture.
+RUN node -e 'require("@datadog/pprof")'
 CMD ["/home/etl/uds/start.sh"]

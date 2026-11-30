@@ -49,6 +49,15 @@ def extract_crawl(archive_path, source_path):
 
 def patch_source(source):
     replacements = [
+        ('  if (typeof res.data === "string") {',
+         '''  // A gitlink has no file contents in the parent repository.
+  const entry = res.data;
+  if (entry?.type === "submodule" && entry.path === path && entry.size === 0 &&
+      typeof entry.sha === "string" && /^[a-f0-9]{40}$/.test(entry.sha) &&
+      typeof entry.submodule_git_url === "string" && entry.submodule_git_url.length > 0) {
+    return "";
+  }
+  if (typeof res.data === "string") {'''),
         ('    await octokit.issues.createComment({', '    return (await octokit.issues.createComment({'),
         ('      body\n    });\n    return;', '      body\n    })).data;'),
         ('        console.error(`Error checking deleted file ${file.filename}: ${err}`);',

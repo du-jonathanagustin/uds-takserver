@@ -159,7 +159,7 @@ class AndroidUI:
         while True:
             try:
                 return select(self.tree(), **selector)
-            except LookupError:
+            except (LookupError, ET.ParseError):
                 if time.monotonic() >= deadline:
                     raise
                 time.sleep(.25)

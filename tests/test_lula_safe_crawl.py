@@ -58,11 +58,15 @@ const api = {
     },
     listFiles:async()=>({data:input.mode==='incomplete'?[]:[{filename:'mapped.xml',status:input.mode==='deleted'?'removed':'modified'}]})
   },
-  repos:{getContent:async({ref})=>{
+  repos:{getContent:async({ref,path})=>{
     contentRefs.push(ref);
     if (ref !== expected.baseSHA && ref !== expected.headSHA) throw Error('Non-SHA content reference');
     const side=ref===expected.headSHA?'head':'base';
     events.push('read:'+side);
+    if (input.mode === 'submodule' || input.mode === 'malformed-submodule') {
+      return {data:{type:'submodule',path,size:0,sha:'d'.repeat(40),
+        submodule_git_url:input.mode==='submodule'?'https://example.com/submodule':''}};
+    }
     if (input.mode==='partial' && side==='head' || input.mode==='deleted') throw Error('API read failed');
     return {data:block.replace('VALUE',side==='head' && input.mode!=='none'?'NEW':'OLD')};
   }},
@@ -112,6 +116,13 @@ class SafeCrawl(unittest.TestCase):
         steps = [step for step in job["steps"] if "tests.test_lula_safe_crawl" in step.get("run", "")]
         self.assertEqual(len(steps), 1)
         self.assertNotIn("if", steps[0])
+
+    def test_gitlink_content_is_empty_and_malformed_metadata_fails_closed(self):
+        for mode, failed in (("submodule", False), ("malformed-submodule", True)):
+            with self.subTest(mode=mode):
+                result = self.run_case(mode)
+                self.assertEqual(result["failed"], failed)
+                self.assertEqual(result["events"], ["read:base", "read:head"])
 
     def run_case(self, mode):
         result = subprocess.run(["node", "-e", HARNESS], input=json.dumps({

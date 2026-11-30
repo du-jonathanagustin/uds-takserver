@@ -104,7 +104,7 @@ test('architecture diagrams render their labels', async ({ page }) => {
 
 test('YAML examples show the file title', async ({ page }) => {
   await page.goto('profiles/');
-  const title = (name: string) => page.locator('.expressive-code figure.has-title .title', { hasText: name });
+  const title = (name: string) => page.locator('.expressive-code figure.has-title .title').and(page.getByText(name, { exact: true }));
   await expect(title('uds-bundle.yaml')).toBeVisible();
   await expect(title('uds-config.yaml')).toBeVisible();
 

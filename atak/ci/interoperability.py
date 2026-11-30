@@ -14,6 +14,7 @@ import signal
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('android_ui', ROOT / 'atak/scenarios/android-ui.py')
@@ -146,6 +147,9 @@ def main():
         receipt['status'] = 'ui-import-broadcast-action-fresh-challenge-and-return-verified'
     except Exception as error:
         receipt['error_type'] = type(error).__name__
+        if isinstance(error, ET.ParseError):
+            line, column = error.position
+            receipt['xml_parse_error'] = {'code': error.code, 'line': line, 'column': column}
         receipt['ui'] = ui.diagnostic()
         stop_observer(process)
         if not interrupted_run:

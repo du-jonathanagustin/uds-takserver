@@ -1,0 +1,62 @@
+# Licenses of the bundled libraries that declare none inside their own jar.
+# third-party-notice.py reads this. A library that is neither self-describing nor
+# listed here stops the image build, and so does a line here for a library the
+# image does not bundle.
+#
+# Key: the jar file name without its version. Three columns, separated by tabs:
+# artifact, license, and where the license was confirmed.
+#
+# Reviewed on 2026-11-30 against TAK Server 5.7-RELEASE-14. Check each line again
+# when a version in the image changes.
+# artifact	license	source
+animal-sniffer-annotations	MIT License	Maven Central POM of its parent
+annotations	Apache License, Version 2.0	Maven Central POM
+antlr-runtime	BSD License	Maven Central POM of its parent
+antlr4	BSD License	Maven Central POM of its parent
+bcpkix-jdk15on	Bouncy Castle Licence (MIT style)	Maven Central POM
+bcprov-jdk15on	Bouncy Castle Licence (MIT style)	Maven Central POM
+bcutil-jdk15on	Bouncy Castle Licence (MIT style)	Maven Central POM
+bsh	Apache License, Version 2.0	upstream THIRDPARTY.md
+bson	Apache License, Version 2.0	Maven Central POM
+bson-record-codec	Apache License, Version 2.0	Maven Central POM
+dom4j	dom4j license (BSD style)	Maven Central POM, which points at the project's LICENSE file
+federation-common	GNU General Public License v3 with the additional permissions in the TAK Server license file	part of the TAK Server source, /licenses/takserver/LICENSE.md
+grpc-api	Apache License, Version 2.0	Maven Central POM
+grpc-context	Apache License, Version 2.0	Maven Central POM
+grpc-core	Apache License, Version 2.0	Maven Central POM
+grpc-netty	Apache License, Version 2.0	Maven Central POM
+grpc-protobuf	Apache License, Version 2.0	Maven Central POM
+grpc-protobuf-lite	Apache License, Version 2.0	Maven Central POM
+grpc-stub	Apache License, Version 2.0	Maven Central POM
+grpc-util	Apache License, Version 2.0	Maven Central POM
+hibernate-commons-annotations	Apache License, Version 2.0	Maven Central POM
+hibernate-core	GNU Lesser General Public License v2.1 or later	Maven Central POM
+javaapiforkml	BSD 3-Clause License	upstream THIRDPARTY.md, which cites the project's LICENSE.txt
+kotlin-stdlib	Apache License, Version 2.0	Maven Central POM
+kotlin-stdlib-common	Apache License, Version 2.0	Maven Central POM
+kotlin-stdlib-jdk7	Apache License, Version 2.0	Maven Central POM
+kotlin-stdlib-jdk8	Apache License, Version 2.0	Maven Central POM
+listenablefuture	Apache License, Version 2.0	Maven Central POM of its parent
+mongodb-driver-core	Apache License, Version 2.0	Maven Central POM
+mongodb-driver-sync	Apache License, Version 2.0	Maven Central POM
+neko-htmlunit	Apache License, Version 2.0	Maven Central POM
+okhttp	Apache License, Version 2.0	Maven Central POM
+okio-jvm	Apache License, Version 2.0	Maven Central POM
+perfmark-api	Apache License, Version 2.0	Maven Central POM
+pull-parser	Indiana University Extreme! Lab Software License	Maven Central POM
+reactive-streams	MIT No Attribution (MIT-0)	Maven Central POM
+relaxngDatatype	BSD style license	upstream THIRDPARTY.md
+rol	GNU General Public License v3 with the additional permissions in the TAK Server license file	part of the TAK Server source, /licenses/takserver/LICENSE.md
+spring-data-mongodb	Apache License, Version 2.0	Maven Central POM of its parent
+spring-security-oauth2-authorization-server	Apache License, Version 2.0	Maven Central POM
+spring-security-oauth2-jose	Apache License, Version 2.0	Maven Central POM
+spring-security-oauth2-resource-server	Apache License, Version 2.0	Maven Central POM
+stax-api	Common Development and Distribution License 1.0, or GNU General Public License v2 with the Classpath exception	Maven Central POM
+takserver-common	GNU General Public License v3 with the additional permissions in the TAK Server license file	part of the TAK Server source, /licenses/takserver/LICENSE.md
+takserver-fig-core	GNU General Public License v3 with the additional permissions in the TAK Server license file	part of the TAK Server source, /licenses/takserver/LICENSE.md
+takserver-plugins	GNU General Public License v3 with the additional permissions in the TAK Server license file	part of the TAK Server source, /licenses/takserver/LICENSE.md
+takserver-protobuf	GNU General Public License v3 with the additional permissions in the TAK Server license file	part of the TAK Server source, /licenses/takserver/LICENSE.md
+xml-apis	Apache License, Version 2.0; SAX License; W3C License	Maven Central POM
+xml-apis-ext	Apache License, Version 2.0	Maven Central POM of its parent
+xom	GNU Lesser General Public License v2.1	Maven Central POM
+xpp3	Indiana University Extreme! Lab Software License 1.1.1; public domain; Apache Software License 1.1	Maven Central POM

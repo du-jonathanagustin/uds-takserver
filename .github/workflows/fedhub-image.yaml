@@ -1,0 +1,195 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Builds the Federation Hub image from the upstream/takserver submodule, runs
+# its smoke test, and on main publishes it (#998).
+#
+# A pull request builds and tests both architectures and pushes nothing. A
+# push to main, or a manual run on main, pushes one image per architecture,
+# joins them into the release tag, and attests each one.
+name: fedhub-image
+
+on:
+  pull_request:
+    paths:
+      - .github/container-and-chart/fedhub/**
+      - charts/federation-hub/**
+      - .github/container-and-chart/docker/maven-central-mirror.init.gradle
+      - .github/workflows/fedhub-image.yaml
+  push:
+    branches:
+      - main
+    paths:
+      - .gitmodules
+      - upstream/takserver
+      - .github/container-and-chart/fedhub/**
+      - .github/container-and-chart/docker/maven-central-mirror.init.gradle
+      - .github/workflows/fedhub-image.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fedhub-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}/takserver-federation-hub
+  TAG: 5.7-RELEASE-14
+
+jobs:
+  build:
+    # The base images need the dhi.io login, which a fork does not have.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    name: build and smoke (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+      K3D_VERSION: v5.8.3
+      # sha256 of k3d-linux-amd64 for K3D_VERSION, from the release's
+      # checksums.txt. Update both together, as in atak-vm.yaml.
+      K3D_SHA256: dbaa79a76ace7f4ca230a1ff41dc7d8a5036a8ad0309e9c54f9bf3836dbe853e
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check out the TAK submodule
+        shell: bash
+        run: git submodule update --init --depth 1 upstream/takserver
+
+      - name: Free disk
+        shell: bash
+        run: ./.github/scripts/free-runner-disk.sh
+        env:
+          PRUNE_DOCKER: "true"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to dhi.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: dhi.io
+          username: ${{ secrets.DHI_USERNAME }}
+          password: ${{ secrets.DHI_TOKEN }}
+
+      - name: Build the Federation Hub image
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          src=upstream/takserver
+          UPSTREAM_SHA="$(git -C "${src}" rev-parse HEAD)" \
+          UPSTREAM_TREE="$(git -C "${src}" rev-parse 'HEAD^{tree}')" \
+          REPO=fedhub-ci PLATFORM="linux/${ARCH}" \
+            docker buildx bake -f .github/container-and-chart/fedhub/docker-bake.hcl --load
+
+      - name: Smoke test the image
+        shell: bash
+        run: ./.github/container-and-chart/fedhub/smoke.sh "fedhub-ci/takserver-federation-hub:${TAG}"
+
+      # A plain k3d cluster, without UDS Core: the matrix installs the chart
+      # with its Package resource off. It checks the hub against each
+      # configuration under charts/federation-hub/ci, not the gateway routes
+      # or network policies UDS would generate.
+      - name: Create a k3d cluster and load the image
+        if: matrix.arch == 'amd64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSLo "${RUNNER_TEMP}/k3d" "https://github.com/k3d-io/k3d/releases/download/${K3D_VERSION}/k3d-linux-amd64"
+          echo "${K3D_SHA256}  ${RUNNER_TEMP}/k3d" | sha256sum -c -
+          sudo install -m 0755 "${RUNNER_TEMP}/k3d" /usr/local/bin/k3d
+          k3d cluster create fedhub --agents 0 --k3s-arg '--disable=traefik@server:0' --wait
+          k3d image import -c fedhub "fedhub-ci/takserver-federation-hub:${TAG}"
+
+      - name: Install each chart configuration and check the running hub
+        if: matrix.arch == 'amd64'
+        shell: bash
+        run: ./charts/federation-hub/ci/matrix.sh fedhub-ci/takserver-federation-hub "${TAG}"
+
+      - name: Log in to GHCR
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The image that passed the smoke test is the one that is pushed: it is
+      # retagged, not rebuilt.
+      - name: Push the tested image
+        if: env.PUBLISH == 'true'
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+          PUSHED_REFS: ${{ runner.temp }}/pushed-refs.txt
+        run: |
+          set -euo pipefail
+          ref="${IMAGE}:${TAG}-${ARCH}"
+          docker tag "fedhub-ci/takserver-federation-hub:${TAG}" "${ref}"
+          docker push "${ref}"
+          echo "${ref}" >> "${PUSHED_REFS}"
+
+      - name: Attest the pushed image
+        if: env.PUBLISH == 'true'
+        uses: ./.github/actions/attest-images
+        with:
+          refs-file: ${{ runner.temp }}/pushed-refs.txt
+
+  index:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    name: join the architectures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Write the multi-architecture tag
+        shell: bash
+        env:
+          PUSHED_REFS: ${{ runner.temp }}/pushed-refs.txt
+        run: |
+          set -euo pipefail
+          docker buildx imagetools create --tag "${IMAGE}:${TAG}" "${IMAGE}:${TAG}-amd64" "${IMAGE}:${TAG}-arm64"
+          docker buildx imagetools inspect "${IMAGE}:${TAG}"
+          echo "${IMAGE}:${TAG}" >> "${PUSHED_REFS}"
+
+      - name: Attest the multi-architecture tag
+        uses: ./.github/actions/attest-images
+        with:
+          refs-file: ${{ runner.temp }}/pushed-refs.txt
+          include-platforms: "false"

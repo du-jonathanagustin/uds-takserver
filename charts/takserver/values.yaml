@@ -256,3 +256,130 @@ backup:
 
 # Opt-in migration: shared -> transition -> strict. See docs/networking.md.
 workloadIdentityPhase: shared
+
+# TAK Server settings written into CoreConfig.xml. The defaults are the values
+# the package has always deployed, so leaving this block alone changes nothing.
+# Each key is an attribute of the element it is named after in CoreConfig.xsd.
+coreConfig:
+  network:
+    # More streaming inputs on the messaging pods, beside the built-in 8089.
+    # Each one is written to CoreConfig, published on the takserver-inputs
+    # Service, and opened only to the peers listed under allowFrom.
+    #
+    #   - name: sensors           # also the Service port name
+    #     port: 8189
+    #     protocol: tls           # tls (default), cottls, prototls or ssl
+    #     auth: x509              # x509 (default), ldap or file
+    #     groups: ["Sensors"]     # groups this input's traffic is filed under
+    #     archive: true           # optional
+    #     allowFrom:              # UDS Package remote fields; none means no one
+    #       - remoteNamespace: sensors
+    #         remoteSelector:
+    #           app: feeder
+    #         remoteServiceAccount: feeder   # required when pods are selected
+    #
+    # Plaintext transports and anonymous authentication are refused.
+    inputs: []
+    # More web connectors on the API pods, beside 8443, 8444, 8446 and the
+    # browser connector. Each one is written to CoreConfig, published on the
+    # takserver-connectors Service, and opened only to the peers under
+    # allowFrom. A connector is always TLS.
+    #
+    #   - name: partner-api
+    #     port: 8453
+    #     clientAuth: true              # optional switches, each a CoreConfig
+    #     enableAdminUI: false          # attribute of <connector>
+    #     enableWebtak: false
+    #     enableNonAdminUI: false
+    #     useFederationTruststore: false
+    #     allowFrom:
+    #       - remoteNamespace: partner
+    #         remoteSelector:
+    #           app: client
+    connectors: []
+  # Certificate logins. x509groups reads a user's groups from the certificate.
+  # The other group-cache switches of <auth> can be added here by name.
+  # The package keeps token authentication and revocation checking on.
+  auth:
+    x509groups: true
+  security:
+    tls:
+      # TLSv1.3 also negotiates 1.2. The tenant gateway requires 1.3.
+      context: TLSv1.3
+      # Optional: restrict cipher suites ("TLS_AES_256_GCM_SHA384,..."), and
+      # check client certificates with OCSP.
+      #   ciphers: ""
+      #   enableOCSP: true
+      #   responderUrl: http://ocsp.example.com
+  submission:
+    ignoreStaleMessages: false
+    validateXml: false
+  # Database connection pool and insert batch size for the message repository.
+  repository:
+    numDbConnections: 100
+    insertionBatchSize: 500
+  # Re-sends emergency alerts until they are cancelled.
+  repeater:
+    enabled: true
+    periodMillis: 3000
+    staleDelayMillis: 15000
+  dissemination:
+    enabled: true
+  buffer:
+    latestSA: true
+    missionUidLimit: 2048
+    missionContentLimit: 2048
+  # Certificates the server signs at enrollment on 8446. The name entries must
+  # match the CA subject, certs.organization and certs.organizationalUnit.
+  certificateSigning:
+    validityDays: 30
+    nameEntries:
+      - name: O
+        value: TAK
+      - name: OU
+        value: UDS
+  federation:
+    enabled: true
+    allowFederatedDelete: false
+    allowMissionFederation: true
+    v1Enabled: true
+    v2Enabled: true
+    # Connections this server opens to another TAK Server or a Federation Hub:
+    #   - name: hub
+    #     address: hub.example.com
+    #     port: 9102
+    #     protocolVersion: 2      # default 2
+    #     reconnectInterval: 30   # seconds, default 30
+    #     enabled: true           # default true
+    # The peer's CA must also be in the federation truststore.
+    outgoing: []
+    # Groups exchanged with any federate whose certificate was issued by this
+    # CA. The fingerprint is the SHA-256 that
+    # `openssl x509 -noout -fingerprint -sha256` prints:
+    #   - fingerprint: "AB:CD:..."
+    #     inboundGroups: ["__ANON__"]
+    #     outboundGroups: ["__ANON__"]
+    #     maxHops: -1             # default -1, unlimited
+    federateCAs: []
+  # Any other CoreConfig section, written as a map. A key that CoreConfig.xsd
+  # lists as an attribute becomes an attribute; a key it lists as a child
+  # element becomes that element, and a list gives one element per item. A
+  # name the schema does not define fails the render, as does a missing
+  # attribute the schema requires.
+  #
+  # The result is in a ConfigMap. Do not put a password here.
+  #
+  #   sections:
+  #     vbm:
+  #       enabled: true
+  #       disableChatSharing: true
+  #     locate:
+  #       enabled: true
+  #       group: Blue
+  #       cot-type: a-f-G
+  #
+  # Sections available here: async, citrap, cookie, docs, email, ferry,
+  # geocache, locate, logging, plugins, profile, vbm, webContent, xmpp. The
+  # chart writes the other sections itself and sets them through the values
+  # above.
+  sections: {}

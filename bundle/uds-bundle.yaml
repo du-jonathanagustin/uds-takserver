@@ -132,6 +132,33 @@ packages:
           values:
             - path: quic.enabled
               value: true
+            # Non-default TAK Server settings, so every install test proves
+            # that coreConfig values reach the running server and not only
+            # the rendered file. tests/coreconfig-values.sh reads them back.
+            # The outgoing connection is disabled and points at a reserved
+            # name, so the server never tries to connect.
+            - path: coreConfig.buffer.missionUidLimit
+              value: 4096
+            - path: coreConfig.federation.outgoing
+              value:
+                - name: ci-outgoing
+                  address: federation-hub.invalid
+                  port: 9102
+                  enabled: false
+                  reconnectInterval: 45
+            # Two extra inputs for tests/coreconfig-inputs.sh: one opened to
+            # labeled pods in a test namespace, one opened to nobody.
+            - path: coreConfig.network.inputs
+              value:
+                - name: ci-input
+                  port: 8189
+                  allowFrom:
+                    - remoteNamespace: takserver-input-test
+                      remoteSelector:
+                        app: input-client
+                      remoteServiceAccount: input-client
+                - name: ci-closed
+                  port: 8190
         takserver:
           valuesFiles:
             - test-values.yaml

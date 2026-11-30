@@ -18,6 +18,8 @@ tasks:
       - task: gateway
       - task: smoke
       - task: api-smoke
+      - task: coreconfig-values
+      - task: coreconfig-inputs
       - task: loki-client
       - task: quic
       - task: cloudtak
@@ -889,6 +891,16 @@ tasks:
     description: Marti API on 8443, 8447, 8446, and 8089 after install and upgrade
     actions:
       - cmd: ./tests/api-smoke.sh
+
+  - name: coreconfig-values
+    description: The coreConfig values the test bundle sets are in the deployed CoreConfig and reported by the running server
+    actions:
+      - cmd: ./tests/coreconfig-values.sh
+
+  - name: coreconfig-inputs
+    description: An input from coreConfig.network.inputs is reachable only by the pods its allowFrom selects
+    actions:
+      - cmd: ./tests/coreconfig-inputs.sh
 
   - name: loki-client
     description: The standard-port streaming client from the API smoke is searchable in Loki by callsign

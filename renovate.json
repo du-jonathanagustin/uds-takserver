@@ -224,7 +224,7 @@
       "enabled": false
     },
     {
-      "description": "atak/apk/requirements.txt is the hash-compiled lock of conan==1.66.0 (see the header in that file). Conan 1.66 caps bottle<0.13, patch-ng<1.18, six<=1.16.0 and distro<=1.8.0, and pins node-semver==0.6.1. Updating those pins on their own makes the APK image pip install fail. Regenerate the file when the Conan pin moves.",
+      "description": "atak/apk/requirements.txt locks the dependencies of the patched Conan 1.66.0 source used by the APK builder. Conan 1.66 caps bottle<0.13, patch-ng<1.18, six<=1.16.0 and distro<=1.8.0, and pins node-semver==0.6.1. Updating those pins on their own makes the APK image pip install fail. Regenerate the file when the Conan pin moves.",
       "matchFileNames": [
         "atak/apk/requirements.txt"
       ],
@@ -236,6 +236,26 @@
         "node-semver"
       ],
       "enabled": false
+    },
+    {
+      "description": "The ATAK APK builder runs Python 3.10. Dateutil 4 requires Python 3.11 or newer. Revisit this cap when the builder moves to a compatible Python.",
+      "matchFileNames": [
+        "atak/apk/requirements.txt"
+      ],
+      "matchPackageNames": [
+        "python-dateutil"
+      ],
+      "allowedVersions": "<4"
+    },
+    {
+      "description": "The benchmark's botocore pin requires python-dateutil below 3. Update both locks together when botocore supports a newer release.",
+      "matchFileNames": [
+        "bench/load-test-requirements.txt"
+      ],
+      "matchPackageNames": [
+        "python-dateutil"
+      ],
+      "allowedVersions": "<3"
     },
     {
       "description": "Major updates come in their own pull request, one per dependency, so a breaking upgrade cannot hold back the minor and patch group. group:all turns separateMajorMinor off, so it is turned back on above.",

@@ -1,0 +1,44 @@
+{{- /*
+Copyright 2026 uds-takserver authors
+SPDX-License-Identifier: GPL-3.0-only
+*/ -}}
+{{- $inputs := (include "takserver.inputs" . | fromJson).inputs }}
+{{- if $inputs }}
+# The extra inputs from coreConfig.network.inputs, on the messaging pods.
+# In-cluster only: nothing here is published on a gateway. Who may connect is
+# the allowFrom list of each input, in the Package's network rules.
+apiVersion: v1
+kind: Service
+metadata:
+  name: takserver-inputs
+spec:
+  selector:
+    {{- toYaml .Values.messaging.selector | nindent 4 }}
+  ports:
+    {{- range $inputs }}
+    - name: {{ .name }}
+      port: {{ .port }}
+      targetPort: {{ .port }}
+      protocol: TCP
+    {{- end }}
+{{- end }}
+{{- $connectors := (include "takserver.connectors" . | fromJson).connectors }}
+{{- if $connectors }}
+---
+# The extra web connectors from coreConfig.network.connectors, on the API
+# pods. In-cluster only, like the inputs above.
+apiVersion: v1
+kind: Service
+metadata:
+  name: takserver-connectors
+spec:
+  selector:
+    {{- toYaml .Values.api.selector | nindent 4 }}
+  ports:
+    {{- range $connectors }}
+    - name: {{ .name }}
+      port: {{ .port }}
+      targetPort: {{ .port }}
+      protocol: TCP
+    {{- end }}
+{{- end }}

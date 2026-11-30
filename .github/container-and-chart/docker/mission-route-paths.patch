@@ -1,0 +1,31 @@
+diff --git a/src/takserver-core/takserver-war/src/main/java/com/bbn/marti/sync/api/MissionApi.java b/src/takserver-core/takserver-war/src/main/java/com/bbn/marti/sync/api/MissionApi.java
+index 2780326..db1f743 100644
+--- a/src/takserver-core/takserver-war/src/main/java/com/bbn/marti/sync/api/MissionApi.java
++++ b/src/takserver-core/takserver-war/src/main/java/com/bbn/marti/sync/api/MissionApi.java
+@@ -4383,7 +4383,7 @@ public class MissionApi extends BaseRestController {
+ 	}
+ 	
+ 	@PreAuthorize("hasPermission(#request, 'MISSION_WRITE')")
+-	@RequestMapping(value = "/missions/{missionGuid:.+}/feed", method = RequestMethod.POST)
++	@RequestMapping(value = "/missions/guid/{missionGuid:.+}/feed", method = RequestMethod.POST)
+ 	@ResponseStatus(HttpStatus.OK)
+ 	public void addFeedByGuid(
+ 			@PathVariable(value = "missionGuid") String missionGuidParam,
+@@ -4508,7 +4508,7 @@ public class MissionApi extends BaseRestController {
+ 	}
+ 	
+ 	@PreAuthorize("hasPermission(#request, 'MISSION_WRITE')")
+-	@RequestMapping(value = "/missions/{missionGuid:.+}/maplayers/{uid}", method = RequestMethod.DELETE)
++	@RequestMapping(value = "/missions/guid/{missionGuid:.+}/maplayers/{uid}", method = RequestMethod.DELETE)
+ 	@ResponseStatus(HttpStatus.OK)
+ 	void deleteMapLayerByGuid(
+ 			@PathVariable(value = "missionGuid") String missionGuidParam,
+@@ -4783,7 +4783,7 @@ public class MissionApi extends BaseRestController {
+ 	}
+ 
+ 	@PreAuthorize("hasPermission(#request, 'MISSION_WRITE')")
+-	@RequestMapping(value = "/missions/guid/{missionName:.+}/layers/{layerUid:.+}/position", method = RequestMethod.PUT)
++	@RequestMapping(value = "/missions/{missionName:.+}/layers/{layerUid:.+}/position", method = RequestMethod.PUT)
+ 	public void setLayerPosition(
+ 			@PathVariable(value = "missionName") String missionName,
+ 			@PathVariable(value = "layerUid") String layerUid,

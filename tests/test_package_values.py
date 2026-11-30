@@ -12,6 +12,7 @@ pepr/dist (pepr/build.sh). No cluster.
 import os
 import re
 import shutil
+import json
 import subprocess
 import unittest
 from pathlib import Path
@@ -223,6 +224,18 @@ class PackageValuesTests(unittest.TestCase):
         for env in (watcher_env(docs), admission_env(docs)):
             self.assertEqual(env["PLUGINS_MEMORY_REQUEST"], "640Mi")
             self.assertEqual(env["PLUGINS_MEMORY_LIMIT"], "2Gi")
+
+    def test_scheduling_reaches_admission_and_the_watcher_as_json(self):
+        _out, docs = render()
+        for env in (watcher_env(docs), admission_env(docs)):
+            self.assertEqual(json.loads(env["TAK_SCHEDULING"]), {})
+        _out, docs = render(values=[
+            "tak.scheduling.nodeSelector.pool=tak",
+            "tak.scheduling.priorityClassName=tak-critical",
+        ])
+        for env in (watcher_env(docs), admission_env(docs)):
+            self.assertEqual(json.loads(env["TAK_SCHEDULING"]),
+                             {"nodeSelector": {"pool": "tak"}, "priorityClassName": "tak-critical"})
 
     def test_identity_phase_reaches_policy_and_both_controllers(self):
         for phase in ['shared', 'transition']:

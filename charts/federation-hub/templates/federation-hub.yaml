@@ -1,0 +1,213 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+{{- $adminKey := .Values.certificates.adminCertificateKey }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: federation-hub
+automountServiceAccountToken: false
+---
+# No password here. Both files keep ${FEDHUB_KEYSTORE_PASS}; the init
+# container replaces it with the Secret's value in a memory-backed volume.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: federation-hub-config
+data:
+  federation-hub-broker.yml: |
+    {{- include "fedhub.brokerConfig" . | nindent 4 }}
+  federation-hub-ui.yml: |
+    {{- include "fedhub.uiConfig" . | nindent 4 }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: federation-hub-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- with .Values.persistence.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.persistence.size | quote }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: federation-hub
+spec:
+  selector:
+    app: federation-hub
+  ports:
+    - name: admin
+      port: 9100
+      targetPort: 9100
+    {{- if .Values.federation.v1Enabled }}
+    - name: federation-v1
+      port: 9101
+      targetPort: 9101
+    {{- end }}
+    {{- if .Values.federation.v2Enabled }}
+    - name: federation-v2
+      port: 9102
+      targetPort: 9102
+    {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: federation-hub
+spec:
+  replicas: 1
+  # One hub owns the policy volume and the in-pod Ignite server. Recreate
+  # keeps a second copy from starting against the same volume in an upgrade.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: federation-hub
+  template:
+    metadata:
+      labels:
+        app: federation-hub
+      annotations:
+        # The pod reads its configuration once, at start.
+        checksum/config: {{ printf "%s%s" (include "fedhub.brokerConfig" .) (include "fedhub.uiConfig" .) | sha256sum }}
+    spec:
+      serviceAccountName: federation-hub
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Copies the image's logback files next to the two rendered
+        # configuration files and fills in the keystore password. Bash
+        # substitution is used so any character in the password is safe.
+        - name: render-config
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - bash
+            - -euc
+            - |
+              cp /opt/tak/federation-hub/configs/logback-*.xml /rendered/
+              for file in federation-hub-broker.yml federation-hub-ui.yml; do
+                content="$(cat "/templates/${file}")"
+                printf '%s\n' "${content//'${FEDHUB_KEYSTORE_PASS}'/${FEDHUB_KEYSTORE_PASS}}" > "/rendered/${file}"
+              done
+              chmod 0600 /rendered/*.yml
+          env:
+            - name: FEDHUB_KEYSTORE_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.keystorePassword.secretName | quote }}
+                  key: {{ .Values.keystorePassword.key | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          volumeMounts:
+            - name: config-templates
+              mountPath: /templates
+              readOnly: true
+            - name: config
+              mountPath: /rendered
+      containers:
+        - name: federation-hub
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: FEDHUB_ADMIN_CERT
+              value: /opt/tak/federation-hub/certs/files/{{ $adminKey }}
+            - name: POLICY_MAX_HEAP
+              value: {{ include "fedhub.int" (dict "path" "heap.policy" "value" .Values.heap.policy "min" 64) | quote }}
+            - name: BROKER_MAX_HEAP
+              value: {{ include "fedhub.int" (dict "path" "heap.broker" "value" .Values.heap.broker "min" 64) | quote }}
+            - name: UI_MAX_HEAP
+              value: {{ include "fedhub.int" (dict "path" "heap.ui" "value" .Values.heap.ui "min" 64) | quote }}
+            - name: PLUGIN_MANAGER_MAX_HEAP
+              value: {{ include "fedhub.int" (dict "path" "heap.pluginManager" "value" .Values.heap.pluginManager "min" 64) | quote }}
+          ports:
+            - name: admin
+              containerPort: 9100
+            {{- if .Values.federation.v1Enabled }}
+            - name: federation-v1
+              containerPort: 9101
+            {{- end }}
+            {{- if .Values.federation.v2Enabled }}
+            - name: federation-v2
+              containerPort: 9102
+            {{- end }}
+          # The admin port needs a client certificate, so the kubelet cannot
+          # make an HTTP request to it. An open port means the UI process is
+          # up; the supervisor exits the container if any process dies.
+          startupProbe:
+            tcpSocket:
+              port: admin
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: {{ if .Values.federation.v2Enabled }}federation-v2{{ else }}federation-v1{{ end }}
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: admin
+            periodSeconds: 20
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /opt/tak/federation-hub/configs
+              readOnly: true
+            - name: certs
+              mountPath: /opt/tak/federation-hub/certs/files
+              readOnly: true
+            # authorized_users.yml, ui_generated_policy.json and policies are
+            # links into this directory in the image.
+            - name: data
+              mountPath: /opt/tak/federation-hub/data
+            - name: logs
+              mountPath: /opt/tak/federation-hub/logs
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config-templates
+          configMap:
+            name: federation-hub-config
+        - name: config
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: certs
+          secret:
+            secretName: {{ .Values.certificates.secretName | quote }}
+            defaultMode: 0440
+        - name: data
+          persistentVolumeClaim:
+            claimName: federation-hub-data
+        - name: logs
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi

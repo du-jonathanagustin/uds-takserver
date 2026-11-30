@@ -1,0 +1,10 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# The chart's defaults: federation v2 only.
+expect:
+  v1Enabled: false
+  v2Enabled: true
+  clientTimeoutTime: 15
+  outgoingReconnectSeconds: 5
+  serverName: ""

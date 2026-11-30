@@ -1,14 +1,9 @@
 # Copyright 2026 uds-takserver authors
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# Conan 1.x for the takkernel build (atak/apk/Dockerfile), pinned with hashes
-# for the builder image's Python 3.10. Conan 1.66 caps bottle<0.13,
-# patch-ng<1.18, six<=1.16.0 and distro<=1.8.0, and pins node-semver==0.6.1.
-# Regenerate this file when the Conan pin moves. Do not bump those packages
-# on their own:
-#   echo "conan==1.66.0" | uv pip compile - --python-version 3.10 \
-#     --python-platform x86_64-unknown-linux-gnu --generate-hashes \
-#     --no-header --no-annotate -o atak/apk/requirements.txt
+# Runtime dependency lock for patched Conan 1.66.0, targeting Python 3.10.
+# Regenerate from the patched source tree with uv pip compile --generate-hashes
+# and keep the Conan source and its separate hash in atak/apk/Dockerfile.
 bottle==0.12.25 \
     --hash=sha256:d6f15f9d422670b7c073d63bd8d287b135388da187a0f3e3c19293626ce034ea \
     --hash=sha256:e1a9c94970ae6d710b3fb4526294dfeb86f2cb4a81eff3a4b98dc40fb0e5e021
@@ -191,8 +186,6 @@ charset-normalizer==3.5.3 \
 colorama==0.4.6 \
     --hash=sha256:08695f5cb7ed6e0531a20572697297273c47b8cae5a63ffc6d6ed5c201be6e44 \
     --hash=sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6
-conan==1.66.0 \
-    --hash=sha256:04d2ad0f6ec6f055d95fa0a157b55fdea9328ae67f51b11e7d26e9d9d2f76ab9
 distro==1.8.0 \
     --hash=sha256:02e111d1dc6a50abb8eed6bf31c3e48ed8b0830d1ea2a1b78c61765c2513fdd8 \
     --hash=sha256:99522ca3e365cac527b44bde033f64c6945d90eb9f769703caaec52b09bbd3ff
@@ -461,6 +454,6 @@ tqdm==4.70.1 \
 typing-extensions==4.16.0 \
     --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8 \
     --hash=sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5
-urllib3==1.26.20 \
-    --hash=sha256:0ed14ccfbf1c30a9072c7ca157e4319b70d65f623e91e7b32fadb2853431016e \
-    --hash=sha256:40c2dc0c681e47eb8f90e7e27bf6ff7df2e677421fd46756da1161c39ca70d32
+urllib3==2.8.0 \
+    --hash=sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3 \
+    --hash=sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63

@@ -1,0 +1,72 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# `helm test`: checks the running hub from inside the cluster, against the
+# values this release was installed with. It holds no credentials, so it
+# checks what an unauthenticated peer can see: which listeners answer, and
+# that each one refuses a client that presents no certificate.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: federation-hub-test-listeners
+  annotations:
+    helm.sh/hook: test
+    # Kept after it succeeds so `helm test --logs` can read it. Helm deletes a
+    # hook-succeeded pod before it fetches the logs, which fails the command.
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: test
+      image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests:
+          cpu: 20m
+          memory: 32Mi
+        limits:
+          cpu: 200m
+          memory: 128Mi
+      env:
+        - name: HUB
+          value: federation-hub.{{ .Release.Namespace }}.svc.cluster.local
+        - name: OPEN_PORTS
+          value: "9100{{ if .Values.federation.v1Enabled }} 9101{{ end }}{{ if .Values.federation.v2Enabled }} 9102{{ end }}"
+        - name: CLOSED_PORTS
+          value: "{{ if not .Values.federation.v1Enabled }}9101{{ end }}{{ if not .Values.federation.v2Enabled }} 9102{{ end }}"
+      command:
+        - bash
+        - -euc
+        - |
+          failures=0
+          check() { if "$@"; then echo "PASS ${label}"; else echo "FAIL ${label}"; failures=$((failures + 1)); fi; }
+          open() { (exec 3<>"/dev/tcp/${HUB}/$1") 2>/dev/null; }
+          # A listener that requires a client certificate answers the TLS
+          # handshake and then refuses. The server's own certificate is not
+          # verified here: this pod has no CA, and the check is about the
+          # client side.
+          refuses_anonymous() {
+            local out
+            out="$(printf 'GET / HTTP/1.0\r\n\r\n' | timeout 15 openssl s_client -connect "${HUB}:$1" -quiet 2>&1 || true)"
+            grep -q -i -E 'certificate required|handshake failure|bad certificate|alert' <<<"${out}"
+          }
+          for port in ${OPEN_PORTS}; do
+            label="port ${port} accepts connections"; check open "${port}"
+            label="port ${port} refuses a client with no certificate"; check refuses_anonymous "${port}"
+          done
+          for port in ${CLOSED_PORTS}; do
+            label="port ${port} is not served"; check bash -c "! (exec 3<>/dev/tcp/${HUB}/${port}) 2>/dev/null"
+          done
+          echo "${failures} failed"
+          exit "$((failures > 0))"

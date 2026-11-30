@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.7.0](https://github.com/jonathanagustin/uds-takserver/compare/v1.6.0...v1.7.0) (2026-11-30)
+
+
+### Features
+
+* **chart:** set extra web connectors, certificate login and TLS from values ([#1013](https://github.com/jonathanagustin/uds-takserver/issues/1013)) ([48fb56e](https://github.com/jonathanagustin/uds-takserver/commit/48fb56e79cf53347e41633f75fda4f2355ada074))
+* **config:** add TLS streaming inputs from values, opened only to named peers ([#1012](https://github.com/jonathanagustin/uds-takserver/issues/1012)) ([6e9a841](https://github.com/jonathanagustin/uds-takserver/commit/6e9a84142202bd9c170026894d7ffa97ca112f90))
+* **config:** set TAK Server CoreConfig settings from chart values ([#1009](https://github.com/jonathanagustin/uds-takserver/issues/1009)) ([0832f0d](https://github.com/jonathanagustin/uds-takserver/commit/0832f0dd23b796aa393d3e9f07d24f5104c5f904))
+* **fedhub:** publish the Federation Hub image with a complete third-party notice ([#1019](https://github.com/jonathanagustin/uds-takserver/issues/1019)) ([ac2d01d](https://github.com/jonathanagustin/uds-takserver/commit/ac2d01db7aacac23f9bd78bbb562ac0e9067dceb))
+* **pepr:** set node selector, tolerations and other scheduling for the TAK pods ([#1015](https://github.com/jonathanagustin/uds-takserver/issues/1015)) ([d552c9b](https://github.com/jonathanagustin/uds-takserver/commit/d552c9b06b7d40407e14c78100575c514d961db2))
+
+
+### Bug Fixes
+
+* **atak:** retry malformed UI dumps during selector polling ([#1010](https://github.com/jonathanagustin/uds-takserver/issues/1010)) ([c9c2e72](https://github.com/jonathanagustin/uds-takserver/commit/c9c2e7256f7522921ff695a280eb51ab0711d417))
+* **ci:** handle submodule metadata in Lula ([#1024](https://github.com/jonathanagustin/uds-takserver/issues/1024)) ([8b364fe](https://github.com/jonathanagustin/uds-takserver/commit/8b364fee79f1d924565e87603499ebcb49b49934))
+* **ci:** read Maven Central through Google's mirror first in the image builds ([#1018](https://github.com/jonathanagustin/uds-takserver/issues/1018)) ([ccf0f65](https://github.com/jonathanagustin/uds-takserver/commit/ccf0f65589c9f97e110a6af1ee4228efc0e95c94))
+* **ci:** validate candidate registry override sources ([#974](https://github.com/jonathanagustin/uds-takserver/issues/974)) ([5575b56](https://github.com/jonathanagustin/uds-takserver/commit/5575b561389732239fcc18a83a0748b5649e466c))
+* **deps:** respect dateutil runtime constraints ([#1029](https://github.com/jonathanagustin/uds-takserver/issues/1029)) ([ada3ca3](https://github.com/jonathanagustin/uds-takserver/commit/ada3ca36f24c0c95726841423b48ad9334b9699e))
+* **image:** give three mission routes the paths their handlers were written for ([#1016](https://github.com/jonathanagustin/uds-takserver/issues/1016)) ([4c07574](https://github.com/jonathanagustin/uds-takserver/commit/4c075741dd016ab6d1bf256f8e141bf31b36f75e))
+
+
+### Miscellaneous
+
+* **deps:** update protobuf to v7 ([#1027](https://github.com/jonathanagustin/uds-takserver/issues/1027)) ([ff4ac33](https://github.com/jonathanagustin/uds-takserver/commit/ff4ac33508fbbf67536dad19871d208a3e57a68b))
+
 ## [1.6.0](https://github.com/jonathanagustin/uds-takserver/compare/v1.5.0...v1.6.0) (2026-11-30)
 
 

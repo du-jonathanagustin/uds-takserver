@@ -67,6 +67,7 @@ global:
 | `dns.passthroughHosts` | `PASSTHROUGH_HOSTS` | the watcher's passthrough host list |
 | `tak.plugins.memoryRequest` | `PLUGINS_MEMORY_REQUEST` | the plugins memory request |
 | `tak.plugins.memoryLimit` | `PLUGINS_MEMORY_LIMIT` | the plugins memory limit |
+| `tak.scheduling` | `{}` (no variable) | where the four TAK Deployments may run. See [Pod scheduling](#pod-scheduling) |
 | `backup.filesystem.enabled` | `FILESYSTEM_BACKUP` | Velero file-system backup annotations and node-agent switch |
 | `backup.filesystem.owner` | `FILESYSTEM_BACKUP_OWNER` | file-system node-agent owner (`local` or `core`) |
 | `storage.postgresClass` | `POSTGRES_STORAGE_CLASS` | TAK Postgres StatefulSet StorageClass |
@@ -116,6 +117,140 @@ The overlay turns the chart's nginx ingress off. Instead, the UDS Package in `ch
 `k3d-core-slim-dev` does not select `istio-passthrough-gateway`. `bundle/uds-bundle.yaml` lists `core-base` `1.16.0-upstream` with that optional component, so the test deploy upgrades the slim install and turns the gateway on. `bundle/test-values.yaml` is applied only by that bundle.
 
 Named overlays are in [Profiles](profiles.md). The package default stays `values/common-values.yaml`.
+
+## TAK Server settings
+
+The config chart writes `CoreConfig.xml`. Its `coreConfig` values set the TAK Server settings below. Each default is what the package has always deployed, so an install that sets none of them gets the same file as before.
+
+| Value | Default | Sets |
+| --- | --- | --- |
+| `coreConfig.submission.ignoreStaleMessages` | `false` | Drop messages that arrive already stale |
+| `coreConfig.submission.validateXml` | `false` | Validate each message against the Cursor on Target schema |
+| `coreConfig.repository.numDbConnections` | `100` | Database connections for the message repository |
+| `coreConfig.repository.insertionBatchSize` | `500` | Batch size for database inserts |
+| `coreConfig.repeater.enabled` | `true` | Re-send emergency alerts until they are cancelled |
+| `coreConfig.repeater.periodMillis`, `staleDelayMillis` | `3000`, `15000` | Repeater timing |
+| `coreConfig.dissemination.enabled` | `true` | Message dissemination |
+| `coreConfig.buffer.latestSA` | `true` | Send a connecting client the latest position of every other client |
+| `coreConfig.buffer.missionUidLimit`, `missionContentLimit` | `2048` | Mission queue limits |
+| `coreConfig.certificateSigning.validityDays` | `30` | Lifetime of certificates signed at enrollment |
+| `coreConfig.certificateSigning.nameEntries` | `O=TAK`, `OU=UDS` | Subject entries on enrolled certificates. Keep them equal to the CA subject |
+| `coreConfig.federation.enabled` | `true` | Federation |
+| `coreConfig.federation.allowFederatedDelete`, `allowMissionFederation` | `false`, `true` | What federates may do |
+| `coreConfig.federation.v1Enabled`, `v2Enabled` | `true` | Which federation protocols the server listens for |
+| `coreConfig.federation.outgoing` | `[]` | Connections this server opens to another TAK Server or a Federation Hub |
+| `coreConfig.federation.federateCAs` | `[]` | Groups exchanged with federates whose certificate a given CA issued |
+
+`coreConfig.network.inputs` adds streaming inputs on the messaging pods, beside the built-in 8089:
+
+```yaml
+coreConfig:
+  network:
+    inputs:
+      - name: sensors
+        port: 8189
+        groups: ["Sensors"]
+        allowFrom:
+          - remoteNamespace: sensors
+            remoteServiceAccount: feeder
+            remoteSelector:
+              app: feeder
+```
+
+- Each input is written to `CoreConfig.xml` and published in the cluster on the `takserver-inputs` Service. Nothing is published on a gateway.
+- Each `allowFrom` entry becomes a UDS network rule for that port, and it admits everything it selects:
+    - `remoteNamespace` with `remoteSelector` admits the pods with those labels in that namespace.
+    - `remoteNamespace` alone admits every pod in that namespace.
+    - Either one also needs `remoteServiceAccount`, the ServiceAccount those pods run as. The mesh checks identity, not labels, so without it any pod in the namespace would pass the mesh and only the NetworkPolicy would look at the labels. The render fails if it is missing.
+    - `remoteCidr` admits every address in the range.
+- With no `allowFrom`, no rule is written for the port and nothing outside the pod can reach it.
+- The network rule decides who can connect. The input still requires a client certificate the server trusts.
+- `protocol` is `tls` (default), `cottls`, `prototls` or `ssl`, the four transports TAK Server treats as TLS. `auth` is `x509` (default), `ldap` or `file`. Plaintext transports and anonymous authentication fail the render, as does a port the package already uses.
+
+`coreConfig.network.connectors` adds web connectors on the API pods the same way: each is written to `CoreConfig.xml`, published in the cluster on the `takserver-connectors` Service, and opened only to its `allowFrom` peers, under the same rule as inputs: an entry that selects pods must name their `remoteServiceAccount`. A connector is always TLS; `tls` is not a setting. `clientAuth`, `enableAdminUI`, `enableWebtak`, `enableNonAdminUI` and `useFederationTruststore` are optional switches.
+
+Two more groups of settings:
+
+| Value | Default | Sets |
+| --- | --- | --- |
+| `coreConfig.auth.x509groups` | `true` | Read a user's groups from the client certificate |
+| `coreConfig.auth.x509useGroupCache` and the other `x509useGroupCache*` switches, `x509groupsDefaultRDN`, `x509assignAdminAllGroups` | unset | Group handling for certificate logins |
+| `coreConfig.security.tls.context` | `TLSv1.3` | `TLSv1.3` (which also negotiates 1.2) or `TLSv1.2` |
+| `coreConfig.security.tls.ciphers` | unset | Cipher suites, comma-separated |
+| `coreConfig.security.tls.enableOCSP`, `responderUrl` | unset | Check client certificates with OCSP |
+
+- **Kept on by the package:** token authentication and revocation checking in `<auth>`, and the server's keystores, truststore and CRL in `<tls>`. They are not settings.
+- **LDAP is not offered.** Users sign in through Keycloak, which can federate an LDAP directory itself, and an LDAP bind password would need a Secret the TAK pods are not given.
+
+`coreConfig.sections` writes any CoreConfig section the chart does not already write: `async`, `citrap`, `cookie`, `docs`, `email`, `ferry`, `geocache`, `locate`, `logging`, `plugins`, `profile`, `vbm`, `webContent` and `xmpp`. Each is a map. A key that `CoreConfig.xsd` lists as an attribute becomes an attribute; a key it lists as a child element becomes that element, and a list gives one element per item.
+
+```yaml
+coreConfig:
+  sections:
+    vbm:
+      enabled: true
+      disableChatSharing: true
+    webContent:
+      accessFilter:
+        - folder: maps
+          group: ["Blue", "Red"]
+```
+
+The names come from `charts/takserver/files/config/coreconfig-schema.json`, which `.github/scripts/coreconfig-schema.py` generates from the `CoreConfig.xsd` in the `upstream/takserver` submodule: 27 sections, 187 element paths. The script also scans the server source and marks each attribute whose getter is never called. A name the schema does not define fails the render with its path, as do an attribute the server never reads, a value of the wrong type and a missing attribute the schema requires. Run the script again when the submodule moves; a test fails if the file is stale.
+
+In a bundle, set them on the `uds-takserver-config` chart:
+
+```yaml title="uds-bundle.yaml"
+overrides:
+  takserver:
+    uds-takserver-config:
+      values:
+        - path: coreConfig.federation.outgoing
+          value:
+            - name: hub
+              address: hub.example.com
+              port: 9102
+        - path: coreConfig.federation.federateCAs
+          value:
+            - fingerprint: "AB:CD:..."   # openssl x509 -noout -fingerprint -sha256 -in hub-ca.pem
+              inboundGroups: ["__ANON__"]
+              outboundGroups: ["__ANON__"]
+```
+
+- **Outgoing connections also need trust and a route.** The peer's CA must be in the federation truststore, and the namespace's network policy must allow egress to the peer (`additionalNetworkAllow`).
+- **Listener ports are fixed.** Federation listens on 9000 (v1) and 9001 (v2); the Services and network policies name those ports.
+- **A change takes effect when the TAK pods next start.** Updating the ConfigMap does not restart them; restart the `takserver-config`, `takserver-messaging`, `takserver-api` and `takserver-plugins` deployments.
+- **Still fixed:** the database connection, the cluster and message-bus settings, the built-in inputs and connectors, and the keystore paths. They are the package's wiring. `coreConfig.sections` refuses the sections the chart writes for the same reason.
+- **`coreConfig.sections` ends up in a ConfigMap.** Do not put a password there, such as the mail server's.
+- **Not values because TAK Server ignores them.** TAK Server 5.7 loads the file without validating it, so two kinds of text in it have no effect, and neither is offered as a value:
+  - Names its schema does not define, which the loader drops: the file's rate-limiting (`qos`) block and the repeater's `numDbConnections` and `connectionPoolAutoSize`.
+  - Attributes the schema defines and the loader keeps, but whose getter no server code calls: `repository.primaryKeyBatchSize`, `subscription.reloadPersistent` and `dissemination.smartRetry`. The schema file records 32 such attributes across all sections, and `coreConfig.sections` refuses them.
+
+  Every value in the table above was checked both ways: the rendered file was loaded with TAK Server's own loader and the setting read back, and the server source calls its getter.
+- **Tested on a deployment.** The test bundle sets a non-default mission queue limit and a disabled outgoing connection, and `uds run test:coreconfig-values` checks both in the deployed file and reads the outgoing connection back from the server's API. `uds run test:coreconfig-inputs` adds two inputs and checks that a labeled pod in the allowed namespace completes a TLS handshake, that an unlabeled pod beside it cannot connect, and that an input with no `allowFrom` is unreachable.
+- **Bad values fail the render.** A number that is not whole or is out of range, or a switch that is not `true` or `false`, stops Helm with the value's path.
+
+## Pod scheduling
+
+`tak.scheduling` sets where the API, messaging, config and plugins pods may run. Each field is written as the Kubernetes pod spec takes it:
+
+```yaml title="scheduling-values.yaml"
+tak:
+  scheduling:
+    nodeSelector:
+      pool: tak
+    tolerations:
+      - key: dedicated
+        operator: Equal
+        value: tak
+        effect: NoSchedule
+    priorityClassName: tak-critical
+```
+
+- **Fields:** `nodeSelector`, `tolerations`, `affinity`, `topologySpreadConstraints` and `priorityClassName`. Any other field fails admission.
+- **Who writes them:** the `takserver-workload` hook, because the TAK chart has no value for any of them. It owns the five fields on those four Deployments, so a field you leave out is removed.
+- **What it does not cover:** Ignite, PostgreSQL, NATS and CloudTAK. Their pods are not changed by this value.
+- **A change restarts the pods.** The fields are part of the pod template, so the four Deployments roll.
 
 ## Portal tiles and classification banners
 
@@ -191,7 +326,7 @@ The upstream chart has no values for init containers, probes, or the extra objec
 | Capability | What it does |
 | --- | --- |
 | `takserver-oidc-render` | Adds an init container to each new TAK pod. It renders the OIDC client secret and keystore password into `CoreConfig.xml`. The capability also swaps the `cert-migration` volume for Secret `takserver-certs`, and names the `metrics` port on the API and messaging pods. A pod it cannot prepare is rejected, not started unrendered. See [Single sign-on](sso.md#render-at-admission) |
-| `takserver-workload` | Writes the startup order, probes, plugins memory (from `PLUGINS_MEMORY_REQUEST` and `PLUGINS_MEMORY_LIMIT`), and Ignite timeouts. It writes them onto the four TAK Deployments, the Ignite ConfigMap, and the Ignite StatefulSet. When the Deployments are Available, it creates ConfigMap `takserver-startup`. See [Startup order](startup-order.md) |
+| `takserver-workload` | Writes the startup order, probes, plugins memory (from `PLUGINS_MEMORY_REQUEST` and `PLUGINS_MEMORY_LIMIT`), pod scheduling (from `tak.scheduling`), and Ignite timeouts. It writes them onto the four TAK Deployments, the Ignite ConfigMap, and the Ignite StatefulSet. When the Deployments are Available, it creates ConfigMap `takserver-startup`. See [Startup order](startup-order.md) |
 | `takserver-coredns` | Adds CoreDNS rewrites so `DOMAIN` hosts reach the right Istio gateway inside the cluster when `IN_CLUSTER_DNS` is true, and removes its existing rewrites when false. It does nothing when `kube-system/coredns-custom` does not exist. See [Networking](networking.md#in-cluster-dns) |
 | `takserver-gateway-ca` | Copies the TAK certificate authority (CA) certificate to the tenant gateway's namespace, where the gateway DestinationRule points. The gateway uses it to verify TAK's certificate on 8447. See [Networking](networking.md#tenant-gateway-to-8447) |
 | `takserver-cloudtak-admin` | Copies the TAK CA, the admin certificate and key, and the keystore password to the `cloudtak` namespace. CloudTAK uses them to connect to TAK. See [CloudTAK](cloudtak.md#tak-connection) |
