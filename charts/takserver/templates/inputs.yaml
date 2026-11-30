@@ -22,3 +22,23 @@ spec:
       protocol: TCP
     {{- end }}
 {{- end }}
+{{- $connectors := (include "takserver.connectors" . | fromJson).connectors }}
+{{- if $connectors }}
+---
+# The extra web connectors from coreConfig.network.connectors, on the API
+# pods. In-cluster only, like the inputs above.
+apiVersion: v1
+kind: Service
+metadata:
+  name: takserver-connectors
+spec:
+  selector:
+    {{- toYaml .Values.api.selector | nindent 4 }}
+  ports:
+    {{- range $connectors }}
+    - name: {{ .name }}
+      port: {{ .port }}
+      targetPort: {{ .port }}
+      protocol: TCP
+    {{- end }}
+{{- end }}

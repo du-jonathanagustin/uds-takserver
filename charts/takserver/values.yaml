@@ -280,6 +280,37 @@ coreConfig:
     #
     # Plaintext transports and anonymous authentication are refused.
     inputs: []
+    # More web connectors on the API pods, beside 8443, 8444, 8446 and the
+    # browser connector. Each one is written to CoreConfig, published on the
+    # takserver-connectors Service, and opened only to the peers under
+    # allowFrom. A connector is always TLS.
+    #
+    #   - name: partner-api
+    #     port: 8453
+    #     clientAuth: true              # optional switches, each a CoreConfig
+    #     enableAdminUI: false          # attribute of <connector>
+    #     enableWebtak: false
+    #     enableNonAdminUI: false
+    #     useFederationTruststore: false
+    #     allowFrom:
+    #       - remoteNamespace: partner
+    #         remoteSelector:
+    #           app: client
+    connectors: []
+  # Certificate logins. x509groups reads a user's groups from the certificate.
+  # The other group-cache switches of <auth> can be added here by name.
+  # The package keeps token authentication and revocation checking on.
+  auth:
+    x509groups: true
+  security:
+    tls:
+      # TLSv1.3 also negotiates 1.2. The tenant gateway requires 1.3.
+      context: TLSv1.3
+      # Optional: restrict cipher suites ("TLS_AES_256_GCM_SHA384,..."), and
+      # check client certificates with OCSP.
+      #   ciphers: ""
+      #   enableOCSP: true
+      #   responderUrl: http://ocsp.example.com
   submission:
     ignoreStaleMessages: false
     validateXml: false

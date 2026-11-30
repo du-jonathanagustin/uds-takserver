@@ -89,7 +89,7 @@ class CoreConfigValuesTests(unittest.TestCase):
             },
         }
         for path, value in leaves(self.defaults):
-            if path in (("sections",), ("network", "inputs")):
+            if path in (("sections",), ("network", "inputs"), ("network", "connectors"), ("security", "tls", "context")):
                 continue  # covered by their own tests below
             with self.subTest(value=".".join(path)):
                 if isinstance(value, bool):
@@ -425,6 +425,104 @@ class CoreConfigValuesTests(unittest.TestCase):
         accepted = re.search(r'has \$protocol \(list ([^)]*)\)', helpers).group(1)
         self.assertEqual(sorted(re.findall(r'"(\w+)"', accepted)), tls)
 
+    def test_extra_connectors_reach_the_config_the_service_and_the_network_rules(self):
+        result = subprocess.run(
+            ["helm", "template", "t", str(CHART), "-f", "-"],
+            input=yaml.safe_dump({"coreConfig": {"network": {"connectors": [
+                {"name": "partner-api", "port": 8453, "clientAuth": True, "enableAdminUI": False,
+                 "allowFrom": [{"remoteNamespace": "partner", "remoteSelector": {"app": "client"},
+                                "remoteServiceAccount": "client"}]},
+                {"name": "quiet", "port": 8454},
+            ]}}}),
+            capture_output=True, text=True, timeout=120, check=True,
+        )
+        docs = [d for d in yaml.safe_load_all(result.stdout) if d]
+        by = {(d["kind"], d["metadata"]["name"]): d for d in docs}
+        network = ET.fromstring(by[("ConfigMap", "core-config")]["data"]["CoreConfig.xml"]).find(f"{NS}network")
+        connectors = {c.get("_name"): c for c in network.findall(f"{NS}connector")}
+        self.assertEqual(connectors["partner-api"].attrib,
+                         {"_name": "partner-api", "clientAuth": "true", "enableAdminUI": "false", "port": "8453"})
+        self.assertEqual(connectors["quiet"].attrib, {"_name": "quiet", "port": "8454"})
+        # No connector, shipped or added, turns TLS off.
+        self.assertEqual([c.get("_name") for c in connectors.values() if c.get("tls") == "false"], [])
+        service = by[("Service", "takserver-connectors")]["spec"]
+        self.assertEqual(service["selector"], {"app": "takserver-api"})
+        self.assertEqual([(p["name"], p["port"]) for p in service["ports"]], [("partner-api", 8453), ("quiet", 8454)])
+        package = next(d for d in docs if d["kind"] == "Package")
+        rules = [a for a in package["spec"]["network"]["allow"] if a.get("port") in (8453, 8454)]
+        self.assertEqual(rules, [{
+            "direction": "Ingress", "selector": {"app": "takserver-api"},
+            "remoteNamespace": "partner", "remoteSelector": {"app": "client"},
+            "remoteServiceAccount": "client", "port": 8453,
+            "description": "Ingress 8453 to the TAK API for connector partner-api",
+        }])
+
+    def test_a_connector_cannot_be_plaintext_or_on_a_port_already_in_use(self):
+        base = {"name": "x", "port": 8453}
+        cases = [
+            ({"tls": False}, "tls is not a setting of a connector"),
+            ({"keystorePass": "x"}, "keystorePass is not a setting of a connector"),
+            ({"port": 8443}, "port 8443 is already used by the package or by an input"),
+            ({"port": 8446}, "port 8446 is already used by the package or by an input"),
+            ({"clientAuth": "maybe"}, "clientAuth must be true or false"),
+            ({"name": "Bad_Name"}, "name must be 1 to 15 lower-case letters"),
+        ]
+        for change, message in cases:
+            with self.subTest(message=message):
+                with self.assertRaises(RuntimeError) as raised:
+                    render({"coreConfig": {"network": {"connectors": [{**base, **change}]}}})
+                self.assertIn(message, str(raised.exception))
+        with self.assertRaises(RuntimeError) as raised:
+            render({"coreConfig": {"network": {"inputs": [{"name": "s", "port": 8453}], "connectors": [base]}}})
+        self.assertIn("port 8453 is already used by the package or by an input", str(raised.exception))
+
+    def test_certificate_login_settings_keep_revocation_and_token_auth_on(self):
+        xml = render({"coreConfig": {"auth": {"x509groups": False, "x509useGroupCache": True}}})
+        auth = ET.fromstring(xml).find(f"{NS}auth")
+        self.assertEqual(auth.attrib, {"default": "file", "x509groups": "false", "x509tokenAuth": "true",
+                                       "x509checkRevocation": "true", "x509useGroupCache": "true"})
+        for key, value in (("x509checkRevocation", False), ("x509tokenAuth", False), ("x509addAnonymous", True),
+                           ("default", "ldap"), ("ldap", {"url": "ldap://x"})):
+            with self.subTest(setting=key):
+                with self.assertRaises(RuntimeError) as raised:
+                    render({"coreConfig": {"auth": {key: value}}})
+                self.assertIn(f"coreConfig.auth.{key} is not a setting the chart offers", str(raised.exception))
+
+    def test_tls_settings_change_only_the_servers_own_tls_element(self):
+        xml = render({"coreConfig": {"security": {"tls": {
+            "context": "TLSv1.2", "ciphers": "TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256",
+            "enableOCSP": True, "responderUrl": "http://ocsp.example.com/a?b=1&c=2"}}}})
+        root = ET.fromstring(xml)
+        tls = root.find(f"{NS}security/{NS}tls")
+        self.assertEqual((tls.get("context"), tls.get("ciphers"), tls.get("enableOCSP"), tls.get("responderUrl")),
+                         ("TLSv1.2", "TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256", "true",
+                          "http://ocsp.example.com/a?b=1&c=2"))
+        # The package's keystores and CRL are untouched.
+        default_tls = ET.fromstring(self.default_xml).find(f"{NS}security/{NS}tls")
+        for name in ("keystoreFile", "keystorePass", "truststoreFile", "keymanager"):
+            self.assertEqual(tls.get(name), default_tls.get(name))
+        self.assertEqual(len(tls.findall(f"{NS}crl")), 1)
+        # Federation's own tls element is a different one and does not move.
+        self.assertEqual(root.find(f"{NS}federation/{NS}federation-server/{NS}tls").get("context"), "TLSv1.2")
+        cases = [
+            ({"context": "TLSv1.1"}, "context must be TLSv1.3 or TLSv1.2"),
+            ({"context": "SSLv3"}, "context must be TLSv1.3 or TLSv1.2"),
+            ({"ciphers": "a b"}, "ciphers must be cipher suite names separated by commas"),
+            ({"enableOCSP": "yes"}, "security.tls.enableOCSP must be true or false"),
+            ({"responderUrl": "ftp://x"}, "responderUrl must be an http or https URL"),
+            ({"keystoreFile": "x"}, "coreConfig.security.tls.keystoreFile is not a setting the chart offers"),
+            ({"truststorePass": "x"}, "coreConfig.security.tls.truststorePass is not a setting the chart offers"),
+        ]
+        for change, message in cases:
+            with self.subTest(message=message):
+                with self.assertRaises(RuntimeError) as raised:
+                    render({"coreConfig": {"security": {"tls": {"context": "TLSv1.3", **change}}}})
+                self.assertIn(message, str(raised.exception))
+
+    def test_the_auth_and_tls_text_the_chart_rewrites_is_still_in_the_file(self):
+        source = (CHART / "files/config/CoreConfig.xml").read_text(encoding="utf-8")
+        self.assertEqual(source.count('<auth default="file" x509groups="true" x509tokenAuth="true" x509checkRevocation="true">'), 1)
+        self.assertEqual(source.count('<tls context="TLSv1.3"'), 1)
     def test_a_rule_that_selects_pods_has_to_name_their_service_account(self):
         # The mesh checks identity, not labels. Without a ServiceAccount the
         # AuthorizationPolicy would admit every pod in the namespace.
@@ -435,6 +533,10 @@ class CoreConfigValuesTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError) as raised:
                     render({"coreConfig": {"network": {"inputs": [{"name": "s", "port": 8189, "allowFrom": [peer]}]}}})
                 self.assertIn("allowFrom entries that select pods need remoteServiceAccount", str(raised.exception))
+        with self.assertRaises(RuntimeError) as raised:
+            render({"coreConfig": {"network": {"connectors": [
+                {"name": "c", "port": 8453, "allowFrom": [{"remoteNamespace": "partner"}]}]}}})
+        self.assertIn("allowFrom entries that select pods need remoteServiceAccount", str(raised.exception))
         # An address range has no ServiceAccount to name.
         render({"coreConfig": {"network": {"inputs": [
             {"name": "s", "port": 8189, "allowFrom": [{"remoteCidr": "10.0.0.0/24"}]}]}}})

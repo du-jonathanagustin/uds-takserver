@@ -255,6 +255,13 @@ spec:
 {{- $core = replace "<!-- TAK_FEDERATION -->" (include "takserver.coreConfig.federation" .) $core }}
 {{- $core = replace "<!-- TAK_FEDERATION_SERVER -->" (include "takserver.coreConfig.federationServer" .) $core }}
 {{- $core = replace "<!-- TAK_FEDERATION_PEERS -->" (include "takserver.coreConfig.federationPeers" .) $core }}
+{{- $core = replace "<!-- TAK_CONNECTORS -->" (include "takserver.coreConfig.connectors" .) $core }}
+{{- /* These two have no marker: the text they replace is in the file as is. */ -}}
+{{- $authTag := "<auth default=\"file\" x509groups=\"true\" x509tokenAuth=\"true\" x509checkRevocation=\"true\">" }}
+{{- $tlsTag := "<tls context=\"TLSv1.3\"" }}
+{{- if or (ne (len (splitList $authTag $core)) 2) (ne (len (splitList $tlsTag $core)) 2) }}{{ fail "CoreConfig.xml no longer has the <auth> or <tls> text the chart rewrites" }}{{ end }}
+{{- $core = replace $authTag (include "takserver.coreConfig.auth" .) $core }}
+{{- $core = replace $tlsTag (include "takserver.coreConfig.tls" .) $core }}
 {{- $core = replace "<!-- TAK_INPUTS -->" (include "takserver.coreConfig.inputs" .) $core }}
 {{- $core = replace "<!-- TAK_SECTIONS -->" (include "takserver.coreConfig.sections" .) $core }}
 {{- if contains "<!-- TAK_" $core }}{{ fail "CoreConfig.xml has a TAK_ marker that no template fills" }}{{ end }}

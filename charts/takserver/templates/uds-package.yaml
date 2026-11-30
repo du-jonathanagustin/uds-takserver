@@ -410,6 +410,17 @@ spec:
       {{- end }}
       {{- end }}
 
+      {{- range $connector := (include "takserver.connectors" $ | fromJson).connectors }}
+      {{- range $peer := $connector.allowFrom }}
+      - direction: Ingress
+        selector:
+          {{- toYaml $.Values.api.selector | nindent 10 }}
+        {{- toYaml (omit $peer "direction" "selector" "port" "ports" "description") | nindent 8 }}
+        port: {{ $connector.port }}
+        description: {{ printf "Ingress %d to the TAK API for connector %s" (int $connector.port) $connector.name | quote }}
+      {{- end }}
+      {{- end }}
+
       {{- with .Values.additionalNetworkAllow }}
       {{- toYaml . | nindent 6 }}
       {{- end }}

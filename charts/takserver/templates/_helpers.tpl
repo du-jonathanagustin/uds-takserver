@@ -369,3 +369,95 @@ looks at the labels. */ -}}
 {{ include "takserver.coreConfig.element" (dict "name" "input" "path" "network/input" "node" .node "schema" $schema "indent" "\t\t") }}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Extra web connectors from coreConfig.network.connectors, checked and returned
+as JSON, like takserver.inputs. A connector is always TLS: `tls` is not a
+setting, and the package's admission policy rejects a tls="false" connector
+anyway. A port the package already uses is refused.
+*/}}
+{{- define "takserver.connectors" -}}
+{{- $reserved := list 8080 8089 8443 8444 8446 9000 9001 (int .Values.api.web.port) (int .Values.quic.port) -}}
+{{- range (include "takserver.inputs" . | fromJson).inputs }}{{ $reserved = append $reserved (int .port) }}{{ end -}}
+{{- $names := dict -}}
+{{- $ports := dict -}}
+{{- $out := list -}}
+{{- $flags := list "clientAuth" "enableAdminUI" "enableWebtak" "enableNonAdminUI" "useFederationTruststore" -}}
+{{- range $index, $connector := .Values.coreConfig.network.connectors -}}
+{{- $where := printf "coreConfig.network.connectors[%d]" $index -}}
+{{- if not (kindIs "map" $connector) }}{{ fail (printf "%s must be a map" $where) }}{{ end -}}
+{{- range $key := keys $connector -}}
+{{- if not (has $key (concat (list "name" "port" "allowFrom") $flags)) }}{{ fail (printf "%s.%s is not a setting of a connector" $where $key) }}{{ end -}}
+{{- end -}}
+{{- $name := toString (default "" $connector.name) -}}
+{{- if not (regexMatch "^[a-z]([a-z0-9-]{0,13}[a-z0-9])?$" $name) }}{{ fail (printf "%s.name must be 1 to 15 lower-case letters, digits or hyphens, starting with a letter; it also names the Service port" $where) }}{{ end -}}
+{{- if hasKey $names $name }}{{ fail (printf "%s.name %q is used twice" $where $name) }}{{ end -}}
+{{- $_ := set $names $name true -}}
+{{- $port := include "takserver.coreConfig.int" (dict "path" (printf "network.connectors[%d].port" $index) "value" $connector.port "min" 1024 "max" 65535) | int -}}
+{{- if has $port $reserved }}{{ fail (printf "%s.port %d is already used by the package or by an input" $where $port) }}{{ end -}}
+{{- if hasKey $ports (toString $port) }}{{ fail (printf "%s.port %d is used twice" $where $port) }}{{ end -}}
+{{- $_ := set $ports (toString $port) true -}}
+{{- $node := dict "_name" $name "port" $port -}}
+{{- range $flag := $flags -}}
+{{- if hasKey $connector $flag -}}
+{{- $_ := set $node $flag (include "takserver.coreConfig.bool" (dict "path" (printf "network.connectors[%d].%s" $index $flag) "value" (index $connector $flag)) | eq "true") -}}
+{{- end -}}
+{{- end -}}
+{{- $allowFrom := default (list) $connector.allowFrom -}}
+{{- if not (kindIs "slice" $allowFrom) }}{{ fail (printf "%s.allowFrom must be a list" $where) }}{{ end -}}
+{{- range $allowFrom -}}
+{{- if not (and (kindIs "map" .) (or .remoteNamespace .remoteSelector .remoteGenerated .remoteCidr)) }}{{ fail (printf "%s.allowFrom entries need remoteNamespace, remoteSelector, remoteGenerated or remoteCidr" $where) }}{{ end -}}
+{{- if and (or .remoteNamespace .remoteSelector) (not .remoteServiceAccount) }}{{ fail (printf "%s.allowFrom entries that select pods need remoteServiceAccount, the ServiceAccount those pods run as" $where) }}{{ end -}}
+{{- end -}}
+{{- $out = append $out (dict "name" $name "port" $port "node" $node "allowFrom" $allowFrom) -}}
+{{- end -}}
+{{- dict "connectors" $out | toJson -}}
+{{- end -}}
+
+{{- define "takserver.coreConfig.connectors" -}}
+{{- $schema := .Files.Get "files/config/coreconfig-schema.json" | fromJson -}}
+{{- range (include "takserver.connectors" . | fromJson).connectors }}
+{{ include "takserver.coreConfig.element" (dict "name" "connector" "path" "network/connector" "node" .node "schema" $schema "indent" "\t\t") }}
+{{- end -}}
+{{- end -}}
+
+{{/*
+The <auth> opening tag. `default`, x509tokenAuth and x509checkRevocation stay
+as the package sets them: users sign in through Keycloak, enrollment depends
+on token authentication, and revocation checking is what makes the CRL the
+package maintains effective. The group settings for certificate logins are
+values. LDAP is not offered: the package's sign-in is Keycloak, which can
+federate an LDAP directory itself, and an LDAP bind password would need a
+secret the pods are not given.
+*/}}
+{{- define "takserver.coreConfig.auth" -}}
+{{- $auth := .Values.coreConfig.auth -}}
+{{- $extra := "" -}}
+{{- range $key := keys $auth | sortAlpha -}}
+{{- if not (has $key (list "x509groups" "x509groupsDefaultRDN" "x509useGroupCache" "x509useGroupCacheDefaultActive" "x509useGroupCacheDefaultUpdatesActive" "x509useGroupCacheRequiresActiveGroup" "x509useGroupCacheRequiresExtKeyUsage" "x509assignAdminAllGroups")) }}{{ fail (printf "coreConfig.auth.%s is not a setting the chart offers" $key) }}{{ end -}}
+{{- if ne $key "x509groups" -}}
+{{- $extra = printf "%s %s=\"%s\"" $extra $key (include "takserver.coreConfig.bool" (dict "path" (printf "auth.%s" $key) "value" (index $auth $key))) -}}
+{{- end -}}
+{{- end -}}
+<auth default="file" x509groups="{{ include "takserver.coreConfig.bool" (dict "path" "auth.x509groups" "value" $auth.x509groups) }}" x509tokenAuth="true" x509checkRevocation="true"{{ $extra }}>
+{{- end -}}
+
+{{/*
+The start of the server's <tls> element: protocol, and optionally the cipher
+list and OCSP. The keystores, truststore and CRL after it are the package's.
+*/}}
+{{- define "takserver.coreConfig.tls" -}}
+{{- $tls := .Values.coreConfig.security.tls -}}
+{{- range $key := keys $tls -}}
+{{- if not (has $key (list "context" "ciphers" "enableOCSP" "responderUrl")) }}{{ fail (printf "coreConfig.security.tls.%s is not a setting the chart offers" $key) }}{{ end -}}
+{{- end -}}
+{{- if not (has (toString $tls.context) (list "TLSv1.3" "TLSv1.2")) }}{{ fail (printf "coreConfig.security.tls.context must be TLSv1.3 or TLSv1.2, got %q" (toString $tls.context)) }}{{ end -}}
+<tls context="{{ $tls.context }}"
+{{- with $tls.ciphers -}}
+{{- if not (regexMatch "^[A-Z0-9_]+(,[A-Z0-9_]+)*$" (toString .)) }}{{ fail "coreConfig.security.tls.ciphers must be cipher suite names separated by commas, with no spaces" }}{{ end }} ciphers="{{ . }}"
+{{- end -}}
+{{- if hasKey $tls "enableOCSP" }} enableOCSP="{{ include "takserver.coreConfig.bool" (dict "path" "security.tls.enableOCSP" "value" $tls.enableOCSP) }}"{{ end -}}
+{{- with $tls.responderUrl -}}
+{{- if not (regexMatch "^https?://[^\\s\"<>]+$" (toString .)) }}{{ fail "coreConfig.security.tls.responderUrl must be an http or https URL" }}{{ end }} responderUrl="{{ . | toString | html }}"
+{{- end -}}
+{{- end -}}

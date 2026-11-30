@@ -166,6 +166,21 @@ coreConfig:
 - The network rule decides who can connect. The input still requires a client certificate the server trusts.
 - `protocol` is `tls` (default), `cottls`, `prototls` or `ssl`, the four transports TAK Server treats as TLS. `auth` is `x509` (default), `ldap` or `file`. Plaintext transports and anonymous authentication fail the render, as does a port the package already uses.
 
+`coreConfig.network.connectors` adds web connectors on the API pods the same way: each is written to `CoreConfig.xml`, published in the cluster on the `takserver-connectors` Service, and opened only to its `allowFrom` peers, under the same rule as inputs: an entry that selects pods must name their `remoteServiceAccount`. A connector is always TLS; `tls` is not a setting. `clientAuth`, `enableAdminUI`, `enableWebtak`, `enableNonAdminUI` and `useFederationTruststore` are optional switches.
+
+Two more groups of settings:
+
+| Value | Default | Sets |
+| --- | --- | --- |
+| `coreConfig.auth.x509groups` | `true` | Read a user's groups from the client certificate |
+| `coreConfig.auth.x509useGroupCache` and the other `x509useGroupCache*` switches, `x509groupsDefaultRDN`, `x509assignAdminAllGroups` | unset | Group handling for certificate logins |
+| `coreConfig.security.tls.context` | `TLSv1.3` | `TLSv1.3` (which also negotiates 1.2) or `TLSv1.2` |
+| `coreConfig.security.tls.ciphers` | unset | Cipher suites, comma-separated |
+| `coreConfig.security.tls.enableOCSP`, `responderUrl` | unset | Check client certificates with OCSP |
+
+- **Kept on by the package:** token authentication and revocation checking in `<auth>`, and the server's keystores, truststore and CRL in `<tls>`. They are not settings.
+- **LDAP is not offered.** Users sign in through Keycloak, which can federate an LDAP directory itself, and an LDAP bind password would need a Secret the TAK pods are not given.
+
 `coreConfig.sections` writes any CoreConfig section the chart does not already write: `async`, `citrap`, `cookie`, `docs`, `email`, `ferry`, `geocache`, `locate`, `logging`, `plugins`, `profile`, `vbm`, `webContent` and `xmpp`. Each is a map. A key that `CoreConfig.xsd` lists as an attribute becomes an attribute; a key it lists as a child element becomes that element, and a list gives one element per item.
 
 ```yaml
@@ -204,7 +219,7 @@ overrides:
 - **Outgoing connections also need trust and a route.** The peer's CA must be in the federation truststore, and the namespace's network policy must allow egress to the peer (`additionalNetworkAllow`).
 - **Listener ports are fixed.** Federation listens on 9000 (v1) and 9001 (v2); the Services and network policies name those ports.
 - **A change takes effect when the TAK pods next start.** Updating the ConfigMap does not restart them; restart the `takserver-config`, `takserver-messaging`, `takserver-api` and `takserver-plugins` deployments.
-- **Not values yet:** the rest of the sections the chart writes itself. In `network`, `auth`, `security`, `repository` and `cluster`, only what this page lists can be set: more connectors, LDAP, and the TLS block cannot. `coreConfig.sections` refuses those sections because their content is tied to the package's Services, keystores, database and message bus.
+- **Still fixed:** the database connection, the cluster and message-bus settings, the built-in inputs and connectors, and the keystore paths. They are the package's wiring. `coreConfig.sections` refuses the sections the chart writes for the same reason.
 - **`coreConfig.sections` ends up in a ConfigMap.** Do not put a password there, such as the mail server's.
 - **Not values because TAK Server ignores them.** TAK Server 5.7 loads the file without validating it, so two kinds of text in it have no effect, and neither is offered as a value:
   - Names its schema does not define, which the loader drops: the file's rate-limiting (`qos`) block and the repeater's `numDbConnections` and `connectionPoolAutoSize`.

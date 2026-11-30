@@ -12,7 +12,7 @@
 		<!-- Certificate enrollment and the OIDC discovery document. Not the browser UI. -->
 		<connector port="8446" clientAuth="false" enableAdminUI="false" enableWebtak="false" _name="cert_https"/>
 		<!-- Browser UI behind the tenant gateway. charts/takserver/templates/_helpers.tpl renders it. -->
-<!-- TAK_WEB_CONNECTOR -->
+<!-- TAK_WEB_CONNECTOR --><!-- TAK_CONNECTORS -->
 	</network>
 	<!-- @lulaEnd 0ba6e9e4-4061-5ff4-9c29-69bffbd3a489 -->
 	<auth default="file" x509groups="true" x509tokenAuth="true" x509checkRevocation="true">
