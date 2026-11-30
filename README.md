@@ -19,8 +19,7 @@
 
 <!-- github-only:start -->
 <p align="center">
-  <a href="https://jonathanagustin.github.io/uds-takserver/">Read the documentation</a> |
-  <a href="https://jonathanagustin.github.io/uds-takserver/#ui-preview">Watch the overview trailer</a>
+  <a href="https://jonathanagustin.github.io/uds-takserver/">Read the documentation</a>
 </p>
 
 https://github.com/user-attachments/assets/0643628a-e255-4ca2-8f91-9e6eb42a719b
@@ -190,8 +189,6 @@ Run `uds run --list` for the rest. `hk check` runs the pre-commit checks in [`hk
 After deployment, use the [Access](#access) table to choose a browser or certificate endpoint. See [Configuration](#configuration) for package variables and [Documentation](#documentation) for operating guides.
 
 ## Demo
-
-[Watch the overview trailer](https://jonathanagustin.github.io/uds-takserver/#ui-preview): civilian first-responder scenes combined with recorded CloudTAK mapping and sharing on TAK Server.
 
 ### Deploy
 
