@@ -25,12 +25,17 @@ additional permissions in its license file. The upstream license files are in
 ## Modifications
 
 This is a modified version of TAK Server. The uds-takserver project changed it
-on 2026-11-22 as follows:
+on the dates below as follows:
 
-- `cacheconfig-listener.patch` changes
+- 2026-11-22: `cacheconfig-listener.patch` changes
   `src/takserver-common/src/main/java/com/bbn/marti/remote/config/DistributedConfiguration.java`
   so the configuration listener is registered only when cluster cache
   configuration is on. Before the change it was registered either way.
+- 2026-11-30: `mission-route-paths.patch` changes
+  `src/takserver-core/takserver-war/src/main/java/com/bbn/marti/sync/api/MissionApi.java`.
+  It changes the path of three mission routes that upstream maps to the same
+  path as another route, so each of the six routes can be called. Before the
+  change a call to any of them failed with an ambiguous handler error.
 - The image adds `api-readiness.sh`, a Prometheus JMX exporter and its
   configuration, a seed `UserAuthenticationFile.xml`, and
   `publish-cert-configmap.sh`. It does not change other upstream files.

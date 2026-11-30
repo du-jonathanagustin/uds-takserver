@@ -70,6 +70,18 @@ RUN git -C /src -c apply.whitespace=nowarn apply --check /tmp/cacheconfig-listen
     && git -C /src -c apply.whitespace=nowarn apply /tmp/cacheconfig-listener.patch \
     && test "$(git -C /src diff --name-only)" = "src/takserver-common/src/main/java/com/bbn/marti/remote/config/DistributedConfiguration.java"
 
+# Three mission routes are declared twice in 5.7-RELEASE-14: the by-name and
+# the by-guid handler carry the same path, so Spring answers every request to
+# them with "Ambiguous handler methods" and a 500. The patch gives each
+# handler the path its sibling routes use. It changes three path strings.
+COPY mission-route-paths.patch /tmp/mission-route-paths.patch
+RUN git -C /src -c apply.whitespace=nowarn apply --check /tmp/mission-route-paths.patch \
+    && git -C /src -c apply.whitespace=nowarn apply /tmp/mission-route-paths.patch \
+    && changed_paths="$(git -C /src diff --name-only)" \
+    && test "$changed_paths" = "$(printf '%s\n' \
+        src/takserver-common/src/main/java/com/bbn/marti/remote/config/DistributedConfiguration.java \
+        src/takserver-core/takserver-war/src/main/java/com/bbn/marti/sync/api/MissionApi.java)"
+
 WORKDIR /src/src
 
 # The committed gradle.properties asks for 768m. bootWar needs more than that,
