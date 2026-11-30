@@ -87,6 +87,10 @@ RUN mkdir -p /src/atak-civ/atak/ATAK/app/src/main/assets/wms \
 COPY atak/apk/build-apk.sh /build/build-apk.sh
 RUN /build/build-apk.sh \
     && cp "$(find /src/atak-civ/atak/ATAK/app/build/outputs/apk -name '*.apk' | head -1)" /atak-civ.apk
+# The build leaves out the proprietary MrSID Decode SDK (prebuild.sh). Fail if
+# a later change brings its library back into the APK.
+RUN if unzip -l /atak-civ.apk | grep -q 'libltidsdk\.so'; then \
+      echo "atak-civ.apk contains libltidsdk.so" >&2; exit 1; fi
 
 FROM scratch AS apk
 COPY --from=build /atak-civ.apk /atak-civ.apk

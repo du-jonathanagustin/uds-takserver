@@ -11,5 +11,5 @@ set -euo pipefail
 git submodule update --init --depth 1 upstream/atak-civ
 cd upstream/atak-civ
 git lfs install --local
-git lfs pull --exclude="takthirdparty/distfiles/pdfium/win*,takthirdparty/distfiles/pdfium/mac*,takthirdparty/distfiles/mrsid/win*,takthirdparty/distfiles/mrsid/ios*,takthirdparty/distfiles/mrsid/mac*"
+git lfs pull --exclude="takthirdparty/distfiles/pdfium/win*,takthirdparty/distfiles/pdfium/mac*,takthirdparty/distfiles/mrsid/*"
 du -sh .
