@@ -122,10 +122,10 @@ rules:
     resources: ["secrets"]
     resourceNames: ["takserver-keystore", "takserver-ca-key", "takserver-certs", "tak-health-client"]
     verbs: ["get", "update", "patch"]
-  # A renewed web keystore is loaded only after the API process restarts.
+  # A renewed keystore is loaded only after the process restarts.
   - apiGroups: ["apps"]
     resources: ["deployments"]
-    resourceNames: ["takserver-api"]
+    resourceNames: ["takserver-api", "takserver-messaging"]
     verbs: ["patch"]
   - apiGroups: [""]
     resources: ["secrets"]
@@ -179,8 +179,12 @@ spec:
             - |
               set -euo pipefail
               /opt/tak/certs/publish-cert-configmap.sh
+              (
+              {{- .Files.Get "files/scripts/issue-web-cert.sh" | nindent 14 }}
+              )
               {{- if .Values.api.web.backendTLS.enabled }}
               (
+              unset STREAM_TLS_HOST
               {{- .Files.Get "files/scripts/issue-web-cert.sh" | nindent 14 }}
               )
               {{- end }}
@@ -194,6 +198,8 @@ spec:
               )
               {{- .Files.Get "files/scripts/split-key-material.sh" | nindent 14 }}
           env:
+            - name: STREAM_TLS_HOST
+              value: {{ printf "%s.%s" .Values.messaging.streaming.host .Values.domain | quote }}
             - name: WEB_SERVICE
               value: {{ .Values.api.web.service | quote }}
             - name: WEB_KEYSTORE

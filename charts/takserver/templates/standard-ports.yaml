@@ -31,6 +31,16 @@ spec:
         {{- range .Values.standardPorts.hosts }}
         - {{ printf "%s.%s" . $domain | quote }}
         {{- end }}
+    {{- if .Values.standardPorts.desktopApiEnabled }}
+    - port:
+        name: tls-tak-desktop-api
+        number: {{ .Values.api.cert.port }}
+        protocol: TLS
+      tls:
+        mode: PASSTHROUGH
+      hosts:
+        - {{ printf "%s.%s" .Values.messaging.streaming.host $domain | quote }}
+    {{- end }}
     # 8089 is plain TCP routed by port. ATAK's streaming library (commo) sends
     # no SNI, so an SNI match would drop it. TLS stays end to end and TAK
     # still requires the client certificate.
@@ -51,7 +61,11 @@ spec:
   gateways:
     - {{ printf "%s/takserver-standard-ports" .Release.Namespace }}
   hosts:
-    {{- range .Values.standardPorts.hosts }}
+    {{- $hosts := .Values.standardPorts.hosts }}
+    {{- if .Values.standardPorts.desktopApiEnabled }}
+      {{- $hosts = append $hosts .Values.messaging.streaming.host | uniq }}
+    {{- end }}
+    {{- range $hosts }}
     - {{ printf "%s.%s" . $domain | quote }}
     {{- end }}
   tls:
@@ -66,6 +80,17 @@ spec:
             host: {{ printf "%s.%s.svc.cluster.local" .Values.api.service .Release.Namespace }}
             port:
               number: {{ .Values.api.https.port }}
+    {{- if .Values.standardPorts.desktopApiEnabled }}
+    - match:
+        - port: {{ .Values.api.cert.port }}
+          sniHosts:
+            - {{ printf "%s.%s" .Values.messaging.streaming.host $domain | quote }}
+      route:
+        - destination:
+            host: {{ printf "%s.%s.svc.cluster.local" .Values.api.service .Release.Namespace }}
+            port:
+              number: {{ .Values.api.cert.port }}
+    {{- end }}
   tcp:
     - match:
         - port: {{ .Values.standardPorts.streamPort }}
