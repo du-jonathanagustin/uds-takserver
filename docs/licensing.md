@@ -74,6 +74,14 @@ licenses apply to you. In particular:
 - The TAK Server images do not contain the WebTAK application. The upstream
   source repository does not include it.
 
+- Each release has source archives attached: one for this repository and one
+  each for the TAK Server, CloudTAK, and ATAK-CIV source at the commits the
+  release was built from, named `takserver-<version>-source-<component>.tar.gz`.
+  `takserver-<version>-source-manifest.json` lists each commit and checksum.
+  The ATAK-CIV archive holds pointer files in place of that repository's Git
+  Large File Storage (LFS) objects, which include its third-party distribution
+  files. Releases before this was added can have the archives added on request.
+
 Check each license's full text for your own situation.
 
 ## Relationship to the upstream projects
