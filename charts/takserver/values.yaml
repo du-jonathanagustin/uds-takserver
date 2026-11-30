@@ -76,7 +76,13 @@ standardPorts:
   enabled: true
   certPort: 8446
   streamPort: 8089
-  # Trial only. Core must also expose this port on the passthrough Service.
+  # Also publish the API port (api.cert.port, 8443) on the streaming host.
+  # Desktop and VR clients such as VR-TAK and TAKX send data packages, Data
+  # Sync and file transfers to 8443 on the host they stream to. The route
+  # matches on SNI and is TLS passthrough, so TAK Server still requires the
+  # client certificate. Off by default: it is one more port on the gateway.
+  # The passthrough gateway Service must list 8443 too (bundle override
+  # istio-passthrough-gateway.gateway service.ports). See docs/networking.md.
   desktopApiEnabled: false
   hosts:
     - takserver

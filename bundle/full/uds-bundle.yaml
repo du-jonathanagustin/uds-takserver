@@ -75,6 +75,12 @@ packages:
                   port: 8089
                   protocol: TCP
                   targetPort: 8089
+                # The API on the streaming host, for clients that call 8443
+                # there (standardPorts.desktopApiEnabled).
+                - name: tls-tak-desktop-api
+                  port: 8443
+                  protocol: TCP
+                  targetPort: 8443
             - path: autoscaling.enabled
               value: false
 
@@ -184,6 +190,10 @@ packages:
         # the slim bundle and is not the place for this switch.
         uds-takserver-config:
           values:
+            # The API on the streaming host's 8443, which VR-TAK and TAKX
+            # call. tests/vrtak/cluster.sh reads it back through the gateway.
+            - path: standardPorts.desktopApiEnabled
+              value: true
             - path: backup.dump.enabled
               value: true
             # The same non-default TAK Server settings as the slim bundle;

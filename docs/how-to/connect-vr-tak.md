@@ -98,11 +98,34 @@ A failure of the import with a success of the manual entry would point at the pa
 
 A green dot beside the connection means the stream is up. Then share a marker from another client in the same group, such as CloudTAK or ATAK, and confirm it appears in VR-TAK.
 
-## What will not work
+## Data packages, Data Sync and attachments
 
-**Data packages, Data Sync and file attachments.** VR-TAK sends these over HTTPS to port 8443 on the streaming host. The passthrough gateway does not publish 8443 on that host, so the calls cannot reach the server. This is the same gap recorded for the TAKX desktop client in [issue #940](https://github.com/jonathanagustin/uds-takserver/issues/940). Markers and chat use the stream and are not affected.
+VR-TAK sends these over HTTPS to port 8443 on the host it streams to. The package does not publish that port by default. Turn it on with one value and one gateway port:
 
-**The server name is not checked on the stream.** `commoncommo` verifies the server certificate against the truststore and does not compare the name in it with the host it connected to. The test connected by IP address to a server whose certificate does not list that address. So the certificate name gap in issue #940 does not stop VR-TAK or ATAK from streaming.
+```yaml title="Publish the API on the streaming host"
+# The takserver package's uds-takserver-config chart
+standardPorts:
+  desktopApiEnabled: true
+```
+
+The passthrough gateway Service must also list 8443. In a bundle, append this to the `service.ports` override of the Core `istio-passthrough-gateway` chart and keep its other entries:
+
+```yaml
+- name: tls-tak-desktop-api
+  port: 8443
+  protocol: TCP
+  targetPort: 8443
+```
+
+- **What it opens:** `takserver-stream.<domain>:8443`, as TLS passthrough to the same API connector the `takserver-api` host reaches on 443. TAK Server still requires the client certificate.
+- **What CI checks:** with the three files VR-TAK derives from the data package, `GET /Marti/api/version` on that port answers 200, and a client with no certificate is refused. This is the same test as the stream, [`tests/vrtak/cluster.sh`](../../tests/vrtak/cluster.sh).
+- **What is not checked:** a data package upload or a Data Sync session from VR-TAK itself.
+
+Without that value, markers and chat still work. They use the stream.
+
+## The server name
+
+`commoncommo` verifies the server certificate against the truststore and does not compare the name in it with the host it connected to. The test connected by IP address to a server whose certificate does not list that address. So the certificate name gap in issue #940 does not stop VR-TAK or ATAK from streaming.
 
 ## Troubleshooting
 
@@ -116,7 +139,7 @@ A green dot beside the connection means the stream is up. Then share a marker fr
 
 **Problem:** A data package upload or Data Sync fails.
 
-**Solution:** This is expected. See [What will not work](#what-will-not-work).
+**Solution:** Port 8443 on the streaming host is off by default. See [Data packages, Data Sync and attachments](#data-packages-data-sync-and-attachments).
 
 ### An older data package fails HTTPS even where 8443 is reachable
 

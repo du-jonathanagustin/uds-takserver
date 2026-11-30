@@ -11,6 +11,9 @@
 #    streaming name and port written in that package, through the passthrough
 #    gateway.
 # 4. The second client sends a marker and the first must receive it.
+# 5. Where the package publishes 8443 on the streaming host, the PEM files
+#    VR-TAK derives authenticate an HTTPS call there, and a client with no
+#    certificate is refused.
 #
 # VR-TAK itself is a Windows Unreal Engine program and is not run here. See
 # docs/how-to/connect-vr-tak.md.
@@ -121,4 +124,63 @@ NO_PROXY='*' no_proxy='*' timeout 60 "${probe_bin}" "${host}" "${port}" "${proto
 wait "${receiver}" || { echo "vrtak: the marker did not arrive: $(cat "${run}/receiver.out")" >&2; exit 1; }
 grep -q "RECEIVED ${marker}" "${run}/receiver.out"
 echo "ok: ${first} received ${marker} through the deployed package"
+
+# VR-TAK sends data packages, Data Sync and file transfers over HTTPS to 8443
+# on the host it streams to, with the three PEM files its import made. It
+# verifies the server certificate against caCert.pem and does not check the
+# name (CURLOPT_SSL_VERIFYHOST is off in its engine patch). This is published
+# only with standardPorts.desktopApiEnabled.
+echo "== HTTPS on the streaming host's 8443"
+if ! k -n istio-passthrough-gateway get svc passthrough-ingressgateway -o jsonpath='{.spec.ports[*].port}' | tr ' ' '\n' | grep -qx 8443 \
+  || ! k -n takserver get gateway.networking.istio.io takserver-standard-ports -o jsonpath='{.spec.servers[*].port.number}' | tr ' ' '\n' | grep -qx 8443; then
+  echo "skipped: 8443 is not published on the streaming host (standardPorts.desktopApiEnabled is off)"
+  echo "vrtak: all cluster checks passed"
+  exit 0
+fi
+k -n istio-passthrough-gateway port-forward svc/passthrough-ingressgateway 8443:8443 >"${run}/forward-api.log" 2>&1 &
+api_forward=$!
+trap 'kill "${api_forward}" 2>/dev/null || true; cleanup' EXIT
+for _ in $(seq 1 20); do
+  (exec 3<>"/dev/tcp/127.0.0.1/8443") 2>/dev/null && break
+  sleep 1
+done
+python3 - "${stream_host}" "${directory}" <<'PY'
+import http.client
+import ssl
+import sys
+
+host, directory = sys.argv[1], sys.argv[2]
+
+
+def context(with_certificate):
+    # What VR-TAK's HTTP layer does: verify the chain against caCert.pem, do
+    # not compare the name, and send the name as SNI.
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.load_verify_locations(directory + "/caCert.pem")
+    ctx.check_hostname = False
+    if with_certificate:
+        ctx.load_cert_chain(directory + "/cert.pem", directory + "/key.pem")
+    return ctx
+
+
+def get(with_certificate):
+    connection = http.client.HTTPSConnection(host, 8443, context=context(with_certificate), timeout=30)
+    connection.request("GET", "/Marti/api/version")
+    response = connection.getresponse()
+    return response.status, response.read().decode(errors="replace")
+
+
+status, body = get(True)
+assert status == 200 and body.strip(), f"8443 answered {status} to the VR-TAK identity: {body[:200]}"
+print(f"ok: {host}:8443 answers the VR-TAK identity, verified with caCert.pem (TAK Server {body.strip()[:40]})")
+try:
+    status, body = get(False)
+except (ssl.SSLError, ConnectionError, http.client.RemoteDisconnected) as error:
+    print(f"ok: {host}:8443 refuses a client with no certificate ({type(error).__name__})")
+else:
+    raise SystemExit(f"8443 answered {status} to a client with no certificate")
+# The route must still be up after the refusal.
+status, _ = get(True)
+assert status == 200, f"8443 answered {status} after the refusal"
+PY
 echo "vrtak: all cluster checks passed"

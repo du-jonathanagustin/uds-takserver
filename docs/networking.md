@@ -166,6 +166,8 @@ The gateway Service publishes the two ports through the bundle override `istio-p
 
 Inside the cluster, `takserver.<domain>` resolves to the tenant gateway (see [In-cluster Domain Name System (DNS)](#in-cluster-dns)), so in-cluster clients use `takserver-stream.<domain>:8446` and `:8089`. Outside the cluster, point the TAK host at the passthrough gateway's load balancer. On k3d, host ports 8446 and 8089 are not mapped. Tests port-forward them.
 
+Desktop and VR clients such as VR-TAK and TAKX also call the API on 8443 of the host they stream to, for data packages and file transfers. `standardPorts.desktopApiEnabled` adds a TLS passthrough listener for `takserver-stream.<domain>` on 8443, routed by SNI to `takserver-api-service:8443`. It is off by default. When it is on, the gateway Service must list 8443 as well. The test bundles turn it on, and `tests/vrtak/cluster.sh` reads the API through it with a `TakClient` certificate and requires a refusal without one.
+
 `uds run test:gateway` writes `/tmp/tak-std-ports`. `tests/api-smoke.sh` enrolls a certificate on 8446, streams a CoT event on 8089 with it, and waits for the client in `/Marti/api/clientEndPoints` as seen by that user. That list only shows clients that share a group with the caller, and the admin certificate has none.
 
 ### QUIC

@@ -107,6 +107,35 @@ class RunTests(unittest.TestCase):
         self.assertIn("./tests/vrtak/cluster.sh", task)
 
 
+class ApiPortTests(unittest.TestCase):
+    """8443 on the streaming host, which VR-TAK uses for its HTTPS calls."""
+
+    def test_it_is_off_by_default_and_on_in_both_test_bundles(self):
+        values = read("charts/takserver/values.yaml")
+        self.assertIn("  desktopApiEnabled: false\n", values)
+        for bundle in ("bundle/uds-bundle.yaml", "bundle/full/uds-bundle.yaml"):
+            with self.subTest(bundle=bundle):
+                text = read(bundle)
+                self.assertIn("- path: standardPorts.desktopApiEnabled\n              value: true\n", text)
+                self.assertIn("- name: tls-tak-desktop-api\n                  port: 8443\n", text)
+
+    def test_the_route_is_tls_passthrough_for_the_streaming_host_only(self):
+        template = read("charts/takserver/templates/standard-ports.yaml")
+        listener = template.split("name: tls-tak-desktop-api", 1)[1].split("{{- end }}", 1)[0]
+        self.assertIn("mode: PASSTHROUGH", listener)
+        self.assertIn('printf "%s.%s" .Values.messaging.streaming.host $domain', listener)
+        self.assertEqual(template.count("{{- if .Values.standardPorts.desktopApiEnabled }}"), 3)
+
+    def test_the_cluster_test_requires_a_certificate_and_skips_only_when_unpublished(self):
+        script = read("tests/vrtak/cluster.sh")
+        check = script.split('echo "== HTTPS on the streaming host\'s 8443"', 1)[1]
+        self.assertIn("standardPorts.desktopApiEnabled is off", check)
+        self.assertIn("ctx.check_hostname = False", check)
+        self.assertIn('ctx.load_verify_locations(directory + "/caCert.pem")', check)
+        self.assertIn('raise SystemExit(f"8443 answered {status} to a client with no certificate")', check)
+        self.assertIn('assert status == 200, f"8443 answered {status} after the refusal"', check)
+
+
 class TruststoreTests(unittest.TestCase):
     def test_the_truststore_has_no_local_key_id(self):
         source = read("pepr/capabilities/takclient-pki.ts")

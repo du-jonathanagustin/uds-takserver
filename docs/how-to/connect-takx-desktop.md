@@ -213,13 +213,13 @@ CloudTAK's browser password or the server admin certificate.
 - [TAKX data-package connection importer](https://github.com/TAK-Product-Center/TAKX/blob/af54a3e1fe8796b6e109e2e5925dbef524ea7e31/Platform/src/main/java/gov/tak/platform/datapackage/TakServerConnectionImporter.java)
 - [TAKX integration scope and remaining acceptance](https://github.com/jonathanagustin/uds-takserver/issues/372)
 
-### Opt-in desktop API trial
+### Opt-in desktop API on the streaming host
 
 The streaming keystore names both the legacy `takserver` host and the
 configured streaming gateway hostname. Verify the streaming connection
 with hostname checking enabled after the certificate job and workload rollout.
 
-For a disposable validation cluster, set `standardPorts.desktopApiEnabled: true`
+Set `standardPorts.desktopApiEnabled: true`
 in the bundle's `takserver` package override for `uds-takserver-config`.
 Also append the following entry to the existing `service.ports` array in the
 Core `istio-passthrough-gateway` chart override. Keep its other entries.
@@ -231,7 +231,7 @@ Core `istio-passthrough-gateway` chart override. Keep its other entries.
   targetPort: 8443
 ```
 
-The trial route selects the configured streaming hostname by SNI and passes
+The route selects the configured streaming hostname by SNI and passes
 TLS through to TAK Server's client-certificate connector. Verify that a request
 without a certificate is rejected, then verify contacts, mission sync, and data
 package transfer with an enrolled desktop client. Check ATAK enrollment and
