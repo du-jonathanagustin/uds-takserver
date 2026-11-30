@@ -1,0 +1,108 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Runs the API suite (tests/crud) against a standalone TAK Server built from
+# the upstream/takserver submodule: one server with an embedded Ignite and its
+# own database. The Test workflow already runs the suite against the clustered
+# deployment the package installs. This is the other shape, and the suite's
+# password-login baseline comes from it.
+#
+# The server is built with upstream's docker bundle task, which takes about
+# ten minutes, so this runs weekly and on demand, and on pull requests only
+# when the standalone rig itself changes.
+name: api-suite-standalone
+
+on:
+  schedule:
+    - cron: "17 9 * * 2"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tests/crud/standalone/**
+      - .github/workflows/api-suite-standalone.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-suite-standalone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  suite:
+    name: standalone server (amd64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check out the TAK submodule
+        shell: bash
+        run: git submodule update --init --depth 1 upstream/takserver
+
+      - name: Free disk
+        shell: bash
+        run: ./.github/scripts/free-runner-disk.sh
+        env:
+          PRUNE_DOCKER: "true"
+
+      - name: Resolve the submodule commit
+        id: src
+        shell: bash
+        run: echo "sha=$(git -C upstream/takserver rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
+
+      # The bundle depends only on the submodule commit, so a cached one is
+      # the same build.
+      - name: Restore the standalone bundle
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tests/.playwright/standalone/bundle
+          key: tak-standalone-bundle-${{ steps.src.outputs.sha }}
+
+      - name: Build the standalone bundle from source
+        shell: bash
+        run: ./tests/crud/standalone/server.sh build
+
+      - name: Start the server
+        shell: bash
+        run: ./tests/crud/standalone/server.sh up
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install the test dependencies
+        shell: bash
+        working-directory: tests
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack pnpm install --frozen-lockfile
+
+      - name: Run the API suite with a password, then with the admin certificate
+        shell: bash
+        run: ./tests/crud/standalone/server.sh test
+
+      - name: Server logs
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker logs tak-standalone 2>&1 | tail -50 || true
+          tail -100 tests/.playwright/standalone/run/tak/logs/takserver-api.log || true
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-suite-standalone-report
+          path: tests/.playwright/crud-report
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Stop the server
+        if: always()
+        shell: bash
+        run: ./tests/crud/standalone/server.sh down

@@ -238,7 +238,7 @@ if [[ "${use_bake}" = "true" ]]; then
     "${root}/.github/scripts/copa-patch.sh" "${images[@]}"
     if [[ "${push}" = "true" ]]; then
       for target in ${targets}; do
-        "${runtime}" push "${repo}/${target}:${tag}"
+        "${root}/.github/scripts/push-image.sh" "${repo}/${target}:${tag}" "${runtime}"
         record_push "${repo}/${target}:${tag}"
       done
     fi
@@ -279,7 +279,7 @@ for target in ${targets}; do
   "${runtime}" build "$@"
   "${root}/.github/scripts/copa-patch.sh" "${image}"
   if [[ "${push}" = "true" ]]; then
-    "${runtime}" push "${image}"
+    "${root}/.github/scripts/push-image.sh" "${image}" "${runtime}"
     record_push "${image}"
   fi
 done

@@ -275,7 +275,7 @@ fi
 docker buildx bake "${bake_args[@]}" --load cloudtak
 "${root}/.github/scripts/copa-patch.sh" "${image}"
 if [[ "${PUSH_IMAGES:-false}" = "true" ]]; then
-  docker push "${image}"
+  "${root}/.github/scripts/push-image.sh" "${image}"
   record_push "${image}"
   publish_version_arch
 fi

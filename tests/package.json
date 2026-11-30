@@ -3,10 +3,12 @@
   "private": true,
   "packageManager": "pnpm@12.23.0",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:crud": "node -e \"if (process.env.RUN_TAK_API_MUTATION_E2E !== '1') { console.error('Set RUN_TAK_API_MUTATION_E2E=1 only for a disposable TAK Server deployment.'); process.exit(1); }\" && playwright test --config playwright.crud.config.ts --project=api"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",
+    "ajv": "8.20.0",
     "maplibre-gl": "npm:@tak-ps/maplibre-gl@6.15.0"
   }
 }

@@ -638,6 +638,32 @@ class ReleaseProviderTests(unittest.TestCase):
         policies = {'release-binding': binding, 'release-readiness': readiness}
         return api, fetch, run, policies, controls, events
 
+    def test_matching_release_invocation_waits_for_success(self):
+        run = {'head_sha': '1' * 40, 'path': '.github/workflows/release-please.yaml',
+               'event': 'push', 'status': 'in_progress', 'conclusion': None}
+        with patch.object(S, 'api', side_effect=[run, {**run, 'conclusion': 'success'}]) as api, \
+                patch.object(S.time, 'sleep') as sleep:
+            S.verify_release_invocation('/attempt', '1' * 40)
+        self.assertEqual(api.call_count, 2)
+        sleep.assert_called_once_with(10)
+
+    def test_release_invocation_times_out_or_rejects_a_terminal_failure(self):
+        run = {'head_sha': '1' * 40, 'path': '.github/workflows/release-please.yaml',
+               'event': 'push', 'status': 'queued', 'conclusion': None}
+        cases = [
+            (run, 'release_invocation_pending_retry_scan', 7),
+            ({**run, 'conclusion': 'failure'}, 'wrong_release_invocation', 1),
+            ({**run, 'conclusion': 'cancelled'}, 'wrong_release_invocation', 1),
+            ({**run, 'head_sha': '2' * 40}, 'wrong_release_invocation', 1),
+        ]
+        for invocation, message, calls in cases:
+            with self.subTest(message=message), patch.object(S, 'api', return_value=invocation) as api, \
+                    patch.object(S.time, 'sleep') as sleep:
+                with self.assertRaisesRegex(S.Rejected, message):
+                    S.verify_release_invocation('/attempt', '1' * 40)
+                self.assertEqual(api.call_count, calls)
+                self.assertEqual(sleep.call_count, calls - 1)
+
     def test_published_source_crypto_native_and_sbom_digest_all_bind_before_use(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory); api, fetch, run, policies, _, events = self.fixture(root)
