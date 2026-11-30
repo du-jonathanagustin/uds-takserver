@@ -29,6 +29,6 @@
   "full_client_accepted": false,
   "clip_sha256": "2c6e0d199cffdc062c3ccff9c28fd9adc0660102cbe54a17f908aad9247c7245",
   "experimental_controls": {
-    "experiments/ContourDrawProbe.java": "cb694f25766eec69cca2b1b26c9bc3b3c79a92210250fb9769347da8b08de7e2"
+    "experiments/ContourDrawExperiment.java": "ae52c861ac2c560a45004e280b6544fd1dc9b3657f46c995b01d00f174b2b9b9"
   }
 }

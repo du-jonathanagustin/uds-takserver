@@ -1,6 +1,6 @@
 # Owned software contour drawing controls
 
-`ContourDrawProbe.java` is a source-locked diagnostic, excluded from default
+`ContourDrawExperiment.java` is a source-locked diagnostic, excluded from default
 compilation/execution. It uses the actual context admission helpers from PR #499,
 complete Native10 Kernel 8.30.5 Core/JNI and its own Java classes (PR #595), JOGL,
 an owned Xvfb display and the separately qualified private font03 runtime. It is

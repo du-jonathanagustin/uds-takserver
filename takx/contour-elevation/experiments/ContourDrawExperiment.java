@@ -22,7 +22,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.imageio.ImageIO;
 
-public final class ContourDrawProbe implements GLEventListener {
+public final class ContourDrawExperiment implements GLEventListener {
     static final AtomicReference<Throwable> failure=new AtomicReference<>();
     static void check(boolean v,String why){if(!v)throw new AssertionError(why);}
     final GLCanvas canvas;final ContourLayer owner;final Path output;
@@ -30,7 +30,7 @@ public final class ContourDrawProbe implements GLEventListener {
     GLMapView view;int frames;boolean capturedImage;volatile boolean released;
     record Pixels(int sequence,int major,int minor){}
     volatile Pixels pixels=new Pixels(0,0,0);
-    ContourDrawProbe(GLCanvas canvas,ContourLayer owner,Path output){
+    ContourDrawExperiment(GLCanvas canvas,ContourLayer owner,Path output){
         this.canvas=canvas;this.owner=owner;this.output=output;
         context=new JOGLRenderContext(canvas);
         view=new GLMapView(new RenderContextBinding(context),globe,0,0,320,240);
@@ -87,7 +87,7 @@ public final class ContourDrawProbe implements GLEventListener {
     }catch(Throwable error){failure.compareAndSet(null,error);}}
     volatile ContourLayer.VisibilityBinding visibilityBinding;
     static void healthy(){if(failure.get()!=null)throw new AssertionError("actual contour draw failed",failure.get());}
-    static void pump(ContourDrawProbe probe,int limit,boolean visible)throws Exception{
+    static void pump(ContourDrawExperiment probe,int limit,boolean visible)throws Exception{
         int floor=probe.pixels.sequence;long deadline=System.nanoTime()+10_000_000_000L;
         while(System.nanoTime()<deadline){
             healthy();Pixels sample=probe.pixels;
@@ -114,13 +114,13 @@ public final class ContourDrawProbe implements GLEventListener {
         try{contours=ElevationContours.generate("owned-draw-plane",ElevationData.MODEL_TERRAIN,9,9,-.8,-.8,.8,.8,25,0,null,null).clipped(-.3,-.3,.3,.3,null,null);}
         finally{ElevationSourceManager.detach(source);chunk.dispose();bounds.dispose();ring.dispose();}
         GLLayerFactory.register(GLBatchGeometryFeatureDataStoreRenderer.SPI);
-        Frame[] window={null};ContourDrawProbe[] probe={null};FPSAnimator[] animator={null};
+        Frame[] window={null};ContourDrawExperiment[] probe={null};FPSAnimator[] animator={null};
         try(var batch=ContourFeatures.create(contours.lines(),25,0,2,0xffff00ff,0xff00ff00,3,6,null);
             var layer=ContourLayer.create("Owned pixel contours",output.resolve("owned-contours.sqlite"),batch)){
             try{
                 EventQueue.invokeAndWait(()->{
                     GLCanvas canvas=new GLCanvas(new GLCapabilities(GLProfile.getMaxProgrammable(true)));
-                    canvas.setPreferredSize(new Dimension(320,240));probe[0]=new ContourDrawProbe(canvas,layer,output);canvas.addGLEventListener(probe[0]);
+                    canvas.setPreferredSize(new Dimension(320,240));probe[0]=new ContourDrawExperiment(canvas,layer,output);canvas.addGLEventListener(probe[0]);
                     animator[0]=new FPSAnimator(canvas,30,true);
                     window[0]=new Frame("Owned actual contour rendering");window[0].add(canvas);window[0].pack();window[0].setVisible(true);
                 });
