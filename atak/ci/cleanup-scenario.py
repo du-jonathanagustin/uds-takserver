@@ -12,13 +12,24 @@ import subprocess
 import time
 
 
+class CleanupCommandError(RuntimeError):
+    def __init__(self, operation, stderr):
+        self.operation = operation
+        self.category = "other"
+        for category in ("Forbidden", "Unauthorized", "NotFound", "Conflict", "BadRequest", "Timeout"):
+            if f"({category})".encode() in stderr:
+                self.category = category
+                break
+        super().__init__("owned-resource API operation failed")
+
+
 class Kubernetes:
     def call(self, args, data=None):
-        with subprocess.Popen(['uds', 'zarf', 'tools', 'kubectl', '--request-timeout=1s', *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True) as process:
+        with subprocess.Popen(['uds', 'zarf', 'tools', 'kubectl', '--request-timeout=1s', *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True) as process:
             try:
-                output, _ = process.communicate(input=data, timeout=2)
+                output, stderr = process.communicate(input=data, timeout=2)
                 if process.returncode:
-                    raise RuntimeError('owned-resource API operation failed')
+                    raise CleanupCommandError(args[0], stderr)
                 if len(output) > 65536:
                     raise ValueError('owned-resource API output exceeded bound')
                 return output.decode().strip()
@@ -96,6 +107,8 @@ def main():
         receipt.update(cleanup_verified=True, owned_resources_absent=True)
     except Exception as error:
         receipt['error_type'] = type(error).__name__
+        if isinstance(error, CleanupCommandError):
+            receipt.update(operation=error.operation, api_error_category=error.category)
         raise SystemExit('owned cleanup failed: '+type(error).__name__) from None
     finally:
         signal.alarm(0)
