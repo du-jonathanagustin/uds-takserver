@@ -115,6 +115,26 @@ The publisher's software license agreement also says that TAK software "is
 subject to United States export control laws". No publisher statement was found
 for CloudTAK.
 
+The U.S. Department of State publishes its commodity jurisdiction
+determinations, which decide whether an item is on the U.S. Munitions List or
+under the Commerce Control List (CCL). Its listing dated 2026-10-01 has these
+entries from the TAK Product Center. Each names one version, and the versions
+this package builds are later ones.
+
+| Item as listed | Final determination | Date |
+| --- | --- | --- |
+| TAK Server Core, v. 1.3.13 | CCL ECCN 5D002.c.1 | 2020-04-01 |
+| ATAK Core, v. 3.12 | EAR99 | 2019-11-26 |
+
+ECCN is an Export Control Classification Number. The listing describes TAK
+Server Core as software that "employs third-party software to perform standard
+commercial encryption following commercial standards". The listed versions received
+different determinations. These entries do not establish an export
+classification for the software versions built here or for this package. The
+listing has no entry for CloudTAK. Find the listing under Commodity
+Jurisdictions, CJ Final Determinations, on the
+[Directorate of Defense Trade Controls site](https://www.pmddtc.state.gov/).
+
 Whether an export regulation, such as the International Traffic in Arms
 Regulations (ITAR) or the EAR, applies to
 your use depends on your circumstances. Ask your export compliance office or
