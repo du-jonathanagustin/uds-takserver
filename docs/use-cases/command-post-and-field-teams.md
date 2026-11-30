@@ -13,8 +13,8 @@ and it has not been validated in a field exercise.
 
 ## How the package supports it
 
-Field teams run a Team Awareness Kit (TAK) client, such as the Android Tactical
-Assault Kit (ATAK), on phones. Each device streams its position to TAK Server
+Field teams run a Team Awareness Kit (TAK) client, such as the Android Team
+Awareness Kit (ATAK), on phones. Each device streams its position to TAK Server
 with a client certificate on port 8089. The command post opens CloudTAK in a
 browser at `map.<domain>`, signs in through Keycloak, and sees the same data.
 
