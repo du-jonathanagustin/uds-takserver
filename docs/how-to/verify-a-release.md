@@ -30,7 +30,7 @@ examples use `1.4.5`.
 1. Verify the package signature, once for each architecture (`amd64` or `arm64`):
 
    ```bash title="Verify the package signature"
-   VERSION=1.5.0 # x-release-please-version
+   VERSION=1.6.0 # x-release-please-version
    uds zarf package verify "oci://ghcr.io/jonathanagustin/uds-takserver/takserver:${VERSION}-upstream" \
      --architecture amd64 \
      --certificate-identity-regexp '^https://github\.com/jonathanagustin/(uds-k3d-takserver|uds-takserver)/\.github/workflows/release\.yaml@refs/(tags/v[0-9]+\.[0-9]+\.[0-9]+|heads/main)$' \
@@ -40,7 +40,7 @@ examples use `1.4.5`.
 2. Verify the build provenance:
 
    ```bash title="Verify the build provenance"
-   VERSION=1.5.0 # x-release-please-version
+   VERSION=1.6.0 # x-release-please-version
    gh attestation verify "oci://ghcr.io/jonathanagustin/uds-takserver/takserver:${VERSION}-upstream" \
      --owner jonathanagustin \
      --signer-workflow jonathanagustin/uds-takserver/.github/workflows/release.yaml
