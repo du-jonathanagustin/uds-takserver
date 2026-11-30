@@ -192,9 +192,10 @@ jobs:
           git init -q "${RUNNER_TEMP}/tak-load"
           git -C "${RUNNER_TEMP}/tak-load" remote add origin https://github.com/TAK-Product-Center/Server.git
           git -C "${RUNNER_TEMP}/tak-load" sparse-checkout init --cone
-          git -C "${RUNNER_TEMP}/tak-load" sparse-checkout set src/testing/load_test
+          git -C "${RUNNER_TEMP}/tak-load" sparse-checkout set src/testing/load_test src/takserver-protobuf/src/main/proto
           git -C "${RUNNER_TEMP}/tak-load" fetch --depth 1 origin 5187abd46d827d37cfc5708805eced197a837e49
           git -C "${RUNNER_TEMP}/tak-load" checkout --detach FETCH_HEAD
+          bash bench/regenerate-protobuf.sh "${RUNNER_TEMP}/tak-load"
           python3 -m venv "${RUNNER_TEMP}/bench-venv"
           "${RUNNER_TEMP}/bench-venv/bin/pip" install --disable-pip-version-check --require-hashes \
             -r bench/load-test-requirements.txt
