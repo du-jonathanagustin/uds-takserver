@@ -8,7 +8,7 @@
 # - Qualifies real surfaceless EGL + OpenGL ES 3.x pixel readback on Mesa llvmpipe through the built libglvnd.
 # - Exports only /glvnd into a minimal scratch OCI artifact.
 
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-gl-runner:bookworm-amd64 AS builder
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-gl-runner:bookworm-amd64@sha256:124c6af85a9e85fa68514d16a0582a686c4a5caafc8530f86a7a329949c374f4 AS builder
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 

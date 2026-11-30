@@ -1,9 +1,9 @@
 # Copyright 2026 uds-takserver authors
 # SPDX-License-Identifier: GPL-3.0-only
 
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-abseil:20240116.2-amd64 AS abseil_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-openssl:3.5.9-amd64 AS openssl_cache
-FROM ghcr.io/jonathanagustin/uds-takserver/takx-gl-runner:bookworm-amd64 AS builder
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-abseil:20240116.2-amd64@sha256:f6c0bdf4fc8eb68415051cc1715a8b87b754e0a2e0d53f120d07ff635bd55c79 AS abseil_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-native-openssl:3.5.9-amd64@sha256:bb5d02d847f5d2cde890e9e89ee986ef0cbb869c48564a1b35a0eafbc095e549 AS openssl_cache
+FROM ghcr.io/jonathanagustin/uds-takserver/takx-gl-runner:bookworm-amd64@sha256:124c6af85a9e85fa68514d16a0582a686c4a5caafc8530f86a7a329949c374f4 AS builder
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 
