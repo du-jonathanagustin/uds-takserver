@@ -11,7 +11,8 @@
 # The builder runs upstream's own packaging task,
 # :takserver-package:federation-hub:constructFedhubDockerZip, and the runtime
 # stage takes the jars and default configuration from what that task produced.
-# The image is not published and no package deploys it yet.
+# The fedhub-image workflow publishes the image from main. No Zarf package
+# deploys it yet; charts/federation-hub installs it.
 #
 # Both stages use the Temurin 17 image the TAK Server images use, pinned by
 # the same digest. dhi.io needs a registry login to pull.
@@ -100,20 +101,27 @@ FROM ${RUNTIME_IMAGE} AS federation-hub
 
 USER 0
 
-# The hub keeps its policies, authorized users and logs under its own
-# directory, and reads its keystore and truststores from certs/files. All of
-# it is owned by the unprivileged user the container runs as.
+# The hub reads its keystore and truststores from certs/files and writes logs
+# under its own directory. The paths it writes are owned by the unprivileged
+# user the container runs as.
 COPY --from=builder --chown=1000:1000 /fedhub-root/jars /opt/tak/federation-hub/jars
 COPY --from=builder --chown=1000:1000 /fedhub-root/configs /opt/tak/federation-hub/configs
 COPY --from=builder /licenses-root /licenses/takserver
 COPY NOTICE.md /licenses/NOTICE.md
 COPY --chmod=0755 supervise.sh /opt/tak/federation-hub/supervise.sh
 
-RUN mkdir -p /opt/tak/federation-hub/logs /opt/tak/federation-hub/policies \
+# The hub writes its state to fixed paths next to its jars: the authorized
+# administrators, the active policy and the saved policies. Each is a link
+# into data/, so one volume mounted there holds everything that must survive
+# a restart. Without a volume the links resolve inside the image.
+RUN mkdir -p /opt/tak/federation-hub/logs /opt/tak/federation-hub/data/policies \
         /opt/tak/federation-hub/certs/files \
-    && chown 1000:1000 /opt/tak/federation-hub /opt/tak/federation-hub/logs \
-        /opt/tak/federation-hub/policies /opt/tak/federation-hub/certs \
-        /opt/tak/federation-hub/certs/files
+    && ln -s data/authorized_users.yml /opt/tak/federation-hub/authorized_users.yml \
+    && ln -s data/ui_generated_policy.json /opt/tak/federation-hub/ui_generated_policy.json \
+    && ln -s data/policies /opt/tak/federation-hub/policies \
+    && chown -h 1000:1000 /opt/tak/federation-hub /opt/tak/federation-hub/logs \
+        /opt/tak/federation-hub/data /opt/tak/federation-hub/data/policies \
+        /opt/tak/federation-hub/certs /opt/tak/federation-hub/certs/files
 
 ARG UPSTREAM_REF=5.7-RELEASE-14
 ARG UPSTREAM_SHA

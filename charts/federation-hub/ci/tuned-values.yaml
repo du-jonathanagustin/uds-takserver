@@ -1,0 +1,25 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Every broker setting and heap size changed from its default.
+config:
+  serverName: matrix-hub
+  useCaGroups: true
+  clientTimeoutSeconds: 45
+  clientRefreshSeconds: 9
+  outgoingReconnectSeconds: 17
+  maxMessageSizeBytes: 1048576
+heap:
+  policy: 128
+  broker: 256
+  ui: 192
+  pluginManager: 128
+admin:
+  expose: false
+expect:
+  serverName: matrix-hub
+  clientTimeoutTime: 45
+  clientRefreshTime: 9
+  outgoingReconnectSeconds: 17
+  maxMessageSizeBytes: 1048576
+  heap: {policy: 128, broker: 256, ui: 192, pluginManager: 128}

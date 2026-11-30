@@ -1,0 +1,71 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+{{- if .Values.udsPackage.enabled }}
+apiVersion: uds.dev/v1alpha1
+kind: Package
+metadata:
+  name: federation-hub
+  namespace: {{ .Release.Namespace }}
+spec:
+  network:
+    serviceMesh:
+      mode: ambient
+    # Every listener requires a client certificate and the hub reads the
+    # chain the client presents, so TLS must end at the hub. All three go
+    # through the passthrough gateway. They are for TAK Servers and
+    # administrators with certificates, not for the portal.
+    expose:
+      {{- if .Values.federation.v2Enabled }}
+      - description: federation-v2
+        service: federation-hub
+        selector:
+          app: federation-hub
+        annotations:
+          uds.dev/visible: "false"
+        gateway: passthrough
+        host: {{ .Values.federation.host | quote }}
+        port: 9102
+      {{- end }}
+      {{- if .Values.federation.v1Enabled }}
+      - description: federation-v1
+        service: federation-hub
+        selector:
+          app: federation-hub
+        annotations:
+          uds.dev/visible: "false"
+        gateway: passthrough
+        host: {{ printf "%s-v1" .Values.federation.host | quote }}
+        port: 9101
+      {{- end }}
+      {{- if .Values.admin.expose }}
+      - description: federation-hub-admin
+        service: federation-hub
+        selector:
+          app: federation-hub
+        annotations:
+          uds.dev/visible: "false"
+        gateway: passthrough
+        host: {{ .Values.admin.host | quote }}
+        port: 9100
+      {{- end }}
+    {{- if or .Values.remoteHubs .Values.additionalNetworkAllow }}
+    allow:
+      # Connections the hub opens to another hub or TAK Server. One rule per
+      # named host and port; there is no general egress.
+      {{- range .Values.remoteHubs }}
+      {{- if not .host }}{{ fail "remoteHubs entries need a host" }}{{ end }}
+      - direction: Egress
+        selector:
+          app: federation-hub
+        serviceAccount: federation-hub
+        remoteHost: {{ .host | toString | quote }}
+        remoteProtocol: TLS
+        port: {{ include "fedhub.int" (dict "path" "remoteHubs[].port" "value" .port "min" 1 "max" 65535) }}
+        description: "Egress from the Federation Hub to {{ .host }}"
+      {{- end }}
+      {{- with .Values.additionalNetworkAllow }}
+      {{- toYaml . | nindent 6 }}
+      {{- end }}
+    {{- end }}
+{{- end }}

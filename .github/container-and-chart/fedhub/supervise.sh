@@ -17,6 +17,10 @@
 set -euo pipefail
 
 hub=/opt/tak/federation-hub
+
+# data/ is where a volume is mounted. A new volume is empty, and the policy
+# manager expects the policies directory to exist.
+mkdir -p "${hub}/data/policies"
 ignite_port="${FEDHUB_IGNITE_PORT:-48500}"
 ignite_wait="${FEDHUB_IGNITE_WAIT_SECONDS:-180}"
 

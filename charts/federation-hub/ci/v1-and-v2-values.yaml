@@ -1,0 +1,10 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Both federation protocols, for a deployment with older federates.
+federation:
+  v1Enabled: true
+  v2Enabled: true
+expect:
+  v1Enabled: true
+  v2Enabled: true

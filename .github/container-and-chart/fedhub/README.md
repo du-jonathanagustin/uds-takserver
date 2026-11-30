@@ -43,7 +43,7 @@ this directory.
 | Ports | 9100 admin UI and API (client certificate required), 9101 federation v1, 9102 federation v2 |
 | Certificates | Mount `takserver.jks`, `fed-truststore.jks`, `truststore-root.jks` and `ca.pem` at `/opt/tak/federation-hub/certs/files` |
 | Administrator | Set `FEDHUB_ADMIN_CERT` to a PEM certificate path. It is added to `authorized_users.yml` on every start |
-| State to persist | `authorized_users.yml`, `ui_generated_policy.json` and `policies/` under `/opt/tak/federation-hub` |
+| State to persist | Mount one volume at `/opt/tak/federation-hub/data`. `authorized_users.yml`, `ui_generated_policy.json` and `policies/` are links into it |
 | Heap sizes | `POLICY_MAX_HEAP` 192, `BROKER_MAX_HEAP` 384, `UI_MAX_HEAP` 256, `PLUGIN_MANAGER_MAX_HEAP` 192 (MiB) |
 | Database | None. MongoDB is needed only when mission federation disruption is enabled |
 

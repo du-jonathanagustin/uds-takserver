@@ -1,0 +1,96 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Federation Hub. No Zarf package deploys this chart yet, and its image is not
+# published (issue #998).
+
+domain: "###ZARF_VAR_DOMAIN###"
+
+image:
+  repository: ghcr.io/jonathanagustin/uds-takserver/takserver-federation-hub
+  tag: 5.7-RELEASE-14
+  pullPolicy: IfNotPresent
+
+# Federates connect here with a client certificate. The hub reads the
+# certificate chain to decide which group a federate belongs to, so these ports
+# go through the passthrough gateway and TLS ends at the hub.
+federation:
+  # Host name on the passthrough gateway: <host>.<domain>.
+  host: fedhub
+  # Federation protocol version 2 on 9102. Version 1 on 9101 is deprecated
+  # upstream and off here.
+  v2Enabled: true
+  v1Enabled: false
+
+# Admin UI and API on 9100. It also requires a client certificate, so it is
+# exposed through the passthrough gateway too. Set expose to false to keep it
+# reachable only inside the cluster.
+admin:
+  host: fedhub-admin
+  expose: true
+
+# Secret with the hub's keystore and truststores, mounted at
+# /opt/tak/federation-hub/certs/files. Required keys:
+#   takserver.jks        server key and certificate, alias takserver
+#   fed-truststore.jks   CAs of the federates the hub accepts
+#   truststore-root.jks  CAs of the administrators' client certificates
+#   ca.pem               the hub's own CA, offered for download in the UI
+#   admin.pem            the first administrator's certificate
+certificates:
+  secretName: federation-hub-certs
+  # Certificate in that Secret to authorize as administrator on every start.
+  adminCertificateKey: admin.pem
+
+# Secret key holding the password of the three stores above. It is written
+# into the hub's configuration files in an init container, never into a
+# ConfigMap.
+keystorePassword:
+  secretName: federation-hub-keystore
+  key: password
+
+# Settings in federation-hub-broker.yml. Names follow FederationHubServerConfig.
+config:
+  # Shown to federates as the hub's name. Empty leaves the hub's default.
+  serverName: ""
+  # Group federates by the CA that issued their certificate.
+  useCaGroups: true
+  clientTimeoutSeconds: 15
+  clientRefreshSeconds: 5
+  outgoingReconnectSeconds: 5
+  maxMessageSizeBytes: 268435456
+
+# Maximum heap of each of the four processes, in MiB.
+heap:
+  policy: 192
+  broker: 384
+  ui: 256
+  pluginManager: 192
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 1536Mi
+  limits:
+    cpu: "2"
+    memory: 3Gi
+
+# Policies and the list of authorized administrators.
+persistence:
+  size: 1Gi
+  storageClass: ""
+
+# Other hubs or TAK Servers this hub opens connections to. Each entry adds an
+# egress rule for that host and port. The connection itself is configured in
+# the hub's policy.
+#   - host: hub.example.com
+#     port: 9102
+remoteHubs: []
+
+# Extra entries for the Package's network.allow list.
+additionalNetworkAllow: []
+
+# The UDS Package resource: gateway routes and network policy. Turn it off
+# only to install the chart on a cluster without UDS Core, as the chart's own
+# test matrix does.
+udsPackage:
+  enabled: true
