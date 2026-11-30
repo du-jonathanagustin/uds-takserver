@@ -65,6 +65,7 @@ const pages = [
   { src: 'docs/cloudtak.md', slug: 'cloudtak', label: 'CloudTAK' },
   { src: 'docs/atak-device.md', slug: 'atak-device', label: 'ATAK test device' },
   { src: 'docs/federation-hub.md', slug: 'federation-hub', label: 'Federation Hub' },
+  { src: 'docs/helm-charts.md', slug: 'helm-charts', label: 'Helm charts' },
   { src: 'docs/building.md', slug: 'building', label: 'Building images' },
   { src: 'docs/data.md', slug: 'data', label: 'Data' },
   { src: 'docs/reference.md', slug: 'reference', label: 'Package reference' },
