@@ -66,8 +66,11 @@ ENV GRADLE_USER_HOME=/gradle \
     GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false" \
     LANG=C.UTF-8
 
+# The same Maven Central mirror script as the TAK Server image build, from
+# that build's directory, so there is one copy.
+COPY --from=tak-build-support maven-central-mirror.init.gradle /opt/maven-central-mirror.init.gradle
 RUN --mount=type=cache,id=tak-gradle,target=/gradle,sharing=locked \
-    ./gradlew --no-daemon -x test \
+    ./gradlew --no-daemon --init-script /opt/maven-central-mirror.init.gradle -x test \
         :takserver-package:federation-hub:constructFedhubDockerZip \
     && zip="$(find takserver-package/federation-hub/build/distributions -name 'takserver-fedhub-docker-*.zip')" \
     && test -s "${zip}" \

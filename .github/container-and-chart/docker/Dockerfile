@@ -90,10 +90,14 @@ ENV GRADLE_USER_HOME=/gradle \
 # gradle-seed is an extra build context. CI points it at the restored Gradle
 # home. An empty directory is a cold cache. The copy at the end is a real
 # layer so the gradle-export target can publish it for the next run.
+# Maven Central rate-limits shared runners, and a build then fails on its first
+# plugin POM. The init script puts Google's mirror of Maven Central first and
+# leaves the build's own repositories as the fallback.
+COPY maven-central-mirror.init.gradle /opt/maven-central-mirror.init.gradle
 RUN --mount=type=cache,id=tak-gradle,target=/gradle,sharing=locked \
     --mount=type=bind,from=gradle-seed,source=/,target=/gradle-seed,ro \
     if [ -d /gradle-seed/caches ]; then cp -a /gradle-seed/. /gradle/; fi \
-    && ./gradlew --no-daemon bootWar bootJar shadowJar \
+    && ./gradlew --no-daemon --init-script /opt/maven-central-mirror.init.gradle bootWar bootJar shadowJar \
         :takserver-cluster:pullTakserverCore \
         :takserver-cluster:pullSchemaManager \
         :takserver-cluster:pullUserManager \

@@ -1,0 +1,43 @@
+// Copyright 2026 uds-takserver authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+// Puts Google's mirror of Maven Central ahead of Maven Central itself, for
+// plugins, build scripts and projects.
+//
+// Maven Central rate-limits shared CI runners: builds failed before compiling
+// with "429 Too Many Requests" on the first plugin POM. The mirror serves the
+// same artifacts and is checked first; anything it does not have still comes
+// from the repositories the TAK build declares, in their original order.
+// Gradle verifies nothing here that it did not verify before: the artifacts
+// are the same files under the same coordinates.
+def MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def NAME = 'GoogleMavenCentralMirror'
+
+def mirrorFirst = { repos ->
+    if (repos.findByName(NAME) == null) {
+        repos.maven {
+            name = NAME
+            url = MIRROR
+        }
+        def mirror = repos.getByName(NAME)
+        repos.remove(mirror)
+        repos.addFirst(mirror)
+    }
+}
+
+// A build that declares no plugin repositories gets the Gradle Plugin Portal
+// by default, and loses that default as soon as any repository is added. So
+// the portal is added back explicitly when the list was empty.
+settingsEvaluated { settings ->
+    def repos = settings.pluginManagement.repositories
+    def hadNone = repos.isEmpty()
+    mirrorFirst(repos)
+    if (hadNone) {
+        repos.gradlePluginPortal()
+    }
+}
+
+allprojects {
+    buildscript { mirrorFirst(repositories) }
+    mirrorFirst(repositories)
+}

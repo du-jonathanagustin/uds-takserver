@@ -42,7 +42,8 @@ target "takserver-federation-hub" {
   context    = ".github/container-and-chart/fedhub"
   target     = "federation-hub"
   contexts = {
-    takserver-src = TAK_SRC
+    takserver-src     = TAK_SRC
+    tak-build-support = ".github/container-and-chart/docker"
   }
   args = {
     UPSTREAM_REF  = TAG
