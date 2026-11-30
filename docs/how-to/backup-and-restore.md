@@ -166,7 +166,14 @@ migration or a new install.
 - [Logical dump decision](../../adr/0016-logical-db-dump.md)
 - [Velero node-agent decision](../../adr/0021-velero-node-agent.md)
 
-### Controller resources during the full-core restore test
+## Full Core restore validation
+
+### Default restore with released Core
+
+Full Core uses the released UDS Core bundle by default and exercises the
+standard namespace and database restore.
+
+### Opt-in controller-resource restore trial
 
 The test backs up the complete application namespaces. Its restore policy skips
 only `istio-ca-crl`, `istio-ca-root-cert` and `kube-root-ca.crt` ConfigMaps in
@@ -192,16 +199,12 @@ Istio 1.31.2's namespace reconciler creates/updates the root/CRL ConfigMaps
 `e2f3a7949a358af7dd901a6f9ccd6ecdd7270271`). UDS Core 1.16.0's
 `istioResources` applies the generated VirtualService with a Package owner
 reference (`src/pepr/operator/controllers/istio/istio-resources.ts`, commit
-`fd9769cd9e791d9b6ad86251af0f4899992a9ae5`). These source reviews and offline
-controls do not establish successful cluster restore; the changed-source trial
-must still pass the complete data and client acceptance checks.
+`fd9769cd9e791d9b6ad86251af0f4899992a9ae5`).
 
-The controller-policy trial requires a Restore CRD that supports
-`spec.resourcePolicy`. Full Core validates the Restore against the live API
-before deleting either application namespace. Its default path uses the
-released bundle and exercises the standard restore. The opt-in trial uses the
-signed Core provider and also checks that the controllers regenerate their
-resources and assign them to the current Package owner.
+The opt-in trial requires a Restore CRD that supports
+`spec.resourcePolicy`. Full Core uses the signed Core provider for this
+trial and validates the Restore against the live API before deleting either
+application namespace.
 
 The signed provider passed staged live restore and ownership checks on both
 native architectures. See the [qualification evidence](https://github.com/jonathanagustin/uds-takserver/issues/258#issuecomment-7263525799)
