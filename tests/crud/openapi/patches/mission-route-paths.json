@@ -1,0 +1,20 @@
+{
+  "comment": "Paths the image's mission-route-paths.patch moves. The recorded API document is upstream's; these renames turn it into the patched server's.",
+  "renames": [
+    {
+      "method": "post",
+      "from": "/Marti/api/missions/{missionGuid}/feed",
+      "to": "/Marti/api/missions/guid/{missionGuid}/feed"
+    },
+    {
+      "method": "delete",
+      "from": "/Marti/api/missions/{missionGuid}/maplayers/{uid}",
+      "to": "/Marti/api/missions/guid/{missionGuid}/maplayers/{uid}"
+    },
+    {
+      "method": "put",
+      "from": "/Marti/api/missions/guid/{missionName}/layers/{layerUid}/position",
+      "to": "/Marti/api/missions/{missionName}/layers/{layerUid}/position"
+    }
+  ]
+}

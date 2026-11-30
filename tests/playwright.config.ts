@@ -34,6 +34,8 @@ export default defineConfig({
   // directory at /app, so Playwright's default *.test.* match both runs those
   // files here and breaks imports that live outside tests/.
   testMatch: /.*\.spec\.ts/,
+  // The API suite under crud/ writes to the server and has its own config.
+  testIgnore: /crud\//,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

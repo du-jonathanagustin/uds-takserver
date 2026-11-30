@@ -688,6 +688,16 @@ jobs:
         # job limit so the log and dump steps below still run.
         timeout-minutes: 40
 
+      # The install cluster is created for this job and discarded after it,
+      # so the suite's writes cannot reach a deployment anyone keeps.
+      - name: TAK Server API suite on the disposable cluster
+        if: steps.install-execution.outcome == 'success' && matrix.arch == 'amd64'
+        env:
+          RUN_TAK_API_MUTATION_E2E: "1"
+        run: uds run test:api-crud --no-progress
+        shell: bash
+        timeout-minutes: 20
+
       - name: Install and test without node internet egress
         id: airgap-execution
         if: env.TEST_TYPE == 'install' && env.AIRGAP_TEST == 'true'

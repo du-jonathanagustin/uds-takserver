@@ -973,6 +973,54 @@ tasks:
             mcr.microsoft.com/playwright:v1.64.1@sha256:47b510dd9230bf0b9bfc9b20102241e577ea7a99334ab4c3ca19f19770e9b8ea \
             bash -lc 'export HOME=/tmp COREPACK_HOME=/tmp/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0 && mkdir -p "$COREPACK_HOME" && corepack pnpm install --frozen-lockfile && corepack pnpm exec playwright test'
 
+  - name: api-crud
+    description: TAK Server API suite. Create, read, update and delete journeys, and one test per published operation
+    actions:
+      - shell:
+          linux: bash
+          darwin: bash
+        cmd: |
+          set -euo pipefail
+          # Not part of `all`: these tests create and delete records and edit
+          # server-wide settings. Run them against a disposable deployment.
+          if [ "${RUN_TAK_API_MUTATION_E2E:-}" != 1 ]; then
+            echo "test:api-crud writes to the deployed TAK Server. Use a disposable deployment and set RUN_TAK_API_MUTATION_E2E=1." >&2
+            exit 1
+          fi
+          port=443
+          if [ -f /tmp/tak-gateway-port ]; then
+            port="$(cat /tmp/tak-gateway-port)"
+          fi
+          cert_dir="$(./tests/extract-certs.sh)"
+          key_pass="$(./tests/keystore-pass.sh)"
+          # The suite reads the release from docker-bake.hcl, which is outside
+          # the directory mounted into the container.
+          tak_version="$(sed -n '/^variable "TAG"/,/^}/s/.*default *= *"\(.*\)".*/\1/p' .github/container-and-chart/docker/docker-bake.hcl)"
+          # Only tests/ is mounted, so the suite cannot see whether the image
+          # build has the mission route patch. Tell it.
+          routes_patched=0
+          if [ -f .github/container-and-chart/docker/mission-route-paths.patch ]; then
+            routes_patched=1
+          fi
+          docker run --rm \
+            --network=host \
+            --user "$(id -u):$(id -g)" \
+            -e CI=true \
+            -e TAK_VERSION="${tak_version}" \
+            -e RUN_TAK_API_MUTATION_E2E=1 \
+            -e TAK_MISSION_ROUTES_PATCHED="${routes_patched}" \
+            -e TAK_HTTPS_URL="https://takserver.uds.dev:${port}/" \
+            -e TAK_SSO_URL="https://takserver.uds.dev/" \
+            -e TAK_CERT_URL="https://takserver-api.uds.dev:${port}/" \
+            -e TAK_CLIENT_CERT=/certs/admin.pem \
+            -e TAK_CLIENT_KEY=/certs/admin.key \
+            -e TAK_CLIENT_KEY_PASSPHRASE="${key_pass}" \
+            -v "${cert_dir}:/certs:ro" \
+            -v "$(pwd)/tests:/app" \
+            -w /app \
+            mcr.microsoft.com/playwright:v1.64.1@sha256:47b510dd9230bf0b9bfc9b20102241e577ea7a99334ab4c3ca19f19770e9b8ea \
+            bash -lc 'export HOME=/tmp COREPACK_HOME=/tmp/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0 && mkdir -p "$COREPACK_HOME" && corepack pnpm install --frozen-lockfile && corepack pnpm exec playwright test --config playwright.crud.config.ts --project=api'
+
   - name: nats
     description: Publish and subscribe on NATS, then again after the pod is replaced
     actions:
