@@ -48,7 +48,7 @@ def releases(repository):
         page += 1
 
 
-def select_release(items, head=None, pin=None):
+def select_release(items, head=None, pin=None, main_ref="refs/remotes/origin/main"):
     """Pick the newest published release, skipping one tagged on the commit under test.
 
     With pin, use exactly that published release. The pinned PostgreSQL 15
@@ -87,7 +87,7 @@ def select_release(items, head=None, pin=None):
         ref = f"refs/tags/{tag}"
         commit = git("rev-parse", "--verify", f"{ref}^{{commit}}")
     subprocess.run(
-        ["git", "merge-base", "--is-ancestor", commit, "refs/remotes/origin/main"],
+        ["git", "merge-base", "--is-ancestor", commit, main_ref],
         check=True, capture_output=True,
     )
     manifest = json.loads(git("show", f"{ref}:.release-please-manifest.json"))
@@ -106,18 +106,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    repository = os.environ.get("GITHUB_REPOSITORY", "jonathanagustin/uds-takserver")
+    upstream = os.environ.get("UPGRADE_BASELINE_REPOSITORY")
+    repository = upstream or os.environ.get(
+        "GITHUB_REPOSITORY", "jonathanagustin/uds-takserver"
+    )
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
         raise RuntimeError("Invalid repository name")
-    # Only release tags are needed. A broad --tags fetch also updates unrelated
-    # tags, and git refuses the whole fetch when one of them has moved since
-    # checkout. A moved release tag still fails here.
-    subprocess.run(["git", "fetch", "--no-tags", "origin", "main", RELEASE_TAG_REFSPEC], check=True)
+    # Restrict the fetch to release tags. A moved release tag still fails.
+    remote = f"https://github.com/{repository}.git" if upstream else "origin"
+    main_ref = "refs/remotes/upgrade-baseline/main" if upstream else "refs/remotes/origin/main"
+    main_refspec = f"refs/heads/main:{main_ref}" if upstream else "main"
+    subprocess.run(["git", "fetch", "--no-tags", remote, main_refspec, RELEASE_TAG_REFSPEC], check=True)
     head = os.environ.get("GITHUB_SHA") or git("rev-parse", "HEAD")
     pin = os.environ.get("UPGRADE_BASELINE_TAG") or None
     if pin and not VERSION.fullmatch(pin):
         raise RuntimeError(f"UPGRADE_BASELINE_TAG {pin} is not a release tag")
-    baseline = select_release(releases(repository), head=head, pin=pin)
+    baseline = select_release(releases(repository), head=head, pin=pin, main_ref=main_ref)
     args.output.write_text(json.dumps(baseline) + "\n", encoding="utf-8")
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
