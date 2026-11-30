@@ -75,6 +75,11 @@ COPY patch-node-tak.mjs /tmp/patch-node-tak.mjs
 RUN node /tmp/patch-node-tak.mjs /home/etl/api/node_modules/@tak-ps/node-tak/dist/index.js \
  && rm /tmp/patch-node-tak.mjs
 
+# The upstream license file and this project's notice of modification travel
+# with the image. cloudtak-src is the submodule work tree (docker-bake.hcl).
+COPY --from=cloudtak-src LICENSE /licenses/cloudtak/LICENSE
+COPY NOTICE.md /licenses/NOTICE.md
+
 ARG CLOUDTAK_VERSION
 ARG UPSTREAM_SHA
 LABEL org.opencontainers.image.title="cloudtak" \

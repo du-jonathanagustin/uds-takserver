@@ -67,13 +67,17 @@ licenses apply to you. In particular:
 - The package does not include TAK client applications other than the optional
   ATAK-CIV test device, which is built from the public source and signed with the
   debug keystore that ships in that repository.
-- The ATAK-CIV build includes binary libraries that the upstream repository
-  supplies without source and describes as proprietary: the MrSID Decode SDK,
-  which contains Kakadu, and PGSC Mobile Video. Their own licenses govern
-  redistribution.
+- The ATAK-CIV build includes PGSC Mobile Video, binary libraries that the
+  upstream repository supplies without source and describes as proprietary.
+  Their own license governs redistribution. The build leaves out the MrSID
+  Decode SDK, which contains Kakadu and is also proprietary. ATAK-CIV images
+  built before 2026-11-30 include it.
 - The TAK Server images do not contain the WebTAK application. The upstream
   source repository does not include it.
 
+- Each TAK Server image and the CloudTAK image carries the upstream license
+  files under `/licenses/`, and `/licenses/NOTICE.md`, which says the image is a
+  modified build, lists this project's changes, and gives their date.
 - Each release has source archives attached: one for this repository and one
   each for the TAK Server, CloudTAK, and ATAK-CIV source at the commits the
   release was built from, named `takserver-<version>-source-<component>.tar.gz`.

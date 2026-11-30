@@ -49,6 +49,9 @@ target "cloudtak" {
   platforms  = [PLATFORM]
   contexts = {
     cloudtak-upstream = "target:cloudtak-upstream"
+    # The submodule work tree, for the upstream LICENSE file. Upstream's image
+    # copies only api/ and app/.
+    cloudtak-src = CLOUDTAK_SRC
   }
   args = {
     CLOUDTAK_VERSION = CLOUDTAK_VERSION

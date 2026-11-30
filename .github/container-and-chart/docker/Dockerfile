@@ -214,6 +214,12 @@ RUN chmod 0755 \
 COPY UserAuthenticationFile.xml /opt/tak/UserAuthenticationFile.xml
 RUN chmod 0666 /opt/tak/UserAuthenticationFile.xml
 
+# The upstream license files and this project's notice of modification travel
+# with the image: GPL-3.0 section 4 asks for a copy of the license with the
+# program, and section 5(a) for a notice that the work was modified.
+COPY --from=takserver-src LICENSE.md LICENSE.txt THIRDPARTY.md INTENT.md /licenses/takserver/
+COPY NOTICE.md /licenses/NOTICE.md
+
 ARG UPSTREAM_REF=5.7-RELEASE-14
 ARG UPSTREAM_SHA
 ARG SOURCE_REPO=https://github.com/jonathanagustin/uds-takserver
@@ -257,7 +263,8 @@ ARG SOURCE_REPO=https://github.com/jonathanagustin/uds-takserver
 LABEL org.opencontainers.image.source="${SOURCE_REPO}" \
       org.opencontainers.image.revision="${UPSTREAM_SHA}" \
       org.opencontainers.image.version="${UPSTREAM_REF}" \
-      org.opencontainers.image.title="takserver-config"
+      org.opencontainers.image.title="takserver-config" \
+      org.opencontainers.image.licenses="GPL-3.0-only"
 # Cert generation stays in this image. The pre-install Job runs
 # publish-cert-configmap.sh. The other TAK images do not need openssl.
 # gettext provides envsubst for the OIDC init container. The stock chart
@@ -281,7 +288,8 @@ ARG SOURCE_REPO=https://github.com/jonathanagustin/uds-takserver
 LABEL org.opencontainers.image.source="${SOURCE_REPO}" \
       org.opencontainers.image.revision="${UPSTREAM_SHA}" \
       org.opencontainers.image.version="${UPSTREAM_REF}" \
-      org.opencontainers.image.title="takserver-messaging"
+      org.opencontainers.image.title="takserver-messaging" \
+      org.opencontainers.image.licenses="GPL-3.0-only"
 CMD ["sh", "/takserver-messaging-cluster.sh"]
 
 FROM cluster-base AS takserver-api
@@ -291,7 +299,8 @@ ARG SOURCE_REPO=https://github.com/jonathanagustin/uds-takserver
 LABEL org.opencontainers.image.source="${SOURCE_REPO}" \
       org.opencontainers.image.revision="${UPSTREAM_SHA}" \
       org.opencontainers.image.version="${UPSTREAM_REF}" \
-      org.opencontainers.image.title="takserver-api"
+      org.opencontainers.image.title="takserver-api" \
+      org.opencontainers.image.licenses="GPL-3.0-only"
 CMD ["sh", "/takserver-api-cluster.sh"]
 
 FROM cluster-base AS takserver-plugins
@@ -301,7 +310,8 @@ ARG SOURCE_REPO=https://github.com/jonathanagustin/uds-takserver
 LABEL org.opencontainers.image.source="${SOURCE_REPO}" \
       org.opencontainers.image.revision="${UPSTREAM_SHA}" \
       org.opencontainers.image.version="${UPSTREAM_REF}" \
-      org.opencontainers.image.title="takserver-plugins"
+      org.opencontainers.image.title="takserver-plugins" \
+      org.opencontainers.image.licenses="GPL-3.0-only"
 CMD ["sh", "/takserver-plugins-cluster.sh"]
 
 FROM ${RUNTIME_IMAGE} AS takserver-database-setup
@@ -321,6 +331,12 @@ COPY --from=builder \
     /image-root/generic-cluster-database-configuration.sh \
     /
 
+# The upstream license files and this project's notice of modification travel
+# with the image: GPL-3.0 section 4 asks for a copy of the license with the
+# program, and section 5(a) for a notice that the work was modified.
+COPY --from=takserver-src LICENSE.md LICENSE.txt THIRDPARTY.md INTENT.md /licenses/takserver/
+COPY NOTICE.md /licenses/NOTICE.md
+
 ARG UPSTREAM_REF=5.7-RELEASE-14
 ARG UPSTREAM_SHA
 ARG SOURCE_REPO=https://github.com/jonathanagustin/uds-takserver
@@ -328,7 +344,8 @@ ARG SOURCE_REPO=https://github.com/jonathanagustin/uds-takserver
 LABEL org.opencontainers.image.source="${SOURCE_REPO}" \
       org.opencontainers.image.revision="${UPSTREAM_SHA}" \
       org.opencontainers.image.version="${UPSTREAM_REF}" \
-      org.opencontainers.image.title="takserver-database-setup"
+      org.opencontainers.image.title="takserver-database-setup" \
+      org.opencontainers.image.licenses="GPL-3.0-only"
 
 RUN chmod 0755 /generic-cluster-database-configuration.sh
 
@@ -367,10 +384,17 @@ RUN curl -fsSL -o /tmp/ignite.zip "${IGNITE_URL}" \
 # 0777 matches the chmod -R a+rwx above.
 COPY --from=takserver-src --chmod=0777 src/takserver-cluster/docker-files/scripts/takserver-ignite/ignite.sh /opt/ignite/bin/ignite.sh
 
+# The upstream license files and this project's notice of modification travel
+# with the image: GPL-3.0 section 4 asks for a copy of the license with the
+# program, and section 5(a) for a notice that the work was modified.
+COPY --from=takserver-src LICENSE.md LICENSE.txt THIRDPARTY.md INTENT.md /licenses/takserver/
+COPY NOTICE.md /licenses/NOTICE.md
+
 LABEL org.opencontainers.image.source="${SOURCE_REPO}" \
       org.opencontainers.image.revision="${UPSTREAM_SHA}" \
       org.opencontainers.image.version="${UPSTREAM_REF}" \
       org.opencontainers.image.title="takserver-ignite" \
+      org.opencontainers.image.licenses="GPL-3.0-only AND Apache-2.0" \
       org.opencontainers.image.description="Apache Ignite ${IGNITE_VERSION} for TAK Server ${UPSTREAM_REF}"
 
 ENV IGNITE_HOME=/opt/ignite
