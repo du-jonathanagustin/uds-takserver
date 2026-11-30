@@ -204,16 +204,22 @@ class WebCertificateTests(unittest.TestCase):
             result = self.execute(api, name)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def certificate(self, api):
+    def certificate(self, api, key=None):
         store, pem = self.directory / 'issued.p12', self.directory / 'issued.pem'
-        with open(store, "wb", opener=lambda path, flags: os.open(path, flags, 0o600)) as archive:
-            archive.write(base64.b64decode(api.secret[KEY]))
-        pem.write_text(run(['keytool', '-exportcert', '-rfc', '-alias', 'takserver-web',
-                            '-keystore', str(store), '-storepass', CAPASS]).stdout)
-        run(['openssl', 'verify', '-CAfile', str(self.ca), '-purpose', 'sslserver',
-             '-verify_hostname', FQDN, str(pem)])
-        run(['openssl', 'x509', '-in', str(pem), '-noout', '-checkend', '2592000'])
-        return store, pem
+        try:
+            with open(store, "wb", opener=lambda path, flags: os.open(path, flags, 0o600)) as archive:
+                archive.write(base64.b64decode(api.secret[KEY]))
+            pem.write_text(run(['keytool', '-exportcert', '-rfc', '-alias', 'takserver-web',
+                                '-keystore', str(store), '-storepass', CAPASS]).stdout)
+            run(['openssl', 'verify', '-CAfile', str(self.ca), '-purpose', 'sslserver',
+                 '-verify_hostname', FQDN, str(pem)])
+            run(['openssl', 'x509', '-in', str(pem), '-noout', '-checkend', '2592000'])
+            if key is not None:
+                run(['openssl', 'pkcs12', '-in', str(store), '-passin', f'pass:{CAPASS}',
+                     '-nocerts', '-nodes', '-out', str(key)])
+            return pem
+        finally:
+            store.unlink(missing_ok=True)
 
     def test_current_keystore_is_preserved_in_both_locations(self):
         for location in ('ConfigMap', 'Secret'):
@@ -290,10 +296,8 @@ class WebCertificateTests(unittest.TestCase):
     def test_renewed_certificate_completes_a_verified_tls_handshake(self):
         api = self.api(store=self.stores['expired'])
         self.renew_and_publish(api)
-        store, pem = self.certificate(api)
         key = self.directory / 'issued.key'
-        run(['openssl', 'pkcs12', '-in', str(store), '-passin', f'pass:{CAPASS}',
-             '-nocerts', '-nodes', '-out', str(key)])
+        pem = self.certificate(api, key=key)
         server = socket.socket()
         self.addCleanup(server.close)
         server.bind(('127.0.0.1', 0))
