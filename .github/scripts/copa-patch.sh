@@ -183,6 +183,46 @@ apply_patch() {
   docker rmi "${dst}" >/dev/null
 }
 
+# Docker Hardened Images record each Debian package twice: in
+# /var/lib/dpkg/status, which dpkg writes, and in /var/lib/dpkg/status.d/, one
+# file per package, which Trivy and Grype read. Copa and the image's own
+# apt-get upgrade packages through dpkg, so only the first record moves. The
+# image then runs the fixed package and every scanner still reports the old
+# one. This rewrites the stale per-package records from dpkg's own. It runs
+# for every image, patched or not, and does nothing to an image without
+# status.d.
+#
+# dpkg-status-sync.py lives in the image's build directory on purpose. The
+# image tag key is the git tree of that directory (build.sh --tag), so a
+# change to how records are synced gives a new key and a rebuild. This script
+# is outside that directory: a change here alone reuses the existing images.
+sync_status_records() {
+  local image="$1" records="${work}/dpkg" container changed
+  rm -rf "${records}"
+  mkdir -p "${records}"
+  container="$(docker create "${image}")"
+  if ! docker cp "${container}:/var/lib/dpkg/status.d" "${records}/status.d" >/dev/null 2>&1 \
+    || ! docker cp "${container}:/var/lib/dpkg/status" "${records}/status" >/dev/null 2>&1; then
+    docker rm "${container}" >/dev/null
+    return 0
+  fi
+  changed="$(python3 "$(dirname "${BASH_SOURCE[0]}")/../container-and-chart/docker/dpkg-status-sync.py" \
+    "${records}/status" "${records}/status.d" "${records}/out")"
+  if [[ -z "${changed}" ]]; then
+    docker rm "${container}" >/dev/null
+    return 0
+  fi
+  echo "${image}: package records brought in line with dpkg:"
+  # shellcheck disable=SC2001  # indent every line
+  sed 's/^/  /' <<<"${changed}"
+  chmod 0644 "${records}"/out/*
+  # docker cp writes the files as root. docker commit keeps the image's
+  # entrypoint, command, user, environment and labels.
+  docker cp "${records}/out/." "${container}:/var/lib/dpkg/status.d/"
+  docker commit "${container}" "${image}" >/dev/null
+  docker rm "${container}" >/dev/null
+}
+
 # Optional fixed-field evidence; a diagnostic failure never hides a patch failure.
 retain_evidence() {
   if [[ -z "${COPA_EVIDENCE_DIR:-}" ]]; then
@@ -204,12 +244,24 @@ for image in "$@"; do
   fi
   before="$(count_fixable "${before_report}")"
   echo "${image}: ${before} fixable OS vulnerabilities"
+  if [[ "${before}" -gt 0 ]]; then
+    apply_patch "${image}" "${before_report}"
+  fi
+  sync_status_records "${image}"
   if [[ "${before}" -eq 0 ]]; then
     continue
   fi
-  apply_patch "${image}" "${before_report}"
   after_report="${work}/reports/after.json"
   scan "${image}" "${after_report}"
   after="$(count_fixable "${after_report}")"
   echo "${image}: ${after} fixable OS vulnerabilities after patching"
+  # A patch that leaves the count where it was did nothing a scanner can
+  # see. That went unnoticed for every build while this only printed.
+  if [[ "${after}" -ge "${before}" ]]; then
+    echo "::error::Copa left ${after} of ${before} fixable OS vulnerabilities in ${image}" >&2
+    exit 1
+  fi
+  if [[ "${after}" -gt 0 ]]; then
+    echo "::warning::${after} fixable OS vulnerabilities remain in ${image} after patching"
+  fi
 done
