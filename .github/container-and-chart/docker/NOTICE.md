@@ -57,6 +57,10 @@ on the dates below as follows:
   HTTP access log's async appender and logger into the `api` profile, where
   the appender they wrap is defined. Before the change every other service
   had an async appender with nothing attached.
+- 2026-12-01: `transitive-library-floors.patch` changes `src/build.gradle`.
+  It adds Bouncy Castle (`bcprov-jdk15on`, `bcpkix-jdk15on`) 1.70 and JUnit
+  4.13.1 to the version override that file already has, so the build uses
+  those releases where other libraries ask for older ones.
 - Every image except `takserver-config` runs on a base with no shell and
   carries BusyBox, unmodified, for the shell and the few commands its start
   scripts and probes run. It is the `busybox-static` package from the Debian

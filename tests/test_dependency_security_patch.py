@@ -32,7 +32,7 @@ UNIT_TEST = "src/takserver-core/src/test/java/tak/server/KMLMissionServletTests.
 EXPECTED = {
     "commons_lang_version": ("3.12.0", "3.18.0"),
     "log4j_api_version": ("2.23.1", "2.25.5"),
-    "postgres_version": ("42.7.3", "42.7.11"),
+    "postgres_version": ("42.7.3", "42.7.12"),
     "spring_version": ("6.2.11", "6.2.19"),
     "spring_ldap_version": ("3.2.0", "3.2.8"),
     "spring_security_version": ("6.5.9", "6.5.11"),
@@ -46,12 +46,15 @@ EXPECTED = {
     "netty_handler_version": ("4.1.130.Final", "4.1.137.Final"),
     # 1.5.19 and later need logback-access-appender.patch.
     "logback_version": ("1.5.6", "1.5.34"),
+    "guava_version": ("33.3.0-jre", "33.7.2-jre"),
+    "httpcomponents_version": ("5.4.3", "5.6.3"),
+    "antisamy_version": ("1.5.3", "1.7.5"),
 }
 # Libraries whose version is a date have no line to stay on.
 DATED = {"json_org_version"}
-# These two publish fixes only in a newer minor release, so the minor moves.
+# These publish fixes only in a newer minor release, so the minor moves.
 # Every other pin keeps upstream's major.minor.
-MINOR = {"commons_lang_version", "log4j_api_version"}
+MINOR = {"commons_lang_version", "log4j_api_version", "guava_version", "httpcomponents_version", "antisamy_version"}
 LINE = re.compile(r"^([-+])([a-z0-9_]+)[ \t]*=[ \t]*(\S+)[ \t]*$")
 
 
@@ -226,6 +229,35 @@ class FederationHubTests(unittest.TestCase):
     def test_a_patch_change_rebuilds_the_hub_image(self):
         workflow = (ROOT / ".github/workflows/fedhub-image.yaml").read_text(encoding="utf-8")
         self.assertEqual(workflow.count(".github/container-and-chart/docker/dependency-security-updates.patch"), 2)
+
+
+FLOORS_PATCH = DOCKER / "transitive-library-floors.patch"
+
+
+class TransitiveFloorTests(unittest.TestCase):
+    """Libraries no pin names are raised in build.gradle's version override."""
+
+    def test_it_only_adds_floors_to_the_build_file(self):
+        self.assertEqual(files_in(FLOORS_PATCH), ["src/build.gradle"])
+        self.assertEqual(changed_lines(FLOORS_PATCH, "-"), [])
+        added = "\n".join(changed_lines(FLOORS_PATCH, "+"))
+        floors = dict(re.findall(r'^\s*"([\w.-]+:[\w.-]+)": "([\d.]+)",$', added, flags=re.M))
+        self.assertEqual(floors, {
+            "org.bouncycastle:bcprov-jdk15on": "1.70",
+            "org.bouncycastle:bcpkix-jdk15on": "1.70",
+            "junit:junit": "4.13.1",
+        })
+
+    def test_it_applies_after_the_version_patch(self):
+        dockerfile = (DOCKER / "Dockerfile").read_text(encoding="utf-8")
+        self.assertLess(dockerfile.index("apply --check /tmp/dependency-security-updates.patch"),
+                        dockerfile.index("apply --check /tmp/transitive-library-floors.patch"))
+        self.assertIn("!transitive-library-floors.patch", (DOCKER / ".dockerignore").read_text(encoding="utf-8"))
+        if not (UPSTREAM / SOURCE).is_file():
+            self.skipTest("the upstream/takserver submodule is not checked out")
+        result = subprocess.run(["git", "-C", str(UPSTREAM), "apply", "--check", str(FLOORS_PATCH)],
+                                capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":

@@ -91,7 +91,7 @@ RUN git -C /src -c apply.whitespace=nowarn apply --check /tmp/mission-route-path
 
 # 5.7-RELEASE-14 pins library versions in src/gradle.properties that have
 # published fixes for vulnerabilities the image scan reports. The patch moves
-# thirteen of those pins to a later release, ten of them on the same
+# sixteen of those pins to a later release, ten of them on the same
 # major.minor line (for example Tomcat 10.1.52 to 10.1.62).
 # tests/test_dependency_security_patch.py holds the list.
 #
@@ -114,15 +114,23 @@ RUN git -C /src -c apply.whitespace=nowarn apply --check /tmp/mission-route-path
 # profile. Logback 1.5.19 and later report a wrapper with nothing attached as
 # an error and Spring Boot stops the server. The patch moves the wrapper and
 # its logger into the api profile.
-COPY dependency-security-updates.patch netty-openssl-classes.patch logback-access-appender.patch /tmp/
+#
+# transitive-library-floors.patch. Bouncy Castle 1.64 and JUnit 4.10 are not
+# pinned in gradle.properties: other libraries bring them in. The patch adds
+# them to the version override src/build.gradle already has, so the build
+# resolves Bouncy Castle 1.70 and JUnit 4.13.1.
+COPY dependency-security-updates.patch netty-openssl-classes.patch logback-access-appender.patch transitive-library-floors.patch /tmp/
 RUN git -C /src -c apply.whitespace=nowarn apply --check /tmp/dependency-security-updates.patch \
     && git -C /src -c apply.whitespace=nowarn apply /tmp/dependency-security-updates.patch \
     && git -C /src -c apply.whitespace=nowarn apply --check /tmp/netty-openssl-classes.patch \
     && git -C /src -c apply.whitespace=nowarn apply /tmp/netty-openssl-classes.patch \
     && git -C /src -c apply.whitespace=nowarn apply --check /tmp/logback-access-appender.patch \
     && git -C /src -c apply.whitespace=nowarn apply /tmp/logback-access-appender.patch \
+    && git -C /src -c apply.whitespace=nowarn apply --check /tmp/transitive-library-floors.patch \
+    && git -C /src -c apply.whitespace=nowarn apply /tmp/transitive-library-floors.patch \
     && changed_paths="$(git -C /src diff --name-only)" \
     && test "$changed_paths" = "$(printf '%s\n' \
+        src/build.gradle \
         src/gradle.properties \
         src/takserver-common/src/main/java/com/bbn/marti/remote/config/DistributedConfiguration.java \
         src/takserver-core/src/main/resources/logback-spring.xml \

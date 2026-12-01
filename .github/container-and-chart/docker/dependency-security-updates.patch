@@ -1,8 +1,8 @@
 diff --git a/src/gradle.properties b/src/gradle.properties
-index 482e2b2..8777cf6 100644
+index 482e2b2..d0121b6 100644
 --- a/src/gradle.properties
 +++ b/src/gradle.properties
-@@ -2,7 +2,7 @@
+@@ -2,27 +2,27 @@
  org.gradle.jvmargs=-Xmx768m
  
  commons_codec_version = 1.17.1
@@ -11,7 +11,9 @@ index 482e2b2..8777cf6 100644
  
  dom4j_version = 2.1.4
  
-@@ -11,18 +11,18 @@ httpcomponents_httpmime_version=4.5.14
+-httpcomponents_version = 5.4.3
++httpcomponents_version = 5.6.3
+ httpcomponents_httpmime_version=4.5.14
  
  slf4j_version = 2.0.13
  
@@ -24,7 +26,7 @@ index 482e2b2..8777cf6 100644
  janino_version= 3.1.10
  
 -postgres_version = 42.7.3
-+postgres_version = 42.7.11
++postgres_version = 42.7.12
  
 -spring_version = 6.2.11
 -spring_ldap_version = 3.2.0
@@ -36,7 +38,7 @@ index 482e2b2..8777cf6 100644
  
  spring_security_oauth2_authorization_server_version = 1.4.2
  
-@@ -36,7 +36,7 @@ spring_boot_version = 3.4.5
+@@ -36,20 +36,20 @@ spring_boot_version = 3.4.5
  
  spring_cloud_aws_version = 3.3.0
  
@@ -45,8 +47,9 @@ index 482e2b2..8777cf6 100644
  
  micrometer_version= 1.13.8
  
-@@ -44,7 +44,7 @@ jts_version = 1.19.0
- guava_version = 33.3.0-jre
+ jts_version = 1.19.0
+-guava_version = 33.3.0-jre
++guava_version = 33.7.2-jre
  intellij_annotations_version = 12.0
  
 -jackson_version = 2.18.6
@@ -54,6 +57,12 @@ index 482e2b2..8777cf6 100644
  
  jaxen_version = 1.2.0
  
+ joda_version = 2.13.1
+-antisamy_version = 1.5.3
++antisamy_version = 1.7.5
+ batik_version = 1.10
+ castor_version = 1.4.1
+ classmate_version = 1.4.0
 @@ -103,7 +103,7 @@ jaxwsrt_version = 4.0.2
  
  gson_version = 2.9.1

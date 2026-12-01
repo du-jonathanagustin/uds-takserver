@@ -1,0 +1,23 @@
+diff --git a/src/build.gradle b/src/build.gradle
+index 4512502..3a35ce8 100644
+--- a/src/build.gradle
++++ b/src/build.gradle
+@@ -192,6 +192,18 @@ subprojects {
+ 	                details.useVersion("${netty_version}")
+ 	                details.because("Force all core Netty modules to ${netty_version} due to security CVEs in 4.1.110")
+ 	            }
++
++            // Libraries that arrive through other libraries and have published security fixes.
++            def securityFloor = [
++                "org.bouncycastle:bcprov-jdk15on": "1.70",
++                "org.bouncycastle:bcpkix-jdk15on": "1.70",
++                "junit:junit": "4.13.1",
++            ]
++            def floor = securityFloor["${details.requested.group}:${details.requested.name}".toString()]
++            if (floor != null) {
++                details.useVersion(floor)
++                details.because("Security fix release")
++            }
+ 	        }
+ 	    }
+ 	}
