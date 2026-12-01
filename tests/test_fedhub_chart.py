@@ -169,7 +169,9 @@ class FedhubChartTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/fedhub-image.yaml").read_text(encoding="utf-8")
         self.assertIn("charts/federation-hub/**", workflow)
         self.assertIn("./charts/federation-hub/ci/matrix.sh fedhub-ci/takserver-federation-hub", workflow)
-        self.assertLess(workflow.index("k3d image import"), workflow.index("ci/matrix.sh"))
+        self.assertLess(workflow.index("k3d-load-image.sh fedhub"), workflow.index("ci/matrix.sh"))
+        # k3d image import exits 0 when the import fails; the script checks.
+        self.assertNotIn("k3d image import -c fedhub", workflow)
         subprocess.run(["bash", "-n", str(CHART / "ci/matrix.sh")], check=True)
 
     def test_no_package_deploys_the_chart_yet(self):

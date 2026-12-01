@@ -165,8 +165,8 @@ jobs:
       - name: Package records after OS patching
         run: python3 -B -m unittest tests.test_dpkg_status_sync -v
 
-      - name: CI tool fetch from the registry or the release
-        run: python3 -B -m unittest tests.test_ci_tool -v
+      - name: CI tool fetch from the registry or the release, and image load into k3d
+        run: python3 -B -m unittest tests.test_ci_tool tests.test_k3d_load_image -v
 
       - name: CloudTAK library overrides
         run: python3 -B -m unittest tests.test_cloudtak_overrides -v

@@ -19,6 +19,7 @@ on:
       - .github/container-and-chart/docker/dependency-security-updates.patch
       - .github/container-and-chart/docker/netty-openssl-classes.patch
       - .github/scripts/ci-tool.sh
+      - .github/scripts/k3d-load-image.sh
       - .github/ci-tools/tools.tsv
       - .github/workflows/fedhub-image.yaml
   push:
@@ -32,6 +33,7 @@ on:
       - .github/container-and-chart/docker/dependency-security-updates.patch
       - .github/container-and-chart/docker/netty-openssl-classes.patch
       - .github/scripts/ci-tool.sh
+      - .github/scripts/k3d-load-image.sh
       - .github/ci-tools/tools.tsv
       - .github/workflows/fedhub-image.yaml
   workflow_dispatch:
@@ -126,7 +128,8 @@ jobs:
           echo "${K3D_SHA256}  ${RUNNER_TEMP}/k3d" | sha256sum -c -
           sudo install -m 0755 "${RUNNER_TEMP}/k3d" /usr/local/bin/k3d
           k3d cluster create fedhub --agents 0 --k3s-arg '--disable=traefik@server:0' --wait
-          k3d image import -c fedhub "fedhub-ci/takserver-federation-hub:${TAG}"
+          # Not `k3d image import`: it exits 0 when the import fails.
+          .github/scripts/k3d-load-image.sh fedhub "fedhub-ci/takserver-federation-hub:${TAG}"
 
       - name: Install each chart configuration and check the running hub
         if: matrix.arch == 'amd64'
