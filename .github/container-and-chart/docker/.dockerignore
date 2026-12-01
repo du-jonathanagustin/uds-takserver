@@ -5,6 +5,8 @@
 !cacheconfig-listener.patch
 !mission-route-paths.patch
 !dependency-security-updates.patch
+!netty-openssl-classes.patch
+!logback-access-appender.patch
 !maven-central-mirror.init.gradle
 !jmx-exporter.yaml
 !api-readiness.sh

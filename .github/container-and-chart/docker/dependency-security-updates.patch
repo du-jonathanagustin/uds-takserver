@@ -1,5 +1,5 @@
 diff --git a/src/gradle.properties b/src/gradle.properties
-index 482e2b2..c3ca767 100644
+index 482e2b2..8777cf6 100644
 --- a/src/gradle.properties
 +++ b/src/gradle.properties
 @@ -2,7 +2,7 @@
@@ -11,9 +11,12 @@ index 482e2b2..c3ca767 100644
  
  dom4j_version = 2.1.4
  
-@@ -13,16 +13,16 @@ slf4j_version = 2.0.13
+@@ -11,18 +11,18 @@ httpcomponents_httpmime_version=4.5.14
  
- logback_version = 1.5.6
+ slf4j_version = 2.0.13
+ 
+-logback_version = 1.5.6
++logback_version = 1.5.34
  
 -log4j_api_version = 2.23.1
 +log4j_api_version = 2.25.5
@@ -75,8 +78,8 @@ index 482e2b2..c3ca767 100644
  
 -netty_version = 4.1.130.Final
 -netty_handler_version = 4.1.130.Final
-+netty_version = 4.1.136.Final
-+netty_handler_version = 4.1.136.Final
++netty_version = 4.1.137.Final
++netty_handler_version = 4.1.137.Final
  netty_tcnative_version = 2.0.74.Final
  netty_quic_version = 0.0.75.Final
  grpc_version = 1.79.0

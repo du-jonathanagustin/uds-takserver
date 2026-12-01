@@ -84,30 +84,46 @@ RUN git -C /src -c apply.whitespace=nowarn apply --check /tmp/mission-route-path
 
 # 5.7-RELEASE-14 pins library versions in src/gradle.properties that have
 # published fixes for vulnerabilities the image scan reports. The patch moves
-# twelve of those pins to a later release, nine of them on the same
+# thirteen of those pins to a later release, ten of them on the same
 # major.minor line (for example Tomcat 10.1.52 to 10.1.62).
 # tests/test_dependency_security_patch.py holds the list.
-#
-# Netty stops at 4.1.136: takserver-fig-core carries its own copies of three
-# io.netty.handler.ssl classes, and they do not compile against 4.1.137.
-#
-# Logback is left alone: with 1.5.34 the server does not start, because its
-# logging configuration has an async appender with nothing attached and that
-# release reports it as an error.
 #
 # The patch also changes one unit test, KMLMissionServletTests, which this
 # build runs. Tomcat 10.1.54 gave HttpServlet a field of type Object, and
 # Mockito's @InjectMocks can no longer choose a mock for the servlet. The test
-# now sets the same fields by type itself. No server code changes.
-COPY dependency-security-updates.patch /tmp/dependency-security-updates.patch
+# now sets the same fields by type itself.
+#
+# Two of the raised libraries need a change to TAK's own source, in the two
+# patches after it:
+#
+# netty-openssl-classes.patch. takserver-fig-core carries its own copies of
+# three io.netty.handler.ssl classes, taken from Netty 4.1.130 with TAK's
+# changes marked TAKSERVER. They replace Netty's at run time and do not compile
+# against 4.1.137. The patch is those three files brought to Netty 4.1.137
+# with TAK's changes kept, by a three-way merge.
+#
+# logback-access-appender.patch. logback-spring.xml defines the HTTP access
+# log appender in the api profile only, and its async wrapper for every
+# profile. Logback 1.5.19 and later report a wrapper with nothing attached as
+# an error and Spring Boot stops the server. The patch moves the wrapper and
+# its logger into the api profile.
+COPY dependency-security-updates.patch netty-openssl-classes.patch logback-access-appender.patch /tmp/
 RUN git -C /src -c apply.whitespace=nowarn apply --check /tmp/dependency-security-updates.patch \
     && git -C /src -c apply.whitespace=nowarn apply /tmp/dependency-security-updates.patch \
+    && git -C /src -c apply.whitespace=nowarn apply --check /tmp/netty-openssl-classes.patch \
+    && git -C /src -c apply.whitespace=nowarn apply /tmp/netty-openssl-classes.patch \
+    && git -C /src -c apply.whitespace=nowarn apply --check /tmp/logback-access-appender.patch \
+    && git -C /src -c apply.whitespace=nowarn apply /tmp/logback-access-appender.patch \
     && changed_paths="$(git -C /src diff --name-only)" \
     && test "$changed_paths" = "$(printf '%s\n' \
         src/gradle.properties \
         src/takserver-common/src/main/java/com/bbn/marti/remote/config/DistributedConfiguration.java \
+        src/takserver-core/src/main/resources/logback-spring.xml \
         src/takserver-core/src/test/java/tak/server/KMLMissionServletTests.java \
-        src/takserver-core/takserver-war/src/main/java/com/bbn/marti/sync/api/MissionApi.java)"
+        src/takserver-core/takserver-war/src/main/java/com/bbn/marti/sync/api/MissionApi.java \
+        src/takserver-fig-core/src/main/java/io/netty/handler/ssl/OpenSslServerContext.java \
+        src/takserver-fig-core/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslClientContext.java \
+        src/takserver-fig-core/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslEngine.java)"
 
 WORKDIR /src/src
 

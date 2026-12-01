@@ -1,0 +1,23 @@
+diff --git a/src/takserver-core/src/main/resources/logback-spring.xml b/src/takserver-core/src/main/resources/logback-spring.xml
+index c6c84a9..f348846 100644
+--- a/src/takserver-core/src/main/resources/logback-spring.xml
++++ b/src/takserver-core/src/main/resources/logback-spring.xml
+@@ -257,12 +257,18 @@
+         <appender-ref ref="esapi_log_async" />
+     </logger>
+     <!--  async appender for http log -->
++    <!--  The http_access_log appender is defined only in the api profile above, so its
++          async wrapper and logger belong to that profile too. Outside it the wrapper has
++          nothing attached, which Logback 1.5.19 and later report as an error and Spring
++          Boot treats as fatal. -->
++    <springProfile name="api">
+ 	<appender name="http_access_log_async" class="ch.qos.logback.classic.AsyncAppender">
+       	<appender-ref ref="http_access_log"/>
+     </appender>
+     <logger name="http_access_logger" additivity="false">
+     	<appender-ref ref="http_access_log_async" />
+ 	</logger>
++    </springProfile>
+ 	<!--  async appender for application log -->
+ 	<appender name="application_log_async" class="ch.qos.logback.classic.AsyncAppender">
+       	<appender-ref ref="application_log"/>

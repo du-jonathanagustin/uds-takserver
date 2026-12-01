@@ -37,14 +37,26 @@ on the dates below as follows:
   path as another route, so each of the six routes can be called. Before the
   change a call to any of them failed with an ambiguous handler error.
 - 2026-11-30: `dependency-security-updates.patch` changes
-  `src/gradle.properties`. It raises the version of eleven libraries the
+  `src/gradle.properties`. It raises the version of twelve libraries the
   build pins there (Tomcat, Netty, Jackson, Spring Framework, Spring Security,
-  Spring LDAP, Spring Retry, the PostgreSQL driver, Log4j API, Commons Lang
-  and JSON-java) to a later release that fixes published
+  Spring LDAP, Spring Retry, the PostgreSQL driver, Logback, Log4j API,
+  Commons Lang and JSON-java) to a later release that fixes published
   vulnerabilities. It also changes
   `src/takserver-core/src/test/java/tak/server/KMLMissionServletTests.java`,
   a unit test, so the test sets its servlet's fields itself; Mockito can no
-  longer do so with the newer Tomcat. It changes no server code.
+  longer do so with the newer Tomcat.
+- 2026-12-01: `netty-openssl-classes.patch` changes TAK Server's own copies of
+  three Netty classes, `OpenSslServerContext.java`,
+  `ReferenceCountedOpenSslClientContext.java` and
+  `ReferenceCountedOpenSslEngine.java` under
+  `src/takserver-fig-core/src/main/java/io/netty/handler/ssl/`.
+  It brings them from Netty 4.1.130 to Netty 4.1.137 and keeps the changes
+  TAK Server made to them. Netty is licensed Apache-2.0.
+- 2026-12-01: `logback-access-appender.patch` changes
+  `src/takserver-core/src/main/resources/logback-spring.xml`. It moves the
+  HTTP access log's async appender and logger into the `api` profile, where
+  the appender they wrap is defined. Before the change every other service
+  had an async appender with nothing attached.
 - The image adds `api-readiness.sh`, a Prometheus JMX exporter and its
   configuration, a seed `UserAuthenticationFile.xml`, and
   `publish-cert-configmap.sh`. It does not change other upstream files.

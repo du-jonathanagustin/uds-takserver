@@ -1,0 +1,241 @@
+diff --git a/src/takserver-fig-core/src/main/java/io/netty/handler/ssl/OpenSslServerContext.java b/src/takserver-fig-core/src/main/java/io/netty/handler/ssl/OpenSslServerContext.java
+index 1212984..4b9b9de 100644
+--- a/src/takserver-fig-core/src/main/java/io/netty/handler/ssl/OpenSslServerContext.java
++++ b/src/takserver-fig-core/src/main/java/io/netty/handler/ssl/OpenSslServerContext.java
+@@ -381,7 +381,7 @@ public final class OpenSslServerContext extends OpenSslContext {
+         boolean success = false;
+         try {
+             OpenSslKeyMaterialProvider.validateKeyMaterialSupported(keyCertChain, key, keyPassword);
+-            sessionContext = newSessionContext(this, ctx, engineMap, trustCertCollection, trustManagerFactory,
++            sessionContext = newSessionContext(this, ctx, engines, trustCertCollection, trustManagerFactory,
+                                                keyCertChain, key, keyPassword, keyManagerFactory, keyStore,
+                                                sessionCacheSize, sessionTimeout, resumptionController);
+             success = true;
+@@ -401,7 +401,7 @@ public final class OpenSslServerContext extends OpenSslContext {
+     	 // Create a new SSL_CTX and configure it.
+         boolean success = false;
+         try {
+-        	 sessionContext = newSessionContext(this, ctx, engineMap, trustCertCollection, trustManagerFactory,
++        	 sessionContext = newSessionContext(this, ctx, engines, trustCertCollection, trustManagerFactory,
+                      keyCertChain, key, keyPassword, keyManagerFactory, keyStore,
+                      sessionCacheSize, sessionTimeout, resumptionController);
+         	
+diff --git a/src/takserver-fig-core/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslClientContext.java b/src/takserver-fig-core/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslClientContext.java
+index 450cf59..647231b 100644
+--- a/src/takserver-fig-core/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslClientContext.java
++++ b/src/takserver-fig-core/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslClientContext.java
+@@ -73,12 +73,26 @@ public final class ReferenceCountedOpenSslClientContext extends ReferenceCounted
+                                          boolean enableOcsp, String keyStore, String endpointIdentificationAlgorithm,
+                                          ResumptionController resumptionController,
+                                          Map.Entry<SslContextOption<?>, Object>... options) throws SSLException {
++        this(trustCertCollection, trustManagerFactory, keyCertChain, key, keyPassword, keyManagerFactory, ciphers,
++                cipherFilter, apn, protocols, sessionCacheSize, sessionTimeout, false, enableOcsp, keyStore,
++                endpointIdentificationAlgorithm, resumptionController, options);
++    }
++
++    ReferenceCountedOpenSslClientContext(X509Certificate[] trustCertCollection, TrustManagerFactory trustManagerFactory,
++                                         X509Certificate[] keyCertChain, PrivateKey key, String keyPassword,
++                                         KeyManagerFactory keyManagerFactory, Iterable<String> ciphers,
++                                         CipherSuiteFilter cipherFilter, ApplicationProtocolConfig apn,
++                                         String[] protocols, long sessionCacheSize, long sessionTimeout,
++                                         boolean startTls, boolean enableOcsp, String keyStore,
++                                         String endpointIdentificationAlgorithm,
++                                         ResumptionController resumptionController,
++                                         Map.Entry<SslContextOption<?>, Object>... options) throws SSLException {
+         super(ciphers, cipherFilter, toNegotiator(apn), SSL.SSL_MODE_CLIENT, keyCertChain,
+-              ClientAuth.NONE, protocols, false, endpointIdentificationAlgorithm, enableOcsp, true,
++              ClientAuth.NONE, protocols, startTls, endpointIdentificationAlgorithm, enableOcsp, true,
+                 resumptionController, options);
+         boolean success = false;
+         try {
+-            sessionContext = newSessionContext(this, ctx, engineMap, trustCertCollection, trustManagerFactory,
++            sessionContext = newSessionContext(this, ctx, engines, trustCertCollection, trustManagerFactory,
+                                                keyCertChain, key, keyPassword, keyManagerFactory, keyStore,
+                                                sessionCacheSize, sessionTimeout, resumptionController);
+             success = true;
+@@ -95,7 +109,7 @@ public final class ReferenceCountedOpenSslClientContext extends ReferenceCounted
+     }
+ 
+     static OpenSslSessionContext newSessionContext(ReferenceCountedOpenSslContext thiz, long ctx,
+-                                                   OpenSslEngineMap engineMap,
++                                                   OpenSslEngineMap engines,
+                                                    X509Certificate[] trustCertCollection,
+                                                    TrustManagerFactory trustManagerFactory,
+                                                    X509Certificate[] keyCertChain, PrivateKey key,
+@@ -139,7 +153,7 @@ public final class ReferenceCountedOpenSslClientContext extends ReferenceCounted
+                         OpenSslKeyMaterialManager materialManager =
+                                 new OpenSslKeyMaterialManager(keyMaterialProvider, thiz.hasTmpDhKeys);
+                         SSLContext.setCertificateCallback(ctx, new OpenSslClientCertificateCallback(
+-                                engineMap, materialManager));
++                                engines, materialManager));
+                     }
+                 }
+             } catch (Exception e) {
+@@ -171,7 +185,15 @@ public final class ReferenceCountedOpenSslClientContext extends ReferenceCounted
+                 //
+                 //            See https://github.com/netty/netty/issues/5372
+ 
+-                setVerifyCallback(ctx, engineMap, manager);
++                if (thiz.endpointIdentificationAlgorithm != null && !thiz.endpointIdentificationAlgorithm.isEmpty() &&
++                        !useExtendedTrustManager(manager)) {
++                    throw new UnsupportedOperationException(
++                            "Endpoint identification algorithm '" + thiz.endpointIdentificationAlgorithm + "' is " +
++                            "configured but the trust manager does not support extended trust manager verification. " +
++                            "Please provide an X509ExtendedTrustManager or use the SslProvider.JDK.");
++                }
++
++                setVerifyCallback(ctx, engines, manager);
+             } catch (Exception e) {
+                 if (keyMaterialProvider != null) {
+                     keyMaterialProvider.destroy();
+@@ -201,27 +223,29 @@ public final class ReferenceCountedOpenSslClientContext extends ReferenceCounted
+     }
+ 
+     @SuppressJava6Requirement(reason = "Guarded by java version check")
+-    private static void setVerifyCallback(long ctx, OpenSslEngineMap engineMap, X509TrustManager manager) {
++    private static void setVerifyCallback(long ctx,
++                                          OpenSslEngineMap engines,
++                                          X509TrustManager manager) {
+         // Use this to prevent an error when running on java < 7
+         if (useExtendedTrustManager(manager)) {
+             SSLContext.setCertVerifyCallback(ctx,
+-                    new ExtendedTrustManagerVerifyCallback(engineMap, (X509ExtendedTrustManager) manager));
++                    new ExtendedTrustManagerVerifyCallback(engines, (X509ExtendedTrustManager) manager));
+         } else {
+-            SSLContext.setCertVerifyCallback(ctx, new TrustManagerVerifyCallback(engineMap, manager));
++            SSLContext.setCertVerifyCallback(ctx, new TrustManagerVerifyCallback(engines, manager));
+         }
+     }
+ 
+     static final class OpenSslClientSessionContext extends OpenSslSessionContext {
+         OpenSslClientSessionContext(ReferenceCountedOpenSslContext context, OpenSslKeyMaterialProvider provider) {
+-            super(context, provider, SSL.SSL_SESS_CACHE_CLIENT, new OpenSslClientSessionCache(context.engineMap));
++            super(context, provider, SSL.SSL_SESS_CACHE_CLIENT, new OpenSslClientSessionCache(context.engines));
+         }
+     }
+ 
+     private static final class TrustManagerVerifyCallback extends AbstractCertificateVerifier {
+         private final X509TrustManager manager;
+ 
+-        TrustManagerVerifyCallback(OpenSslEngineMap engineMap, X509TrustManager manager) {
+-            super(engineMap);
++        TrustManagerVerifyCallback(OpenSslEngineMap engines, X509TrustManager manager) {
++            super(engines);
+             this.manager = manager;
+         }
+ 
+@@ -237,8 +261,9 @@ public final class ReferenceCountedOpenSslClientContext extends ReferenceCounted
+     private static final class ExtendedTrustManagerVerifyCallback extends AbstractCertificateVerifier {
+         private final X509ExtendedTrustManager manager;
+ 
+-        ExtendedTrustManagerVerifyCallback(OpenSslEngineMap engineMap, X509ExtendedTrustManager manager) {
+-            super(engineMap);
++        ExtendedTrustManagerVerifyCallback(OpenSslEngineMap engines,
++                                           X509ExtendedTrustManager manager) {
++            super(engines);
+             this.manager = manager;
+         }
+ 
+@@ -251,17 +276,18 @@ public final class ReferenceCountedOpenSslClientContext extends ReferenceCounted
+     }
+ 
+     private static final class OpenSslClientCertificateCallback implements CertificateCallback {
+-        private final OpenSslEngineMap engineMap;
++        private final OpenSslEngineMap engines;
+         private final OpenSslKeyMaterialManager keyManagerHolder;
+ 
+-        OpenSslClientCertificateCallback(OpenSslEngineMap engineMap, OpenSslKeyMaterialManager keyManagerHolder) {
+-            this.engineMap = engineMap;
++        OpenSslClientCertificateCallback(OpenSslEngineMap engines,
++                                         OpenSslKeyMaterialManager keyManagerHolder) {
++            this.engines = engines;
+             this.keyManagerHolder = keyManagerHolder;
+         }
+ 
+         @Override
+         public void handle(long ssl, byte[] keyTypeBytes, byte[][] asn1DerEncodedPrincipals) throws Exception {
+-            final ReferenceCountedOpenSslEngine engine = engineMap.get(ssl);
++            final ReferenceCountedOpenSslEngine engine = engines.get(ssl);
+             // May be null if it was destroyed in the meantime.
+             if (engine == null) {
+                 return;
+diff --git a/src/takserver-fig-core/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslEngine.java b/src/takserver-fig-core/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslEngine.java
+index d2d5e0d..2a2215e 100644
+--- a/src/takserver-fig-core/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslEngine.java
++++ b/src/takserver-fig-core/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslEngine.java
+@@ -209,7 +209,7 @@ public class ReferenceCountedOpenSslEngine extends SSLEngine implements Referenc
+     final boolean jdkCompatibilityMode;
+     private final boolean clientMode;
+     final ByteBufAllocator alloc;
+-    private final OpenSslEngineMap engineMap;
++    private final OpenSslEngineMap engines;
+     private final OpenSslApplicationProtocolNegotiator apn;
+     private final ReferenceCountedOpenSslContext parentContext;
+     private final OpenSslInternalSession session;
+@@ -237,7 +237,7 @@ public class ReferenceCountedOpenSslEngine extends SSLEngine implements Referenc
+                                   String endpointIdentificationAlgorithm) {
+         super(peerHost, peerPort);
+         OpenSsl.ensureAvailability();
+-        engineMap = context.engineMap;
++        engines = context.engines;
+         enableOcsp = context.enableOcsp;
+         this.jdkCompatibilityMode = jdkCompatibilityMode;
+         this.alloc = checkNotNull(alloc, "alloc");
+@@ -394,9 +394,9 @@ public class ReferenceCountedOpenSslEngine extends SSLEngine implements Referenc
+                         }
+                     }
+ 
+-                    if (OpenSsl.isBoringSSL() && clientMode) {
+-                        // If in client-mode and BoringSSL let's allow to renegotiate once as the server may use this
+-                        // for client auth.
++                    if ((OpenSsl.isBoringSSL() || OpenSsl.isAWSLC()) && clientMode) {
++                        // If in client-mode and provider is BoringSSL or AWS-LC let's allow to renegotiate once as the
++                        // server may use this for client auth.
+                         //
+                         // See https://github.com/netty/netty/issues/11529
+                         SSL.setRenegotiateMode(ssl, SSL.SSL_RENEGOTIATE_ONCE);
+@@ -423,6 +423,9 @@ public class ReferenceCountedOpenSslEngine extends SSLEngine implements Referenc
+         }
+         parentContext = context;
+ 
++        // Register for the SSL* -> engine reverse lookup used by native callbacks; held weakly (see OpenSslEngineMap).
++        engines.add(ssl, this);
++
+         // Only create the leak after everything else was executed and so ensure we don't produce a false-positive for
+         // the ResourceLeakDetector.
+         leak = leakDetection ? leakDetector.track(this) : null;
+@@ -582,11 +585,11 @@ public class ReferenceCountedOpenSslEngine extends SSLEngine implements Referenc
+     public final synchronized void shutdown() {
+         if (!destroyed) {
+             destroyed = true;
+-            // Let's check if engineMap is null as it could be in theory if we throw an OOME during the construction of
++            // Let's check if engines is null as it could be in theory if we throw an OOME during the construction of
+             // ReferenceCountedOpenSslEngine (before we assign the field). This is needed as shutdown() is called from
+             // the finalizer as well.
+-            if (engineMap != null) {
+-                engineMap.remove(ssl);
++            if (engines != null) {
++                engines.remove(ssl);
+             }
+             SSL.freeSSL(ssl);
+             ssl = networkBIO = 0;
+@@ -1712,7 +1715,8 @@ public class ReferenceCountedOpenSslEngine extends SSLEngine implements Referenc
+         final StringBuilder buf = new StringBuilder();
+         final StringBuilder bufTLSv13 = new StringBuilder();
+ 
+-        CipherSuiteConverter.convertToCipherStrings(Arrays.asList(cipherSuites), buf, bufTLSv13, OpenSsl.isBoringSSL());
++        CipherSuiteConverter.convertToCipherStrings(Arrays.asList(cipherSuites), buf, bufTLSv13,
++                OpenSsl.isBoringSSL());
+         final String cipherSuiteSpec = buf.toString();
+         final String cipherSuiteSpecTLSv13 = bufTLSv13.toString();
+ 
+@@ -1981,9 +1985,6 @@ public class ReferenceCountedOpenSslEngine extends SSLEngine implements Referenc
+             return handshakeException();
+         }
+ 
+-        // Adding the OpenSslEngine to the OpenSslEngineMap so it can be used in the AbstractCertificateVerifier.
+-        engineMap.add(this);
+-
+         if (!sessionSet) {
+             if (!parentContext.sessionContext().setSessionFromCache(ssl, session, getPeerHost(), getPeerPort())) {
+                 // The session was not reused via the cache. Call prepareHandshake() to ensure we remove all previous

@@ -66,15 +66,24 @@ RUN test -n "${UPSTREAM_SHA}" && test -n "${UPSTREAM_TREE}" \
 # The same library version patch as the TAK Server image, from that build's
 # directory, so there is one copy. It raises version pins in
 # src/gradle.properties that have published security fixes, and changes one
-# unit test this build does not run. ../docker/PATCHES.md is the record. The
-# other two TAK Server patches change server code the hub does not use and
-# are not applied here.
-COPY --from=tak-build-support dependency-security-updates.patch /tmp/dependency-security-updates.patch
+# unit test this build does not run. ../docker/PATCHES.md is the record.
+#
+# netty-openssl-classes.patch goes with it. The version patch raises Netty to
+# 4.1.137, and the hub compiles takserver-fig-core, which carries its own
+# copies of three Netty TLS classes that do not compile against it. The patch
+# brings those three to 4.1.137. The remaining TAK Server patches change
+# server code the hub does not use and are not applied here.
+COPY --from=tak-build-support dependency-security-updates.patch netty-openssl-classes.patch /tmp/
 RUN git -C /src -c apply.whitespace=nowarn apply --check /tmp/dependency-security-updates.patch \
     && git -C /src -c apply.whitespace=nowarn apply /tmp/dependency-security-updates.patch \
+    && git -C /src -c apply.whitespace=nowarn apply --check /tmp/netty-openssl-classes.patch \
+    && git -C /src -c apply.whitespace=nowarn apply /tmp/netty-openssl-classes.patch \
     && test "$(git -C /src diff --name-only)" = "$(printf '%s\n' \
         src/gradle.properties \
-        src/takserver-core/src/test/java/tak/server/KMLMissionServletTests.java)"
+        src/takserver-core/src/test/java/tak/server/KMLMissionServletTests.java \
+        src/takserver-fig-core/src/main/java/io/netty/handler/ssl/OpenSslServerContext.java \
+        src/takserver-fig-core/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslClientContext.java \
+        src/takserver-fig-core/src/main/java/io/netty/handler/ssl/ReferenceCountedOpenSslEngine.java)"
 
 WORKDIR /src/src
 
