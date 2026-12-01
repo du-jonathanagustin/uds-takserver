@@ -338,6 +338,7 @@ The first six also have package values (`global.domain`, `tak.imageTag`, `dns.in
 | [CloudTAK](docs/cloudtak.md) | The browser map client: image, sign-in, TAK connection, rules, and limits |
 | [TAKX desktop setup](docs/how-to/connect-takx-desktop.md) | Dedicated client provisioning and a manual compatibility checklist; interoperability is not yet verified |
 | [VR-TAK setup](docs/how-to/connect-vr-tak.md) | Connecting the VR client with a `TakClient` data package, what was tested through its network library, and what does not work |
+| [TAK table](vr/README.md) | A prototype VR view of TAK Server in a browser, built on WebXR, with a relay that reads the stream as one `TakClient` |
 | [ATAK test device](docs/atak-device.md) | ATAK-CIV in a KubeVirt VM, its certificate, and its test location |
 | [Federation Hub](docs/federation-hub.md) | The hub image, its chart, how a federation policy works, and what is not done |
 | [Building the images](docs/building.md) | Image builds, platforms, pins, input-keyed tags, and the build cache |

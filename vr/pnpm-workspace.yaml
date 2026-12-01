@@ -1,0 +1,7 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# esbuild works without its install script: the platform binary is a
+# dependency of its own. Declared so an install does not stop on it.
+allowBuilds:
+  esbuild: false

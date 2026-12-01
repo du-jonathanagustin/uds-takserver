@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- Copyright 2026 uds-takserver authors -->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TAK table</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #10151c; }
+      #status {
+        position: fixed; top: 12px; left: 12px; padding: 6px 10px; border-radius: 6px;
+        font: 14px system-ui, sans-serif; color: #fff; background: rgba(16, 21, 28, 0.8);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="status" role="status">Connecting</div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

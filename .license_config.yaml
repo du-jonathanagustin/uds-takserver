@@ -2,6 +2,7 @@ license: GPL-3.0-only
 copyright: uds-takserver authors
 ignore:
   - "tests/pnpm-lock.yaml"
+  - "vr/pnpm-lock.yaml"
   - "tests/.playwright/**"
   - "charts/takserver/files/**"
   - ".github/container-and-chart/docker/UserAuthenticationFile.xml"

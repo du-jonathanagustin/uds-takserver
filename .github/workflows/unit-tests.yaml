@@ -196,6 +196,16 @@ jobs:
           node --test tests/test_tak_error_guard.mjs tests/sso-fetch.test.mjs tests/sso-trust-class.test.mjs tests/map-zoom.test.mjs tests/bootstrap-server.test.mjs tests/render-nginx-conf.test.mjs
           python3 -B -m unittest tests.test_cloudtak_sso_mount tests.test_playwright_collection -v
 
+      # The relay against a stand-in TAK streaming port, and the viewer in a
+      # headless browser with an emulated headset. Runs after the step above,
+      # which installs the browser.
+      - name: TAK table viewer in an emulated headset
+        working-directory: vr
+        run: |
+          npx --yes pnpm@12.18.0 install --frozen-lockfile
+          npx playwright install chromium
+          npx --yes pnpm@12.18.0 test
+
       # The profile checks and bench/run.py read YAML.
       - name: Profiles, benchmark harness, and Full Core summary
         env:
