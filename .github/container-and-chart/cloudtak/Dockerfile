@@ -25,6 +25,17 @@
 FROM node:26-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS built
 COPY --from=cloudtak-upstream /home/etl/api /home/etl/api
 WORKDIR /home/etl/api
+# dependency-overrides.json raises npm libraries that have published security
+# fixes, in npm's own "overrides" format. npm install resolves the tree again
+# with them, and the verify step fails the build unless every listed library
+# is at exactly the listed version. PATCHES.md says what each entry is for.
+# This runs before the prune below, which removes what the install restores.
+COPY apply-overrides.mjs dependency-overrides.json /tmp/overrides/
+RUN node /tmp/overrides/apply-overrides.mjs apply . /tmp/overrides/dependency-overrides.json \
+ && npm install --omit=dev --ignore-scripts --no-audit --no-fund \
+ && node /tmp/overrides/apply-overrides.mjs verify . /tmp/overrides/dependency-overrides.json \
+ && rm -rf /tmp/overrides
+
 # The API's package.json lists tsx and drizzle-kit as dependencies, and
 # @openaddresses/batch-generic names drizzle-kit as a peer, so npm keeps
 # them after the prune. The API runs the compiled dist/index.js with plain

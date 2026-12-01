@@ -31,6 +31,11 @@ This is a modified build of CloudTAK. The uds-takserver project changed it on
 - `patch-node-tak.mjs` changes one file of the `@tak-ps/node-tak` dependency,
   `dist/index.js`, so the TLS error listener is kept. That library is licensed
   MIT.
+- 2026-11-30: `dependency-overrides.json` replaces five npm libraries in the
+  API's `node_modules` with a later release that fixes published
+  vulnerabilities: `node-forge`, `body-parser`, the `form-data` and `qs` that
+  `request` uses, and the `minimist` that `tokml` uses. Each is under its own
+  license, which the later release does not change.
 - Development dependencies are removed from the API's `node_modules`.
 - The image adds a start script, an nginx configuration, and sign-in, bootstrap,
   basemap, and error-guard scripts under `/home/etl/uds/` and `/home/etl/api/`.

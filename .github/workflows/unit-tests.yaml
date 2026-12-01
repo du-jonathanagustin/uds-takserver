@@ -162,6 +162,9 @@ jobs:
       - name: Synthetic mission-package fixture and provenance guards
         run: python3 -B -m unittest discover -s takx/mission-package -p 'test_*.py' -v
 
+      - name: CloudTAK library overrides
+        run: python3 -B -m unittest tests.test_cloudtak_overrides -v
+
       # The image build itself runs "git apply --check" on each patch against
       # the pinned source. These check what each patch is allowed to change.
       - name: TAK source patches
