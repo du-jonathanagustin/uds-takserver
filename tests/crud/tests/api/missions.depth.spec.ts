@@ -243,11 +243,30 @@ test.describe.serial('Mission depth journey @api @crud @missions', () => {
     };
     if (await clusterMode(api)) {
       // On the deployed package the copy still had no content after 20
-      // seconds. Why is not established: the copy reads the source mission
-      // through the mission cache and swallows any failure. Recorded here, not
-      // endorsed.
-      expect([[], [hash]]).toContainEqual(await copied());
-      test.info().annotations.push({ type: 'cluster-mode', description: `copy contents: ${JSON.stringify(await copied())}` });
+      // seconds, and the source does not say why: the content step uses the
+      // creator only as a label and has no cluster branch. Two causes fit.
+      // Either the copy loop had nothing to copy, because the source mission
+      // came from the distributed cache without its internal content set, or
+      // the rows were written and the read is stale. The copy's change log is
+      // read from the database: an ADD_CONTENT entry means the rows exist.
+      // Its absence is weaker evidence. Recorded here, not endorsed.
+      const contents = await copied();
+      expect([[], [hash]]).toContainEqual(contents);
+      // Evidence only. Nothing below may fail the test.
+      let evidence = `mission copy in cluster mode: contents=${JSON.stringify(contents)}`;
+      try {
+        const res = await api.get(`/Marti/api/missions/${copyName}/changes`);
+        const changes = (await body<{ type: string }[]>(res)).map(c => c.type);
+        evidence +=
+          ` changes=${JSON.stringify(changes)} ` +
+          (changes.includes('ADD_CONTENT')
+            ? '(ADD_CONTENT recorded: the content rows were written, so an empty read is stale)'
+            : '(no ADD_CONTENT observed: consistent with the rows never being written, not proof of it)');
+      } catch (error) {
+        evidence += ` changes=inconclusive (${error instanceof Error ? error.message : String(error)})`;
+      }
+      test.info().annotations.push({ type: 'cluster-mode', description: evidence });
+      console.log(evidence);
       return;
     }
     await expect.poll(copied, { timeout: 20_000 }).toEqual([hash]);
