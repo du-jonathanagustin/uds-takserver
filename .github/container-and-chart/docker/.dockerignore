@@ -4,6 +4,7 @@
 !publish-cert-configmap.sh
 !cacheconfig-listener.patch
 !mission-route-paths.patch
+!dependency-security-updates.patch
 !maven-central-mirror.init.gradle
 !jmx-exporter.yaml
 !api-readiness.sh

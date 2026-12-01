@@ -36,6 +36,15 @@ on the dates below as follows:
   It changes the path of three mission routes that upstream maps to the same
   path as another route, so each of the six routes can be called. Before the
   change a call to any of them failed with an ambiguous handler error.
+- 2026-11-30: `dependency-security-updates.patch` changes
+  `src/gradle.properties`. It raises the version of eleven libraries the
+  build pins there (Tomcat, Netty, Jackson, Spring Framework, Spring Security,
+  Spring LDAP, Spring Retry, the PostgreSQL driver, Log4j API, Commons Lang
+  and JSON-java) to a later release that fixes published
+  vulnerabilities. It also changes
+  `src/takserver-core/src/test/java/tak/server/KMLMissionServletTests.java`,
+  a unit test, so the test sets its servlet's fields itself; Mockito can no
+  longer do so with the newer Tomcat. It changes no server code.
 - The image adds `api-readiness.sh`, a Prometheus JMX exporter and its
   configuration, a seed `UserAuthenticationFile.xml`, and
   `publish-cert-configmap.sh`. It does not change other upstream files.
