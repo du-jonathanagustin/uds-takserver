@@ -63,6 +63,19 @@ RUN test -n "${UPSTREAM_SHA}" && test -n "${UPSTREAM_TREE}" \
     && git -C /src checkout -q --detach \
     && test "$(git -C /src describe --exact-match HEAD)" = "${UPSTREAM_REF}"
 
+# The same library version patch as the TAK Server image, from that build's
+# directory, so there is one copy. It raises version pins in
+# src/gradle.properties that have published security fixes, and changes one
+# unit test this build does not run. ../docker/PATCHES.md is the record. The
+# other two TAK Server patches change server code the hub does not use and
+# are not applied here.
+COPY --from=tak-build-support dependency-security-updates.patch /tmp/dependency-security-updates.patch
+RUN git -C /src -c apply.whitespace=nowarn apply --check /tmp/dependency-security-updates.patch \
+    && git -C /src -c apply.whitespace=nowarn apply /tmp/dependency-security-updates.patch \
+    && test "$(git -C /src diff --name-only)" = "$(printf '%s\n' \
+        src/gradle.properties \
+        src/takserver-core/src/test/java/tak/server/KMLMissionServletTests.java)"
+
 WORKDIR /src/src
 
 ENV GRADLE_USER_HOME=/gradle \

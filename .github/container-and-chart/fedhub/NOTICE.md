@@ -41,8 +41,18 @@ BSD, Eclipse and GNU Lesser General Public licenses.
 ## Modifications
 
 The Federation Hub jars and default configuration files are the output of
-upstream's `constructFedhubDockerZip` task, unchanged. The uds-takserver
-project added one file on 2026-11-30:
+upstream's `constructFedhubDockerZip` task. The uds-takserver project changed
+the source that task builds from on 2026-12-01:
+
+- `dependency-security-updates.patch`, the same file the TAK Server image
+  applies, changes `src/gradle.properties`. It raises the version of eleven
+  libraries the build pins there to a later release that fixes published
+  vulnerabilities, so the jars bundle those versions. It changes no Federation
+  Hub code. The patch is in the repository in the
+  `org.opencontainers.image.source` label, under
+  `.github/container-and-chart/docker/`.
+
+The uds-takserver project added one file on 2026-11-30:
 
 - `supervise.sh` replaces upstream's `configureInDocker.sh` as the entry point.
   It starts the policy manager first, waits for its Ignite listener, starts the

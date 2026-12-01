@@ -18,6 +18,10 @@ here, or a row with no file, fails `tests/test_patch_ledger.py`.
 | `mission-route-paths.patch` | `MissionApi.java` | Three pairs of mission routes share one path, so Spring answers each with "Ambiguous handler methods" and a 500. | Upstream gives the by-name and by-guid handlers different paths. |
 | `dependency-security-updates.patch` | `gradle.properties`, `KMLMissionServletTests.java` | Twelve version pins move to a release with published security fixes. One unit test changes because Mockito cannot inject into the servlet once Tomcat is 10.1.54 or later. | The pinned tag ships these versions or later. Check each pin when the submodule moves; drop the pins upstream has passed. |
 
+The Federation Hub image (`../fedhub/Dockerfile`) builds from the same source
+and applies `dependency-security-updates.patch` from this directory. It does
+not apply the other two, which change TAK Server code the hub does not use.
+
 ## What a version patch cannot fix
 
 - **Netty stays at 4.1.136.** `takserver-fig-core` has its own copies of three

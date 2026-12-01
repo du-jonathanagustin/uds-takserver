@@ -16,6 +16,7 @@ on:
       - charts/federation-hub/**
       - fedhub/**
       - .github/container-and-chart/docker/maven-central-mirror.init.gradle
+      - .github/container-and-chart/docker/dependency-security-updates.patch
       - .github/scripts/ci-tool.sh
       - .github/ci-tools/tools.tsv
       - .github/workflows/fedhub-image.yaml
@@ -27,6 +28,7 @@ on:
       - upstream/takserver
       - .github/container-and-chart/fedhub/**
       - .github/container-and-chart/docker/maven-central-mirror.init.gradle
+      - .github/container-and-chart/docker/dependency-security-updates.patch
       - .github/scripts/ci-tool.sh
       - .github/ci-tools/tools.tsv
       - .github/workflows/fedhub-image.yaml

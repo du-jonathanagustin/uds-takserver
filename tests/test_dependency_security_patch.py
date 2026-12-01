@@ -130,5 +130,36 @@ class DependencySecurityPatchTests(unittest.TestCase):
         self.assertIn("`dependency-security-updates.patch`", (ROOT / "docs" / "licensing.md").read_text(encoding="utf-8"))
 
 
+class FederationHubTests(unittest.TestCase):
+    """The hub builds from the same source and has to bundle the same versions."""
+
+    def setUp(self):
+        self.fedhub = ROOT / ".github" / "container-and-chart" / "fedhub"
+        self.dockerfile = (self.fedhub / "Dockerfile").read_text(encoding="utf-8")
+
+    def test_the_hub_build_applies_the_one_copy_of_the_patch(self):
+        self.assertIn(
+            "COPY --from=tak-build-support dependency-security-updates.patch /tmp/dependency-security-updates.patch",
+            self.dockerfile,
+        )
+        self.assertIn("apply --check /tmp/dependency-security-updates.patch", self.dockerfile)
+        self.assertFalse(list(self.fedhub.glob("*.patch")), "the hub must not carry its own copy")
+        # Applied to the tagged checkout and before the build.
+        self.assertLess(self.dockerfile.index("describe --exact-match HEAD"), self.dockerfile.index("apply --check"))
+        self.assertLess(self.dockerfile.index("apply --check"), self.dockerfile.index("./gradlew --no-daemon"))
+
+    def test_the_hub_build_checks_exactly_the_files_the_patch_changes(self):
+        for path in (SOURCE, UNIT_TEST):
+            self.assertIn(path, self.dockerfile)
+
+    def test_the_hub_notice_and_the_ledger_say_so(self):
+        self.assertIn("`dependency-security-updates.patch`", (self.fedhub / "NOTICE.md").read_text(encoding="utf-8"))
+        self.assertIn("../fedhub/Dockerfile", (DOCKER / "PATCHES.md").read_text(encoding="utf-8"))
+
+    def test_a_patch_change_rebuilds_the_hub_image(self):
+        workflow = (ROOT / ".github/workflows/fedhub-image.yaml").read_text(encoding="utf-8")
+        self.assertEqual(workflow.count(".github/container-and-chart/docker/dependency-security-updates.patch"), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
