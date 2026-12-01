@@ -21,6 +21,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import re
 import threading
+import time
+import types
 import unittest
 from urllib.parse import parse_qs, urlparse
 
@@ -303,6 +305,24 @@ def nest_values(paths):
     return root
 
 
+def helm_with_retries(command, env, attempts=4, delay=5, run=subprocess.run, sleep=time.sleep):
+    """Run a helm command that reads the chart repository, retrying failures.
+
+    The index and the chart archive come from GitHub, and those downloads
+    fail often enough in CI to fail this suite with nothing wrong in the
+    values. A render that is wrong fails every attempt and still fails here,
+    with helm's own message.
+    """
+    for attempt in range(1, attempts + 1):
+        result = run(command, check=False, env=env, capture_output=True, text=True)
+        if result.returncode == 0:
+            return result
+        if attempt < attempts:
+            sleep(delay * attempt)
+    raise AssertionError(
+        f"{' '.join(command[1:4])} failed {attempts} times: {result.stderr.strip()[-600:]}")
+
+
 def render_prometheus_stack(values):
     helm = shutil.which("helm")
     if helm is None:
@@ -315,19 +335,11 @@ def render_prometheus_stack(values):
         env["HELM_CONFIG_HOME"] = str(tmp / "config")
         env["HELM_CACHE_HOME"] = str(tmp / "cache")
         env["HELM_DATA_HOME"] = str(tmp / "data")
-        subprocess.run(
-            [helm, "repo", "add", "prometheus-community", KPS_REPO],
-            check=True, env=env, capture_output=True, text=True,
-        )
-        subprocess.run(
-            [helm, "repo", "update", "prometheus-community"],
-            check=True, env=env, capture_output=True, text=True,
-        )
-        rendered = subprocess.run(
+        helm_with_retries([helm, "repo", "add", "prometheus-community", KPS_REPO], env)
+        helm_with_retries([helm, "repo", "update", "prometheus-community"], env)
+        rendered = helm_with_retries(
             [helm, "template", "kps", KPS_CHART, "--version", KPS_VERSION,
-             "--namespace", "monitoring", "-f", str(values_path)],
-            check=True, env=env, capture_output=True, text=True,
-        )
+             "--namespace", "monitoring", "-f", str(values_path)], env)
     return [doc for doc in yaml.safe_load_all(rendered.stdout) if isinstance(doc, dict)]
 
 
@@ -396,6 +408,36 @@ class MonitoringBundleTests(unittest.TestCase):
             self.assertNotIn("resources", domain)
             self.assertNotIn("autoattachGraphicsDevice", domain["devices"])
             self.assertIn("video=720x1280", domain["firmware"]["kernelBoot"]["kernelArgs"])
+
+
+
+class HelmRetryTests(unittest.TestCase):
+    """The chart render reads GitHub, which fails often enough to need retries."""
+
+    def run_with(self, codes):
+        calls, sleeps = [], []
+        def run(command, **kwargs):
+            calls.append(command)
+            return types.SimpleNamespace(returncode=codes[len(calls) - 1], stdout="ok", stderr="helm said why")
+        result = helm_with_retries(["helm", "template", "kps", "chart"], {}, attempts=3, delay=2,
+                                   run=run, sleep=sleeps.append)
+        return result, calls, sleeps
+
+    def test_a_download_that_fails_twice_then_works_is_a_pass(self):
+        result, calls, sleeps = self.run_with([1, 1, 0])
+        self.assertEqual(result.stdout, "ok")
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(sleeps, [2, 4])
+
+    def test_a_render_that_always_fails_still_fails_with_helms_message(self):
+        with self.assertRaises(AssertionError) as raised:
+            self.run_with([1, 1, 1])
+        self.assertIn("failed 3 times", str(raised.exception))
+        self.assertIn("helm said why", str(raised.exception))
+
+    def test_a_first_success_does_not_wait(self):
+        _, calls, sleeps = self.run_with([0])
+        self.assertEqual((len(calls), sleeps), (1, []))
 
 
 if __name__ == "__main__":

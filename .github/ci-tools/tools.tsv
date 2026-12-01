@@ -14,3 +14,6 @@ k3d	v5.8.3	amd64	dbaa79a76ace7f4ca230a1ff41dc7d8a5036a8ad0309e9c54f9bf3836dbe853
 k3d	v5.8.3	arm64	0b8110f2229631af7402fb828259330985918b08fefd38b7f1b788a1c8687216	https://github.com/k3d-io/k3d/releases/download/v5.8.3/k3d-linux-arm64
 k3d	v5.9.0	amd64	06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0	https://github.com/k3d-io/k3d/releases/download/v5.9.0/k3d-linux-amd64
 k3d	v5.9.0	arm64	03cde5cf23e6e8e67de5a039ecf26e5b85aca82fba3e5d13dadf904cd218a250	https://github.com/k3d-io/k3d/releases/download/v5.9.0/k3d-linux-arm64
+uds-pk	v0.2.0	amd64	d2b12836737e2312a63b3c21d28b6c069723c225de9882a739d9a039ec23caf7	https://github.com/defenseunicorns/uds-pk/releases/download/v0.2.0/uds-pk_v0.2.0_Linux_amd64
+uds-pk	v0.2.0	arm64	26b9567c1c8ccc5e71620455216a77f549a865f95d5abeac3ce87461d76e2be6	https://github.com/defenseunicorns/uds-pk/releases/download/v0.2.0/uds-pk_v0.2.0_Linux_arm64
+grype	v0.120.1	amd64	0a9ee97ef5ae2ee953b0a80098105052e846cdbe319a57d808b519c33cd1343d	https://github.com/anchore/grype/releases/download/v0.120.1/grype_0.120.1_linux_amd64.tar.gz

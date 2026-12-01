@@ -14,6 +14,8 @@ import re
 import shutil
 import json
 import subprocess
+import sys
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -24,6 +26,10 @@ ROOT = Path(__file__).resolve().parents[1]
 MODULE = "c72fcf944a4f43bbb386d22371aa640f"
 TAK_APPS = ("takserver-api", "takserver-messaging", "takserver-config", "takserver-plugins")
 _cache = {}
+# The package's chart dependencies are downloaded from GitHub on every
+# render. A failed download is retried; any other failure is not.
+_RENDER_ATTEMPTS = 4
+_RETRY_DELAY = 5
 
 
 _STATUS = re.compile(
@@ -76,9 +82,14 @@ def render(variables=(), values=()):
         cmd += ["--deploy-set-variables", pair]
     for pair in values:
         cmd += ["--set-values", pair]
-    result = subprocess.run(cmd, cwd=ROOT, check=False, capture_output=True, text=True)
-    if result.returncode != 0:
-        raise AssertionError(render_failure(result))
+    for attempt in range(1, _RENDER_ATTEMPTS + 1):
+        result = subprocess.run(cmd, cwd=ROOT, check=False, capture_output=True, text=True)
+        if result.returncode == 0:
+            break
+        failure = render_failure(result)
+        if "dependency download" not in failure or attempt == _RENDER_ATTEMPTS:
+            raise AssertionError(failure)
+        time.sleep(_RETRY_DELAY * attempt)
     out = result.stdout
     docs = [doc for doc in yaml.safe_load_all(out) if isinstance(doc, dict)]
     _cache[key] = (out, docs)
@@ -379,10 +390,26 @@ class RenderFailureTests(unittest.TestCase):
         result = subprocess.CompletedProcess(
             args=["uds"], returncode=returncode, stdout=stdout, stderr=stderr,
         )
-        with mock.patch.object(subprocess, "run", return_value=result):
+        with mock.patch.object(subprocess, "run", return_value=result) as run, \
+                mock.patch.object(sys.modules[__name__], "_RETRY_DELAY", 0):
             with self.assertRaises(AssertionError) as caught:
                 render(variables=[variable])
+        self.calls = run.call_count
         return str(caught.exception)
+
+    def test_a_failed_dependency_download_is_retried_and_other_failures_are_not(self):
+        self._message(_DEPENDENCY_FAILURE, variable="DOMAIN=retry.example")
+        self.assertEqual(self.calls, _RENDER_ATTEMPTS)
+        self._message("Error: template: bad value", variable="DOMAIN=noretry.example")
+        self.assertEqual(self.calls, 1)
+
+    def test_a_download_that_recovers_renders(self):
+        failed = subprocess.CompletedProcess(args=["uds"], returncode=1, stdout="", stderr=_DEPENDENCY_FAILURE)
+        worked = subprocess.CompletedProcess(args=["uds"], returncode=0, stdout="kind: ConfigMap\n", stderr="")
+        with mock.patch.object(subprocess, "run", side_effect=[failed, worked]) as run, \
+                mock.patch.object(sys.modules[__name__], "_RETRY_DELAY", 0):
+            out, docs = render(variables=["DOMAIN=recovers.example"])
+        self.assertEqual((run.call_count, docs), (2, [{"kind": "ConfigMap"}]))
 
     def test_dependency_failure_reports_category_and_status(self):
         message = self._message(_DEPENDENCY_FAILURE, variable="DOMAIN=dependency.example")

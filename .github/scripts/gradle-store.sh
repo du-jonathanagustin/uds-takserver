@@ -41,7 +41,10 @@ install() {
     *) echo "gradle-store: unsupported architecture $(uname -m)" >&2; return 1 ;;
   esac
   mkdir -p "${directory}"
-  curl --fail --silent --show-error --location --retry 3 --connect-timeout 10 --max-time 120 \
+  # GitHub answers some release downloads with a status curl's --retry alone
+  # does not retry (618 seen in CI), so retry every failure.
+  curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 5 \
+    --connect-timeout 10 --max-time 120 \
     -o "${directory}/oras.tar.gz" \
     "https://github.com/oras-project/oras/releases/download/v${ORAS_VERSION}/oras_${ORAS_VERSION}_linux_${arch}.tar.gz"
   echo "${sum}  ${directory}/oras.tar.gz" | sha256sum -c - >/dev/null

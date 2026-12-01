@@ -147,10 +147,17 @@ jobs:
         if: vars.TEST_RUNNER == '' || vars.TEST_RUNNER == 'ubuntu-22.04' || vars.TEST_RUNNER == 'ubuntu-24.04' || vars.TEST_RUNNER == 'ubuntu-26.04' || runner.arch == 'ARM64'
         run: ./.github/scripts/add-runner-swap.sh
 
+      - name: Install k3d and uds-pk
+        id: runner-deps
+        uses: ./.github/actions/install-runner-deps
+
       - name: Environment setup
+        env:
+          UPSTREAM_INSTALL: ${{ steps.runner-deps.outputs.upstream-install }}
         run: |
           echo "MARU_AUTH=\"{\"raw.githubusercontent.com\": \"${{ secrets.GITHUB_TOKEN }}\"}\"" >> "$GITHUB_ENV"
           uds run actions:setup-environment \
+          --set INSTALL_DEPENDENCIES="${UPSTREAM_INSTALL}" \
           --set REGISTRY1_USERNAME="${{ secrets.IRON_BANK_ROBOT_USERNAME }}" \
           --set REGISTRY1_PASSWORD="${{ secrets.IRON_BANK_ROBOT_PASSWORD }}" \
           --set GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" \

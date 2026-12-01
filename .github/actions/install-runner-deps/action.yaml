@@ -1,0 +1,61 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+name: Install k3d and uds-pk from the GHCR copy
+description: >-
+  The two tools uds-common's actions:install-deps task installs, taken from
+  this repository's GHCR copy and checked against the pinned SHA-256.
+inputs:
+  k3d-version:
+    description: k3d release tag. The default is the one uds-common installs.
+    # renovate: datasource=github-tags depName=k3d-io/k3d versioning=semver-coerced
+    default: v5.9.0
+  uds-pk-version:
+    description: uds-pk release tag. The default is the one uds-common installs.
+    # renovate: datasource=github-tags depName=defenseunicorns/uds-pk versioning=semver-coerced
+    default: v0.2.0
+outputs:
+  upstream-install:
+    description: >-
+      "false" when both tools were installed here, so actions:setup-environment
+      can skip its own install. "true" when a version is not in
+      .github/ci-tools/tools.tsv and upstream's install has to run.
+    value: ${{ steps.install.outputs.upstream-install }}
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        K3D_VERSION: ${{ inputs.k3d-version }}
+        UDS_PK_VERSION: ${{ inputs.uds-pk-version }}
+        RUNNER_ARCHITECTURE: ${{ runner.arch }}
+      run: |
+        set -euo pipefail
+        case "${RUNNER_ARCHITECTURE}" in
+          X64) arch=amd64 ;;
+          ARM64) arch=arm64 ;;
+          *) echo "Unsupported runner architecture: ${RUNNER_ARCHITECTURE}" >&2; exit 1 ;;
+        esac
+        tool="${GITHUB_ACTION_PATH}/../../scripts/ci-tool.sh"
+        directory="$(mktemp -d "${RUNNER_TEMP}/runner-deps.XXXXXX")"
+        # upstream's task downloads both from GitHub with no retry, and that
+        # download has failed jobs with HTTP 618. Exit 3 means the version is
+        # not listed; any other failure is a failure.
+        status=0
+        "${tool}" fetch k3d "${K3D_VERSION}" "${arch}" "${directory}/k3d" || status=$?
+        if [[ "${status}" -eq 0 ]]; then
+          "${tool}" fetch uds-pk "${UDS_PK_VERSION}" "${arch}" "${directory}/uds-pk" || status=$?
+        fi
+        if [[ "${status}" -eq 3 ]]; then
+          echo "::warning::k3d ${K3D_VERSION} or uds-pk ${UDS_PK_VERSION} is not in .github/ci-tools/tools.tsv; upstream's install will run"
+          echo "upstream-install=true" >> "${GITHUB_OUTPUT}"
+          exit 0
+        fi
+        if [[ "${status}" -ne 0 ]]; then
+          exit "${status}"
+        fi
+        sudo install -m 0755 "${directory}/k3d" /usr/local/bin/k3d
+        sudo install -m 0755 "${directory}/uds-pk" /usr/local/bin/uds-pk
+        k3d version
+        echo "upstream-install=false" >> "${GITHUB_OUTPUT}"

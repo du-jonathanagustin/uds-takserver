@@ -43,5 +43,43 @@ jobs:
       - name: hk check
         run: hk check --all
 
+  # The steps of uds-common's callable-lint.yaml, written out here so the two
+  # downloads in it can change. It installed the UDS CLI from the GitHub
+  # release, and its environment setup installed k3d and uds-pk from GitHub
+  # with no retry; those downloads failed this job with HTTP 618. The CLI now
+  # comes from this repository's GHCR copy, and the k3d and uds-pk install is
+  # skipped, because linting uses neither. The name keeps the check name the
+  # reusable workflow had.
   validate:
-    uses: defenseunicorns/uds-common/.github/workflows/callable-lint.yaml@807de6f4efca9f51ee5e8d3e466d5f089c9eaab8 # v1.34.1
+    name: validate / run
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install UDS CLI
+        uses: ./.github/actions/install-uds-cli
+        with:
+          # renovate: datasource=github-tags depName=defenseunicorns/uds-cli versioning=semver
+          version: v0.42.0
+
+      - name: Environment setup
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "MARU_AUTH=\"{\"raw.githubusercontent.com\": \"${GH_TOKEN}\"}\"" >> "${GITHUB_ENV}"
+          uds run actions:setup-environment \
+            --set INSTALL_DEPENDENCIES=false \
+            --set GH_TOKEN="${GH_TOKEN}"
+
+      - name: Install lint deps
+        shell: bash
+        run: uds run lint:deps --no-progress
+
+      - name: Lint the repository
+        shell: bash
+        run: uds run lint:all --no-progress

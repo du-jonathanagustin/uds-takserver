@@ -15,6 +15,8 @@ on:
       - ".github/container-and-chart/**"
       - ".github/workflows/scan.yaml"
       - ".github/actions/install-uds-cli/**"
+      - ".github/scripts/ci-tool.sh"
+      - ".github/ci-tools/tools.tsv"
       - ".github/actions/wait-for-app-images/**"
       - ".github/scripts/pin-image-tags.sh"
       - ".github/scripts/strict-scan-compare.py"
@@ -23,6 +25,8 @@ on:
       - ".github/test-infra/release-readiness.py"
       - "tests/test_strict_scan_compare.py"
       - ".github/actions/install-uds-cli/**"
+      - ".github/scripts/ci-tool.sh"
+      - ".github/ci-tools/tools.tsv"
       - ".gitmodules"
       - "upstream/**"
 
@@ -104,19 +108,24 @@ jobs:
           python3 -m pip --isolated install --disable-pip-version-check
           --no-deps --only-binary=:all: --require-hashes -r .github/test-infra/scan-requirements.txt
 
+      - name: Install k3d and uds-pk
+        id: runner-deps
+        uses: ./.github/actions/install-runner-deps
+
       - name: Environment setup
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPSTREAM_INSTALL: ${{ steps.runner-deps.outputs.upstream-install }}
         run: |
           echo "MARU_AUTH=\"{\"raw.githubusercontent.com\": \"${GH_TOKEN}\"}\"" >> "${GITHUB_ENV}"
           uds run actions:setup-environment \
+            --set INSTALL_DEPENDENCIES="${UPSTREAM_INSTALL}" \
             --set REGISTRY1_USERNAME="${{ secrets.IRON_BANK_ROBOT_USERNAME }}" \
             --set REGISTRY1_PASSWORD="${{ secrets.IRON_BANK_ROBOT_PASSWORD }}" \
             --set GH_TOKEN="${GH_TOKEN}" \
             --set RAPIDFORT_USERNAME="${{ secrets.RAPIDFORT_USERNAME }}" \
             --set RAPIDFORT_PASSWORD="${{ secrets.RAPIDFORT_PASSWORD }}" \
             --set CHAINGUARD_IDENTITY="${{ secrets.CHAINGUARD_IDENTITY }}"
-          uds run actions:install-deps
         shell: bash
 
       - name: Use this commit's TAK, CloudTAK and PostGIS images
@@ -130,8 +139,14 @@ jobs:
         run: |
           set -euo pipefail
           archive="${RUNNER_TEMP}/grype.tar.gz"
-          curl -fsSLo "${archive}" \
-            "https://github.com/anchore/grype/releases/download/${GRYPE_VERSION}/grype_${GRYPE_VERSION#v}_linux_amd64.tar.gz"
+          status=0
+          .github/scripts/ci-tool.sh fetch grype "${GRYPE_VERSION}" amd64 "${archive}" || status=$?
+          if [[ "${status}" -eq 3 ]]; then
+            curl -fsSLo "${archive}" --retry 4 --retry-delay 3 --retry-all-errors \
+              "https://github.com/anchore/grype/releases/download/${GRYPE_VERSION}/grype_${GRYPE_VERSION#v}_linux_amd64.tar.gz"
+          elif [[ "${status}" -ne 0 ]]; then
+            exit "${status}"
+          fi
           echo "${GRYPE_SHA256}  ${archive}" | sha256sum -c -
           tar -xzf "${archive}" -C "${RUNNER_TEMP}" grype
           sudo install -m 0755 "${RUNNER_TEMP}/grype" /usr/local/bin/grype

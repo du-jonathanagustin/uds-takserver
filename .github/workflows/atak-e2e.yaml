@@ -243,10 +243,17 @@ jobs:
           path: .cache/k3d-core-slim-dev
           key: k3d-core-slim-dev-${{ runner.arch }}-${{ steps.slim.outputs.version }}
 
+      - name: Install k3d and uds-pk
+        id: runner-deps
+        uses: ./.github/actions/install-runner-deps
+
       - name: Environment setup
+        env:
+          UPSTREAM_INSTALL: ${{ steps.runner-deps.outputs.upstream-install }}
         run: |
           echo "MARU_AUTH=\"{\"raw.githubusercontent.com\": \"${{ secrets.GITHUB_TOKEN }}\"}\"" >> "$GITHUB_ENV"
           uds run actions:setup-environment \
+          --set INSTALL_DEPENDENCIES="${UPSTREAM_INSTALL}" \
           --set REGISTRY1_USERNAME="${{ secrets.IRON_BANK_ROBOT_USERNAME }}" \
           --set REGISTRY1_PASSWORD="${{ secrets.IRON_BANK_ROBOT_PASSWORD }}" \
           --set GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" \
