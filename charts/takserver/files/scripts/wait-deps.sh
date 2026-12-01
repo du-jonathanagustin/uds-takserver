@@ -10,8 +10,15 @@
 # Modes:
 #   ignite    discovery port 47500, bound at 180s, then no stale Ignite
 #             client nodes, bound at 120s (config only, see wait_stale)
-#   config    ignite port, then takserver-config Ready, bound at 300s
-#   services  config, then messaging and the API Ready, bound at 300s each
+#   config     ignite port, then takserver-config Ready, bound at 300s
+#   messaging  config, then takserver-messaging Ready, bound at 300s each
+#   services   config, then messaging and the API Ready, bound at 300s each
+#
+# The API uses "messaging", not "config". Its Spring context builds a proxy
+# to the Ignite service distributed-metrics-collector at start and calls it
+# once, with no retry. Messaging deploys that service. An API that gets there
+# first fails with "Failed to find deployed service", its JVM does not exit,
+# and the pod stays not Ready until the startup probe gives up 800s later.
 set -euo pipefail
 
 mode="${1:?wait mode is required}"
@@ -169,6 +176,10 @@ case "${mode}" in
     ;;
   config)
     wait_deploy takserver-config 300
+    ;;
+  messaging)
+    wait_deploy takserver-config 300
+    wait_deploy takserver-messaging 300
     ;;
   services)
     wait_deploy takserver-config 300

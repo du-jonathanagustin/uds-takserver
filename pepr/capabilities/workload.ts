@@ -118,10 +118,13 @@ export function isTakDeploy(name: string | undefined): name is TakDeploy {
   return name !== undefined && (TAK_DEPLOYS as readonly string[]).includes(name);
 }
 
+// The API waits for messaging, in the order START_ORDER already uses. At
+// start it calls the Ignite service distributed-metrics-collector, which
+// messaging deploys, once and with no retry. See wait-deps.sh.
 const WAIT_MODE: Record<TakDeploy, string> = {
   "takserver-config": "ignite",
   "takserver-messaging": "config",
-  "takserver-api": "config",
+  "takserver-api": "messaging",
   "takserver-plugins": "services",
 };
 

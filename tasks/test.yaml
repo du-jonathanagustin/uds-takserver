@@ -153,9 +153,13 @@ tasks:
           [ "$(init_name takserver-plugins)" = "wait-deps" ]
           config_cmd="$(init_cmd takserver-config)"
           messaging_cmd="$(init_cmd takserver-messaging)"
+          api_cmd="$(init_cmd takserver-api)"
           plugin_cmd="$(init_cmd takserver-plugins)"
           grep -q 'ignite' <<< "${config_cmd}"
           grep -q 'config' <<< "${messaging_cmd}"
+          # The API starts after messaging, which deploys an Ignite service
+          # the API calls once at start.
+          grep -q '"messaging"' <<< "${api_cmd}"
           grep -q 'services' <<< "${plugin_cmd}"
           api_port="$(k get deploy takserver-api -n takserver -o jsonpath='{.spec.template.spec.containers[0].startupProbe.tcpSocket.port}')"
           msg_port="$(k get deploy takserver-messaging -n takserver -o jsonpath='{.spec.template.spec.containers[0].livenessProbe.tcpSocket.port}')"

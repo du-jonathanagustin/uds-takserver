@@ -59,7 +59,7 @@ function shaped(name: string, issuer = "sso.uds.dev"): WorkloadDeploy {
 test("wait modes match the script", () => {
   assert.equal(waitMode("takserver-config"), "ignite");
   assert.equal(waitMode("takserver-messaging"), "config");
-  assert.equal(waitMode("takserver-api"), "config");
+  assert.equal(waitMode("takserver-api"), "messaging");
   assert.equal(waitMode("takserver-plugins"), "services");
 });
 
