@@ -26,28 +26,41 @@ runs:
           exit 1
         fi
 
-        asset="uds-cli_${UDS_VERSION}_Linux_${arch}"
-        release="https://github.com/defenseunicorns/uds-cli/releases/download/${UDS_VERSION}"
         directory="$(mktemp -d "${RUNNER_TEMP}/uds-cli.XXXXXX")"
         trap 'if [[ $? -ne 0 ]]; then rm -rf "${directory}"; fi' EXIT
-        download() {
-          curl --fail --silent --show-error --location \
-            --proto '=https' --proto-redir '=https' \
-            --connect-timeout 10 --max-time 45 \
-            --retry 4 --retry-delay 3 --retry-max-time 90 --retry-connrefused \
-            --output "$2" "$1"
-        }
-        download "${release}/checksums.txt" "${directory}/checksums.txt"
-        expected="$(awk -v asset="${asset}" '$2 == asset {print $1}' "${directory}/checksums.txt")"
-        if [[ ! "${expected}" =~ ^[[:xdigit:]]{64}$ ]]; then
-          echo "Expected one SHA-256 checksum for ${asset}" >&2
-          exit 1
-        fi
-        download "${release}/${asset}" "${directory}/uds"
-        actual="$(sha256sum "${directory}/uds")"
-        if [[ "${actual%% *}" != "${expected}" ]]; then
-          echo "SHA-256 verification failed for ${asset}" >&2
-          exit 1
+
+        # A version in .github/ci-tools/tools.tsv comes from this repository's
+        # GHCR, or from the release, and has to match the checksum pinned
+        # there. Any other version is checked against the release's own
+        # checksums file, as before.
+        status=0
+        "${GITHUB_ACTION_PATH}/../../scripts/ci-tool.sh" fetch uds-cli "${UDS_VERSION}" "${arch}" "${directory}/uds" || status=$?
+        if [[ "${status}" -eq 3 ]]; then
+          asset="uds-cli_${UDS_VERSION}_Linux_${arch}"
+          release="https://github.com/defenseunicorns/uds-cli/releases/download/${UDS_VERSION}"
+          # --retry alone skips most status codes, and the release download
+          # has failed jobs with one it skips (618).
+          download() {
+            curl --fail --silent --show-error --location \
+              --proto '=https' --proto-redir '=https' \
+              --connect-timeout 10 --max-time 45 \
+              --retry 4 --retry-delay 3 --retry-max-time 90 --retry-all-errors \
+              --output "$2" "$1"
+          }
+          download "${release}/checksums.txt" "${directory}/checksums.txt"
+          expected="$(awk -v asset="${asset}" '$2 == asset {print $1}' "${directory}/checksums.txt")"
+          if [[ ! "${expected}" =~ ^[[:xdigit:]]{64}$ ]]; then
+            echo "Expected one SHA-256 checksum for ${asset}" >&2
+            exit 1
+          fi
+          download "${release}/${asset}" "${directory}/uds"
+          actual="$(sha256sum "${directory}/uds")"
+          if [[ "${actual%% *}" != "${expected}" ]]; then
+            echo "SHA-256 verification failed for ${asset}" >&2
+            exit 1
+          fi
+        elif [[ "${status}" -ne 0 ]]; then
+          exit "${status}"
         fi
         chmod 0755 "${directory}/uds"
         printf '%s\n' "${directory}" >> "${GITHUB_PATH}"

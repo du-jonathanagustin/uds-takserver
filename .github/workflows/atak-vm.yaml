@@ -15,6 +15,8 @@ on:
       - "atak/ci/viewer-smoke.sh"
       - ".github/scripts/redact-then-filter.sh"
       - ".github/scripts/redact-logs.py"
+      - ".github/scripts/ci-tool.sh"
+      - ".github/ci-tools/tools.tsv"
       # The builds use the repository root as their Docker context.
       - ".dockerignore"
       - ".github/workflows/atak-vm.yaml"
@@ -90,7 +92,7 @@ jobs:
       - name: k3d and KubeVirt
         run: |
           set -euo pipefail
-          curl -fsSLo "${RUNNER_TEMP}/k3d" "https://github.com/k3d-io/k3d/releases/download/${K3D_VERSION}/k3d-linux-amd64"
+          .github/scripts/ci-tool.sh fetch k3d "${K3D_VERSION}" amd64 "${RUNNER_TEMP}/k3d"
           echo "${K3D_SHA256}  ${RUNNER_TEMP}/k3d" | sha256sum -c -
           sudo install -m 0755 "${RUNNER_TEMP}/k3d" /usr/local/bin/k3d
           k3d version

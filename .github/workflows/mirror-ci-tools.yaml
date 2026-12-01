@@ -1,0 +1,85 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Copies the release files CI downloads (.github/ci-tools/tools.tsv) into this
+# repository's GHCR as OCI artifacts. .github/scripts/ci-tool.sh then takes
+# them from the registry by digest and uses the GitHub release only as a
+# fallback, so a job does not fail because a release download did.
+#
+# Each file is checked against the SHA-256 pinned in the list before it is
+# pushed, and a file already in the registry is left alone.
+name: Mirror CI tools
+
+on:
+  workflow_dispatch:
+  # A pull request that adds a row copies it before it merges, so its own
+  # jobs can use the copy. Forks cannot push (see the job).
+  pull_request:
+    paths:
+      - ".github/ci-tools/tools.tsv"
+      - ".github/scripts/ci-tool.sh"
+      - ".github/workflows/mirror-ci-tools.yaml"
+  push:
+    branches: [main]
+    paths:
+      - ".github/ci-tools/tools.tsv"
+      - ".github/scripts/ci-tool.sh"
+      - ".github/workflows/mirror-ci-tools.yaml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-ci-tools
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The runner image ships oras. The pinned download is for an image
+      # that does not.
+      - name: Find oras
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v oras >/dev/null; then
+            .github/scripts/gradle-store.sh install "${RUNNER_TEMP}/oras"
+            echo "${RUNNER_TEMP}/oras" >> "${GITHUB_PATH}"
+          fi
+
+      - name: Copy the missing files
+        shell: bash
+        run: .github/scripts/ci-tool.sh push
+
+      # Proves the copies are readable the way jobs read them: with no login,
+      # by digest, and without asking the release.
+      - name: Read every file back from the registry
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker logout ghcr.io
+          while IFS=$'\t' read -r name version arch sha url; do
+            [[ -z "${name}" || "${name}" = \#* ]] && continue
+            log="$(.github/scripts/ci-tool.sh fetch "${name}" "${version}" "${arch}" "${RUNNER_TEMP}/readback" 2>&1)"
+            echo "${log}"
+            if [[ "${log}" != *"from ghcr.io/"* ]]; then
+              echo "::error::${name} ${version} ${arch} (${sha}) did not come from the registry; ${url} was used"
+              exit 1
+            fi
+          done < .github/ci-tools/tools.tsv

@@ -162,6 +162,9 @@ jobs:
       - name: Synthetic mission-package fixture and provenance guards
         run: python3 -B -m unittest discover -s takx/mission-package -p 'test_*.py' -v
 
+      - name: CI tool fetch from the registry or the release
+        run: python3 -B -m unittest tests.test_ci_tool -v
+
       - name: CloudTAK library overrides
         run: python3 -B -m unittest tests.test_cloudtak_overrides -v
 

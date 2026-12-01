@@ -1,0 +1,16 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Release files that CI jobs download, with the SHA-256 each must have.
+# .github/scripts/ci-tool.sh fetches a file listed here from this repository's
+# GHCR first and from the URL second, and accepts it only with this checksum.
+# The Mirror CI tools workflow copies every row into GHCR.
+#
+# Columns are separated by tabs: name, version, architecture, sha256, url.
+# Checksums come from each release's own checksums file.
+uds-cli	v0.42.0	amd64	33a8e532064d2a57c64ee9a37c91454b80c354d1b0bf44f8eb51c00d1102a7e1	https://github.com/defenseunicorns/uds-cli/releases/download/v0.42.0/uds-cli_v0.42.0_Linux_amd64
+uds-cli	v0.42.0	arm64	374c0db2f07ae333b70598397619985dfb38cff74055356ee4c6b585e7ee2bf3	https://github.com/defenseunicorns/uds-cli/releases/download/v0.42.0/uds-cli_v0.42.0_Linux_arm64
+k3d	v5.8.3	amd64	dbaa79a76ace7f4ca230a1ff41dc7d8a5036a8ad0309e9c54f9bf3836dbe853e	https://github.com/k3d-io/k3d/releases/download/v5.8.3/k3d-linux-amd64
+k3d	v5.8.3	arm64	0b8110f2229631af7402fb828259330985918b08fefd38b7f1b788a1c8687216	https://github.com/k3d-io/k3d/releases/download/v5.8.3/k3d-linux-arm64
+k3d	v5.9.0	amd64	06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0	https://github.com/k3d-io/k3d/releases/download/v5.9.0/k3d-linux-amd64
+k3d	v5.9.0	arm64	03cde5cf23e6e8e67de5a039ecf26e5b85aca82fba3e5d13dadf904cd218a250	https://github.com/k3d-io/k3d/releases/download/v5.9.0/k3d-linux-arm64
