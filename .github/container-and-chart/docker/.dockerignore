@@ -10,4 +10,6 @@
 !maven-central-mirror.init.gradle
 !jmx-exporter.yaml
 !api-readiness.sh
+!service-tools.sh
+!port-open.sh
 !NOTICE.md

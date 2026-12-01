@@ -46,6 +46,11 @@ class ZeroTrustTests(unittest.TestCase):
         self.assertIn("takserver-postgresql 5432", cmd)
         self.assertIn("\\x00\\x00\\x00\\x08\\x04\\xd2\\x16\\x2f", cmd)
         self.assertIn("http://10.42.0.15:8080/", cmd)
+        # "No answer" reads as denied, so the probe must refuse to run in an
+        # image that lacks the tools it probes with.
+        self.assertIn("for tool in ncat curl; do", cmd)
+        self.assertIn("PROBE BROKEN", cmd)
+        self.assertLess(cmd.index("PROBE BROKEN"), cmd.index("takserver-postgresql 5432"))
 
     def test_build_cloudtak_probe_pod_contract(self):
         pod = ZT.build_cloudtak_probe_pod("ghcr.io/example/cloudtak:1.0")

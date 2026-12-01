@@ -820,7 +820,9 @@ tasks:
           fail=0
           check() {
             local host="$1" want="$2" fqdn="$3" got via
-            got="$(k exec -n takserver deploy/takserver-api -c takserver-api -- getent ahostsv4 "${host}" 2>/dev/null | awk 'NR==1{print $1}' || true)"
+            # Asked from takserver-config: same namespace and mesh as the API, and
+            # the API image has no getent.
+            got="$(k exec -n takserver deploy/takserver-config -c takserver-config -- getent ahostsv4 "${host}" 2>/dev/null | awk 'NR==1{print $1}' || true)"
             if [ -n "${got}" ] && [ "${got}" = "${want}" ]; then
               echo "ok - ${host} -> ${got} (CoreDNS rewrite)"
               return

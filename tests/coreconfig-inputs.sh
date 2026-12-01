@@ -113,7 +113,7 @@ fi
 listening=1
 for port in "${open_port}" "${closed_port}"; do
   if k exec deploy/takserver-messaging -n takserver -c takserver-messaging -- \
-    bash -c "exec 3<>/dev/tcp/127.0.0.1/${port}" >/dev/null 2>&1; then
+    port-open 2 127.0.0.1 "${port}" >/dev/null 2>&1; then
     pass "TAK Server is listening on ${port} inside the messaging pod"
   else
     fail "TAK Server is not listening on ${port} inside the messaging pod"
@@ -124,8 +124,10 @@ if [[ "${listening}" -eq 0 ]]; then
   finish
 fi
 
-image="$(k get deployment takserver-api -n takserver \
-  -o "jsonpath={.spec.template.spec.containers[?(@.name=='takserver-api')].image}")"
+# The client pods need bash and curl. The takserver-config image has both; the
+# API image has neither.
+image="$(k get deployment takserver-config -n takserver \
+  -o "jsonpath={.spec.template.spec.containers[?(@.name=='takserver-config')].image}")"
 cert_dir="$("${script_dir}/extract-certs.sh")"
 admin_pass="$("${script_dir}/keystore-pass.sh")"
 

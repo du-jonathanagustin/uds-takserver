@@ -26,14 +26,19 @@ class TakServerImageTests(unittest.TestCase):
         self.stages = stages(self.dockerfile)
 
     def test_every_runtime_base_copies_license_files_and_notice(self):
-        # config, messaging, api, and plugins inherit from cluster-base.
+        # config inherits from cluster-base. messaging, api, and plugins get
+        # cluster-base's /licenses through service-files and service-base.
         for stage in ("cluster-base", "takserver-database-setup", "takserver-ignite"):
             with self.subTest(stage=stage):
                 self.assertIn(TAK_LICENSE_COPY, self.stages[stage])
                 self.assertIn("COPY NOTICE.md /licenses/NOTICE.md", self.stages[stage])
-        for stage in ("takserver-config", "takserver-messaging", "takserver-api", "takserver-plugins"):
+        self.assertIn("FROM cluster-base AS takserver-config", self.dockerfile)
+        self.assertIn("FROM cluster-base AS service-files", self.dockerfile)
+        self.assertIn("        /licenses \\\n", self.stages["service-files"])
+        self.assertIn("COPY --from=service-files /service-root/ /", self.stages["service-base"])
+        for stage in ("takserver-messaging", "takserver-api", "takserver-plugins"):
             with self.subTest(stage=stage):
-                self.assertIn(f"FROM cluster-base AS {stage}", self.dockerfile)
+                self.assertIn(f"FROM service-base AS {stage}", self.dockerfile)
 
     def test_every_image_declares_its_license(self):
         for stage in ("takserver-config", "takserver-messaging", "takserver-api",

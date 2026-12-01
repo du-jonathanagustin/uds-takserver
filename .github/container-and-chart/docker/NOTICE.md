@@ -57,6 +57,20 @@ on the dates below as follows:
   HTTP access log's async appender and logger into the `api` profile, where
   the appender they wrap is defined. Before the change every other service
   had an async appender with nothing attached.
+- Every image except `takserver-config` runs on a base with no shell and
+  carries BusyBox, unmodified, for the shell and the few commands its start
+  scripts and probes run. It is the `busybox-static` package from the Debian
+  package repository the Docker Hardened Images base uses. BusyBox is licensed
+  GPL-2.0-only. Its source is the `busybox` source package at the version the
+  image's `/var/lib/dpkg/status.d/busybox-static` records. Those images also
+  add `port-open`, a short script from this repository. The copies of
+  `api-readiness.sh`, `messaging-readiness.sh` and
+  `generic-cluster-database-configuration.sh` in them call it where the
+  originals call `nc -z`, and the last one calls BusyBox's `wget` where the
+  original calls `curl`.
+- `takserver-ignite` also carries `bash` (GPL-3.0-or-later) and `libtinfo6`
+  (MIT), unmodified, from the same package repository, because Ignite's
+  launcher is written for bash. Their versions are recorded the same way.
 - The image adds `api-readiness.sh`, a Prometheus JMX exporter and its
   configuration, a seed `UserAuthenticationFile.xml`, and
   `publish-cert-configmap.sh`. It does not change other upstream files.

@@ -83,7 +83,15 @@ def verify_ambient_namespace(namespace):
 
 def build_takserver_probe_pod(image, api_pod_ip, namespace="takserver", name=DEFAULT_PROBE_SA):
     """Build a Pepr-compliant probe pod claiming Postgres NetworkPolicy labels under an unauthorized SA."""
+    # Both probes read "no answer" as denied, so a missing tool would read as
+    # denied too. Refuse to run without them.
     script = f"""set -euo pipefail
+for tool in ncat curl; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "PROBE BROKEN: the probe image has no $tool, so nothing was tested" >&2
+    exit 2
+  fi
+done
 pg_bytes="$( (printf '\\x00\\x00\\x00\\x08\\x04\\xd2\\x16\\x2f' | ncat -w 5 takserver-postgresql 5432 2>/dev/null || true) | wc -c | tr -d '[:space:]' )"
 if [ "${{pg_bytes}}" -gt 0 ]; then
   echo "BREACH: unauthorized SA {name} received ${{pg_bytes}} bytes from takserver-postgresql:5432" >&2
@@ -345,12 +353,14 @@ def verify_admission_policies(has_cloudtak=False):
 def main():
     verify_ambient_namespace("takserver")
 
-    api_image = kubectl(
-        "get", "deploy", "takserver-api", "-n", "takserver",
-        "-o", "jsonpath={.spec.template.spec.containers[?(@.name=='takserver-api')].image}",
+    # The probe needs bash, ncat and curl. The takserver-config image has
+    # them; the API image runs on a base with no shell.
+    probe_image = kubectl(
+        "get", "deploy", "takserver-config", "-n", "takserver",
+        "-o", "jsonpath={.spec.template.spec.containers[?(@.name=='takserver-config')].image}",
     ).stdout.strip()
-    if not api_image:
-        raise RuntimeError("could not resolve takserver-api container image")
+    if not probe_image:
+        raise RuntimeError("could not resolve takserver-config container image")
 
     api_pod_ip = kubectl(
         "get", "pods", "-n", "takserver", "-l", "app=takserver-api",
@@ -359,7 +369,7 @@ def main():
     if not api_pod_ip:
         raise RuntimeError("could not resolve running takserver-api pod IP")
 
-    tak_probe = build_takserver_probe_pod(api_image, api_pod_ip)
+    tak_probe = build_takserver_probe_pod(probe_image, api_pod_ip)
     run_probe_pod("takserver", DEFAULT_PROBE_SA, tak_probe)
 
     cloudtak_pkg = kubectl("get", "package", "cloudtak", "-n", "cloudtak", check=False)

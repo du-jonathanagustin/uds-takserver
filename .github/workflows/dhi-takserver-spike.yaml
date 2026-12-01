@@ -44,6 +44,8 @@ jobs:
     env:
       BUILDER_IMAGE: ${{ inputs.builder_image || 'dhi.io/eclipse-temurin:17-jdk-debian13-dev' }}
       RUNTIME_IMAGE: ${{ inputs.runtime_image || 'dhi.io/eclipse-temurin:17-jdk-debian13-dev' }}
+      # The api, messaging and plugins images run on this one (ADR 0028).
+      SERVICE_RUNTIME_IMAGE: dhi.io/eclipse-temurin:17-debian13@sha256:37a2b2d6b17fa42897b0b2f199d7b071fbe77526901891e32620d868daca8a6f
       TAG: dhi-spike-${{ matrix.arch }}
     steps:
       - name: Checkout
@@ -73,7 +75,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for ref in "$BUILDER_IMAGE" "$RUNTIME_IMAGE"; do
+          for ref in "$BUILDER_IMAGE" "$RUNTIME_IMAGE" "$SERVICE_RUNTIME_IMAGE"; do
             echo "== $ref"
             docker buildx imagetools inspect "$ref" | sed -n 1,12p
           done
@@ -93,6 +95,7 @@ jobs:
             --build-context "takserver-src=$src" \
             --build-arg "BUILDER_IMAGE=$BUILDER_IMAGE" \
             --build-arg "RUNTIME_IMAGE=$RUNTIME_IMAGE" \
+            --build-arg "SERVICE_RUNTIME_IMAGE=$SERVICE_RUNTIME_IMAGE" \
             --build-arg "UPSTREAM_SHA=$(git -C "$src" rev-parse HEAD)" \
             --build-arg "UPSTREAM_TREE=$(git -C "$src" rev-parse 'HEAD^{tree}')" \
             --tag "dhi-spike/takserver-api:$TAG" \
@@ -102,10 +105,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm --entrypoint bash "dhi-spike/takserver-api:$TAG" -c '
+          # The API image has BusyBox's shell and no curl, openssl or ncat.
+          docker run --rm --entrypoint sh "dhi-spike/takserver-api:$TAG" -c '
             set -e
             java -version
-            command -v keytool curl nc ps openssl
-            openssl version
-            ls -l /takserver.war /takserver-api-cluster.sh
+            java --list-modules | grep -c . | sed "s/^/java modules: /"
+            for tool in keytool jcmd jstack jmap; do
+              if command -v "$tool" >/dev/null 2>&1; then echo "has $tool"; else echo "no $tool"; fi
+            done
+            busybox | head -n 1
+            ls -l /bin/ /usr/bin/ | head -n 60
+            ls /var/lib/dpkg/status.d 2>/dev/null | head -n 80
+            ls -l /takserver.war /takserver-api-cluster.sh /api-readiness.sh
+            ! port-open 1 127.0.0.1 9
             id'

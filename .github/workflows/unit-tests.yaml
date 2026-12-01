@@ -174,7 +174,7 @@ jobs:
       # The image build itself runs "git apply --check" on each patch against
       # the pinned source. These check what each patch is allowed to change.
       - name: TAK source patches
-        run: python3 -B -m unittest tests.test_dependency_security_patch tests.test_mission_route_patch tests.test_image_license_notices tests.test_patch_ledger -v
+        run: python3 -B -m unittest tests.test_dependency_security_patch tests.test_mission_route_patch tests.test_image_license_notices tests.test_patch_ledger tests.test_service_images -v
 
       - name: CoreConfig cache listener
         run: python3 -B -m unittest tests.test_cacheconfig_patch -v
