@@ -656,6 +656,36 @@ class OwnedResourceCleanup(unittest.TestCase):
                 if owned: self.assertNotIn('atak-demo-adb', calls)
                 else: self.assertIn('atak-demo-adb', calls)
 
+    def test_peer_pin_is_the_leaf_the_streaming_port_serves(self):
+        # The certificate job reissues takserver.jks with the gateway's host
+        # name and leaves takserver.pem as first issued. Pinning takserver.pem
+        # made the observer reject the server with "deployment leaf mismatch".
+        source = (ROOT/'atak/ci/interoperability.sh').read_text()
+        self.assertIn("jsonpath={.data.takserver\\.jks}", source)
+        self.assertNotIn("jsonpath={.data.takserver\\.pem}", source)
+        self.assertIn('-passin env:STORE_PASS', source)
+        self.assertNotIn('-passin pass:', source)
+        self.assertIn("""test "$(grep -c 'BEGIN CERTIFICATE' "${work}/server.pem")" = 1""", source)
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            def run(*command, **env):
+                return subprocess.run(command, cwd=work, env=dict(os.environ, **env), check=True, capture_output=True, text=True)
+            for name in ('first', 'served'):
+                run('openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=takserver',
+                    '-addext', 'subjectAltName=DNS:' + name, '-keyout', name + '.key', '-out', name + '.pem')
+            run('openssl', 'pkcs12', '-export', '-in', 'served.pem', '-inkey', 'served.key', '-certfile', 'first.pem',
+                '-name', 'takserver', '-out', 'server.p12', '-passout', 'env:STORE_PASS', STORE_PASS='store-pass')
+            # The same extraction the script runs.
+            run('openssl', 'pkcs12', '-in', 'server.p12', '-clcerts', '-nokeys', '-passin', 'env:STORE_PASS',
+                '-out', 'server.pem', STORE_PASS='store-pass')
+            def pin(path):
+                der = subprocess.run(['openssl', 'x509', '-in', path, '-outform', 'DER'],
+                                     cwd=work, check=True, capture_output=True).stdout
+                return hashlib.sha256(der).hexdigest()
+            self.assertEqual((work/'server.pem').read_text().count('BEGIN CERTIFICATE'), 1)
+            self.assertEqual(pin('server.pem'), pin('served.pem'))
+            self.assertNotEqual(pin('server.pem'), pin('first.pem'))
+
     def test_environment_and_owned_identity_are_explicit_through_nested_driver(self):
         source = (ROOT/'atak/ci/interoperability.sh').read_text()
         self.assertIn('export DOMAIN="${domain}" DEVICE_GROUP="${DEVICE_GROUP:-Operators}"', source)

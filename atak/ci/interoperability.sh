@@ -76,8 +76,22 @@ for item in client.pem client.key ca.pem; do
   test -s "${work}/${item}"
 done
 # Authenticated deployment data is the pin authority, never the TLS wire.
-k get secret takserver-certs -n takserver -o 'jsonpath={.data.takserver\.pem}' | base64 -d > "${work}/server.pem"
+# The leaf comes from takserver.jks, the keystore the streaming port serves.
+# When the streaming gateway is named, the certificate job reissues that
+# keystore with the gateway's host name and leaves takserver.pem as first
+# issued, so takserver.pem is not the certificate a peer is shown. The
+# keystore is PKCS#12; openssl reads it with the keystore passphrase, passed
+# in the environment and never on a command line.
+k get secret takserver-certs -n takserver -o 'jsonpath={.data.takserver\.jks}' | base64 -d > "${work}/server.p12"
+test -s "${work}/server.p12"
+STORE_PASS="$(k get secret takserver-keystore -n takserver -o 'jsonpath={.data.CAPASS}' | base64 -d)"
+test -n "${STORE_PASS}"
+STORE_PASS="${STORE_PASS}" openssl pkcs12 -in "${work}/server.p12" -clcerts -nokeys -passin env:STORE_PASS \
+  -out "${work}/server.pem" 2>/dev/null
+unset STORE_PASS
+test "$(grep -c 'BEGIN CERTIFICATE' "${work}/server.pem")" = 1
 openssl x509 -in "${work}/server.pem" -outform DER | sha256sum | cut -d ' ' -f 1 > "${work}/pin"
+grep -Eqx '[0-9a-f]{64}' "${work}/pin"
 python3 takx/mission-package/build_fixture.py --output "${work}/scenario.dpk" >/dev/null
 }
 # Bootstrap has its own aggregate deadline, including controller admission,
