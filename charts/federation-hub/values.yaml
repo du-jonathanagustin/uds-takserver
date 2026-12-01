@@ -1,8 +1,8 @@
 # Copyright 2026 uds-takserver authors
 # SPDX-License-Identifier: GPL-3.0-only
 
-# Federation Hub. No Zarf package deploys this chart yet, and its image is not
-# published (issue #998).
+# Federation Hub. fedhub/zarf.yaml packages this chart with its image, which
+# the fedhub-image workflow publishes. See docs/federation-hub.md.
 
 domain: "###ZARF_VAR_DOMAIN###"
 

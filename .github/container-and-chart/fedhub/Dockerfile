@@ -11,8 +11,8 @@
 # The builder runs upstream's own packaging task,
 # :takserver-package:federation-hub:constructFedhubDockerZip, and the runtime
 # stage takes the jars and default configuration from what that task produced.
-# The fedhub-image workflow publishes the image from main. No Zarf package
-# deploys it yet; charts/federation-hub installs it.
+# The fedhub-image workflow publishes the image from main. fedhub/zarf.yaml
+# packages it with charts/federation-hub.
 #
 # Both stages use the Temurin 17 image the TAK Server images use, pinned by
 # the same digest. dhi.io needs a registry login to pull.

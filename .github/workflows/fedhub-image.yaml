@@ -14,6 +14,7 @@ on:
     paths:
       - .github/container-and-chart/fedhub/**
       - charts/federation-hub/**
+      - fedhub/**
       - .github/container-and-chart/docker/maven-central-mirror.init.gradle
       - .github/workflows/fedhub-image.yaml
   push:
@@ -123,6 +124,26 @@ jobs:
         if: matrix.arch == 'amd64'
         shell: bash
         run: ./charts/federation-hub/ci/matrix.sh fedhub-ci/takserver-federation-hub "${TAG}"
+
+      # The Zarf package, on the same cluster after `zarf init`. It carries
+      # the published image, so this checks the package definition and the
+      # deploy order, not the image built above.
+      - name: Install UDS CLI
+        if: matrix.arch == 'amd64'
+        uses: ./.github/actions/install-uds-cli
+        with:
+          # renovate: datasource=github-tags depName=defenseunicorns/uds-cli versioning=semver
+          version: v0.42.0
+
+      - name: Create and deploy the Federation Hub package
+        if: matrix.arch == 'amd64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          uds zarf tools download-init -o "${RUNNER_TEMP}"
+          uds zarf init --confirm --components='' "${RUNNER_TEMP}"/zarf-init-amd64-*.tar.zst
+          uds zarf package create fedhub -o "${RUNNER_TEMP}" --confirm --skip-sbom -a amd64
+          ./fedhub/ci/deploy-test.sh "${RUNNER_TEMP}"/zarf-package-federation-hub-amd64-*.tar.zst
 
       - name: Log in to GHCR
         if: env.PUBLISH == 'true'

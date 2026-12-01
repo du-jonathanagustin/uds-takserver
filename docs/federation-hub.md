@@ -8,7 +8,7 @@ The Federation Hub is the part of TAK Server that joins separate TAK Servers tog
 | --- | --- | --- |
 | Image | [`.github/container-and-chart/fedhub/`](../.github/container-and-chart/fedhub/) | Built for amd64 and arm64 and published as `ghcr.io/jonathanagustin/uds-takserver/takserver-federation-hub` |
 | Chart | [`charts/federation-hub/`](../charts/federation-hub/) | Available from source. Deploys the hub with an optional UDS `Package` |
-| Zarf package | none | Not written yet. The chart is not part of the `takserver` package or bundle |
+| Zarf package | [`fedhub/zarf.yaml`](../fedhub/zarf.yaml) | Carries the chart and the image. It is a separate package and is not in the `takserver` bundle |
 
 ## How the hub works
 
@@ -16,6 +16,21 @@ The Federation Hub is the part of TAK Server that joins separate TAK Servers tog
 - **Federates are identified by their certificate authority (CA).** A federate connects with a client certificate. The hub reads the certificate chain and puts the federate in the group of the CA that issued it, so the client must present its certificate and the CA certificate.
 - **A policy is a graph.** Each node is a CA group and each edge allows traffic one way. With an edge from A to B, A's traffic reaches B and B's does not reach A.
 - **Ports.** 9102 is federation protocol version 2. 9101 is version 1, which upstream has deprecated and the chart leaves off. 9100 is the admin interface, which also requires a client certificate.
+
+## Deploy the package
+
+Create the package from a checkout, deploy it to a cluster with UDS Core, then create the two Secrets the hub reads:
+
+```bash title="Create and deploy the Federation Hub package"
+uds zarf package create fedhub --confirm
+uds zarf package deploy zarf-package-federation-hub-*.tar.zst --confirm
+```
+
+- **Deploy first, then create the Secrets**, in the `federation-hub` namespace. Zarf puts its image pull secret only in a namespace it creates, so a namespace made beforehand cannot pull the image. The pod waits for the Secrets and starts when they exist. They are described under [Deploy the chart](#deploy-the-chart).
+- **`DOMAIN`** sets the gateway domain, as in the `takserver` package.
+- **Any chart value** can be set under `chartOverrides.federation-hub` in a values file passed with `--values`.
+
+[`fedhub/ci/deploy-test.sh`](../fedhub/ci/deploy-test.sh) deploys the package with throwaway certificates in that order and checks the hub's admin API. CI runs it on a k3d cluster after `zarf init`.
 
 ## Deploy the chart
 
@@ -67,6 +82,6 @@ See [Licensing and export](licensing.md) for the project as a whole.
 
 ## Not done
 
-- A Zarf package and bundle entry for the hub.
+- A bundle entry for the hub, and a published copy of its Zarf package. The package is created from this repository.
 - Single sign-on for the admin interface. It uses client certificates only.
 - Federation protocol version 1 has not been tested.

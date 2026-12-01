@@ -1,0 +1,52 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# yaml-language-server: $schema=https://raw.githubusercontent.com/zarf-dev/zarf/main/zarf.schema.json
+#
+# Optional TAK Federation Hub. It is a separate package: the hub joins
+# separate TAK Servers and is not part of a single TAK Server deployment, so
+# the takserver package and bundle do not carry it. See docs/federation-hub.md.
+#
+#   uds zarf package create fedhub --confirm
+#   uds zarf package deploy zarf-package-federation-hub-*.tar.zst --confirm
+#
+# Deploy the package, then create the two Secrets the chart reads in the
+# federation-hub namespace; the page above lists their keys. Zarf puts its
+# image pull secret only in a namespace it creates, so a namespace made
+# beforehand could not pull the image. The pod waits for the Secrets and
+# starts when they exist, which is why the chart is not waited on here.
+kind: ZarfPackageConfig
+metadata:
+  name: federation-hub
+  description: TAK Federation Hub on UDS Core. Joins separate TAK Servers under a federation policy.
+  version: dev
+
+# Beta. See values.yaml.
+values:
+  files:
+    - values.yaml
+
+variables:
+  - name: DOMAIN
+    description: Domain suffix for the passthrough gateway hosts. The hub is published as fedhub.<DOMAIN> and its admin interface as fedhub-admin.<DOMAIN>.
+    default: uds.dev
+
+components:
+  - name: federation-hub
+    description: The Federation Hub Deployment, its volume, and its UDS Package
+    required: true
+    charts:
+      - name: federation-hub
+        localPath: ../charts/federation-hub
+        version: 0.1.0
+        namespace: federation-hub
+        noWait: true
+        values:
+          - sourcePath: .global.domain
+            targetPath: .domain
+          - sourcePath: .chartOverrides.federation-hub
+            targetPath: .
+    # Tag as published by the fedhub-image workflow. It is literal because
+    # Zarf parses image references before it applies variables.
+    images:
+      - ghcr.io/jonathanagustin/uds-takserver/takserver-federation-hub:5.7-RELEASE-14

@@ -6,7 +6,7 @@
 Builds the TAK Server Federation Hub from the `upstream/takserver` submodule
 (issue #998). The `fedhub-image` workflow publishes it from `main` as
 `ghcr.io/jonathanagustin/uds-takserver/takserver-federation-hub`, for amd64 and
-arm64. No Zarf package deploys it yet.
+arm64. [`fedhub/zarf.yaml`](../../../fedhub/zarf.yaml) packages it with the chart.
 
 ## Build and test
 

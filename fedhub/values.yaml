@@ -1,0 +1,18 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Package values for the Federation Hub package. The domain default is the
+# DOMAIN variable's placeholder, so `--set DOMAIN=` or a bundle's
+# uds-config.yaml still decides it.
+global:
+  domain: "###ZARF_VAR_DOMAIN###"
+# Any value of charts/federation-hub, for example:
+#   chartOverrides:
+#     federation-hub:
+#       federation:
+#         host: hub
+#       remoteHubs:
+#         - host: fedhub.other.example
+#           port: 9102
+chartOverrides:
+  federation-hub: {}

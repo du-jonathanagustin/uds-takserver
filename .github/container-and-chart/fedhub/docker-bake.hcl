@@ -3,7 +3,7 @@
 
 # Federation Hub image, built from the upstream/takserver submodule. The
 # fedhub-image workflow publishes it from main, one image per architecture
-# joined under the release tag. No Zarf package deploys it yet.
+# joined under the release tag. fedhub/zarf.yaml packages it.
 #
 #   sha="$(git -C upstream/takserver rev-parse HEAD)"
 #   tree="$(git -C upstream/takserver rev-parse 'HEAD^{tree}')"
