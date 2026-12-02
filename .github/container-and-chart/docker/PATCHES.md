@@ -37,12 +37,12 @@ changes are: no host name check on the client side, and a method that
 replaces the truststore of a running server.
 
 The Federation Hub image (`../fedhub/Dockerfile`) builds from the same source
-and applies `dependency-security-updates.patch` and
-`netty-openssl-classes.patch` from this directory: the hub compiles
-`takserver-fig-core`, where the three Netty classes are. It does not apply the
-others. Most change TAK Server code the hub does not use.
-`transitive-library-floors.patch` changes the build file both share, and the
-hub's build has not been tested with it.
+and applies `dependency-security-updates.patch`,
+`netty-openssl-classes.patch` and `transitive-library-floors.patch` from this
+directory: the hub compiles `takserver-fig-core`, where the three Netty
+classes are, and the version override in `src/build.gradle` covers its
+subprojects too. It does not apply the others, which change TAK Server code
+the hub does not use.
 
 ## What a version patch cannot fix
 

@@ -127,6 +127,7 @@ class DependencySecurityPatchTests(unittest.TestCase):
 
 
 NETTY_PATCH = DOCKER / "netty-openssl-classes.patch"
+FLOORS_PATCH = DOCKER / "transitive-library-floors.patch"
 LOGBACK_PATCH = DOCKER / "logback-access-appender.patch"
 NETTY_DIR = "src/takserver-fig-core/src/main/java/io/netty/handler/ssl/"
 
@@ -197,7 +198,8 @@ class FederationHubTests(unittest.TestCase):
 
     def test_the_hub_build_applies_the_one_copy_of_the_patch(self):
         self.assertIn(
-            "COPY --from=tak-build-support dependency-security-updates.patch netty-openssl-classes.patch /tmp/",
+            "COPY --from=tak-build-support dependency-security-updates.patch netty-openssl-classes.patch"
+            " transitive-library-floors.patch /tmp/",
             self.dockerfile,
         )
         self.assertIn("apply --check /tmp/dependency-security-updates.patch", self.dockerfile)
@@ -207,7 +209,7 @@ class FederationHubTests(unittest.TestCase):
         self.assertLess(self.dockerfile.index("apply --check"), self.dockerfile.index("./gradlew --no-daemon"))
 
     def test_the_hub_build_checks_exactly_the_files_the_patch_changes(self):
-        for path in (SOURCE, UNIT_TEST, *files_in(NETTY_PATCH)):
+        for path in (SOURCE, UNIT_TEST, *files_in(NETTY_PATCH), *files_in(FLOORS_PATCH)):
             self.assertIn(path, self.dockerfile)
 
     def test_the_hub_gets_the_netty_classes_patch_because_it_compiles_them(self):
@@ -222,6 +224,15 @@ class FederationHubTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/fedhub-image.yaml").read_text(encoding="utf-8")
         self.assertEqual(workflow.count(".github/container-and-chart/docker/netty-openssl-classes.patch"), 2)
 
+    def test_the_hub_gets_the_library_floors_because_the_override_covers_its_subprojects(self):
+        netty = self.dockerfile.index("apply --check /tmp/netty-openssl-classes.patch")
+        floors = self.dockerfile.index("apply --check /tmp/transitive-library-floors.patch")
+        self.assertLess(netty, floors)
+        self.assertLess(floors, self.dockerfile.index("./gradlew --no-daemon"))
+        self.assertIn("`transitive-library-floors.patch`", (self.fedhub / "NOTICE.md").read_text(encoding="utf-8"))
+        workflow = (ROOT / ".github/workflows/fedhub-image.yaml").read_text(encoding="utf-8")
+        self.assertEqual(workflow.count(".github/container-and-chart/docker/transitive-library-floors.patch"), 2)
+
     def test_the_hub_notice_and_the_ledger_say_so(self):
         self.assertIn("`dependency-security-updates.patch`", (self.fedhub / "NOTICE.md").read_text(encoding="utf-8"))
         self.assertIn("../fedhub/Dockerfile", (DOCKER / "PATCHES.md").read_text(encoding="utf-8"))
@@ -229,9 +240,6 @@ class FederationHubTests(unittest.TestCase):
     def test_a_patch_change_rebuilds_the_hub_image(self):
         workflow = (ROOT / ".github/workflows/fedhub-image.yaml").read_text(encoding="utf-8")
         self.assertEqual(workflow.count(".github/container-and-chart/docker/dependency-security-updates.patch"), 2)
-
-
-FLOORS_PATCH = DOCKER / "transitive-library-floors.patch"
 
 
 class TransitiveFloorTests(unittest.TestCase):

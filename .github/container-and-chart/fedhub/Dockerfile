@@ -71,14 +71,21 @@ RUN test -n "${UPSTREAM_SHA}" && test -n "${UPSTREAM_TREE}" \
 # netty-openssl-classes.patch goes with it. The version patch raises Netty to
 # 4.1.137, and the hub compiles takserver-fig-core, which carries its own
 # copies of three Netty TLS classes that do not compile against it. The patch
-# brings those three to 4.1.137. The remaining TAK Server patches change
-# server code the hub does not use and are not applied here.
-COPY --from=tak-build-support dependency-security-updates.patch netty-openssl-classes.patch /tmp/
+# brings those three to 4.1.137.
+#
+# transitive-library-floors.patch adds Bouncy Castle 1.70 and JUnit 4.13.1 to
+# the version override in src/build.gradle, which covers every subproject,
+# the hub's included. The remaining TAK Server patches change server code the
+# hub does not use and are not applied here.
+COPY --from=tak-build-support dependency-security-updates.patch netty-openssl-classes.patch transitive-library-floors.patch /tmp/
 RUN git -C /src -c apply.whitespace=nowarn apply --check /tmp/dependency-security-updates.patch \
     && git -C /src -c apply.whitespace=nowarn apply /tmp/dependency-security-updates.patch \
     && git -C /src -c apply.whitespace=nowarn apply --check /tmp/netty-openssl-classes.patch \
     && git -C /src -c apply.whitespace=nowarn apply /tmp/netty-openssl-classes.patch \
+    && git -C /src -c apply.whitespace=nowarn apply --check /tmp/transitive-library-floors.patch \
+    && git -C /src -c apply.whitespace=nowarn apply /tmp/transitive-library-floors.patch \
     && test "$(git -C /src diff --name-only)" = "$(printf '%s\n' \
+        src/build.gradle \
         src/gradle.properties \
         src/takserver-core/src/test/java/tak/server/KMLMissionServletTests.java \
         src/takserver-fig-core/src/main/java/io/netty/handler/ssl/OpenSslServerContext.java \

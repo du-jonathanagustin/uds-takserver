@@ -56,6 +56,12 @@ the source that task builds from on 2026-12-01:
   `src/takserver-fig-core/src/main/java/io/netty/handler/ssl/`, which the
   hub's jars include. It brings them from Netty 4.1.130 to Netty 4.1.137 and
   keeps the changes TAK Server made to them. Netty is licensed Apache-2.0.
+- `transitive-library-floors.patch`, also the same file the TAK Server image
+  applies, changes `src/build.gradle`. It adds Bouncy Castle
+  (`bcprov-jdk15on`, `bcpkix-jdk15on`) 1.70 and JUnit 4.13.1 to the version
+  override that file already has, so the build uses those releases where
+  other libraries ask for older ones. The project made this change on
+  2026-12-02.
 
 The uds-takserver project added one file on 2026-11-30:
 
