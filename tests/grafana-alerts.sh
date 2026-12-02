@@ -218,19 +218,32 @@ if [[ "${rules_ok}" -ne 1 ]]; then
 fi
 echo "Prometheus /api/v1/rules lists the TAK alerts"
 
+# The server gauge has to describe the certificate the streaming port serves.
+# The chart issues that one into takserver.jks; takserver.pem keeps the
+# certificate TAK's scripts first issued, with a different expiry.
+k get secret takserver-certs -n takserver -o 'jsonpath={.data.takserver\.jks}' | base64 -d > "${work}/server.p12"
+STORE_PASS="$(k get secret takserver-keystore -n takserver -o 'jsonpath={.data.CAPASS}' | base64 -d)"
+served_not_after="$(STORE_PASS="${STORE_PASS}" openssl pkcs12 -in "${work}/server.p12" -clcerts -nokeys \
+  -passin env:STORE_PASS 2>/dev/null | openssl x509 -noout -enddate | cut -d = -f 2)"
+unset STORE_PASS
+rm -f "${work}/server.p12"
+served_epoch="$(date -u -d "${served_not_after}" +%s)"
+
 expiry_ok=0
 for _ in $(seq 1 18); do
   code="$(curl -sS -G -o out/prometheus-certificates.json -w '%{http_code}' --max-time 20 \
     "http://127.0.0.1:9091/api/v1/query" \
     --data-urlencode 'query=tak_certificate_not_after_seconds{namespace="takserver"}' || true)"
-  if [[ "${code}" == "200" ]] && python3 - <<'PY'
+  if [[ "${code}" == "200" ]] && SERVED_EPOCH="${served_epoch}" python3 - <<'PY'
 import json
 import math
+import os
 import sys
 result = json.load(open("out/prometheus-certificates.json")).get("data", {}).get("result", [])
-certificates = {row.get("metric", {}).get("certificate") for row in result
+certificates = {row.get("metric", {}).get("certificate"): float(row["value"][1]) for row in result
                 if math.isfinite(float(row["value"][1])) and float(row["value"][1]) > 0}
-sys.exit(0 if certificates == {"ca", "server"} else 1)
+ok = set(certificates) == {"ca", "server", "web"} and certificates["server"] == float(os.environ["SERVED_EPOCH"])
+sys.exit(0 if ok else 1)
 PY
   then
     expiry_ok=1
@@ -239,10 +252,10 @@ PY
   sleep 10
 done
 if [[ "${expiry_ok}" -ne 1 ]]; then
-  echo "TAK CA and server certificate expiry metrics were not scraped" >&2
+  echo "TAK CA, server and web certificate expiry metrics were not scraped, or the server one is not the served certificate's (${served_epoch})" >&2
   exit 1
 fi
-echo "Prometheus scraped the TAK CA and passthrough server expiry timestamps"
+echo "Prometheus scraped the TAK CA, served streaming certificate and web certificate expiry timestamps"
 
 scrape_ok=0
 for _ in $(seq 1 30); do

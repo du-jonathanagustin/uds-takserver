@@ -42,6 +42,9 @@ fi
 pass="${CAPASS}"
 alias_name=takserver-web
 usage=serverAuth
+# The certificate in each keystore is also published without its key, as the
+# leaf followed by the CA, so tak-health can report when it expires.
+public_name=takserver-web.pem
 if [[ -n "${STREAM_TLS_HOST:-}" ]]; then
   if [[ ! "${STREAM_TLS_HOST}" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)+$ ]]; then
     echo "Invalid streaming TLS hostname" >&2
@@ -49,6 +52,9 @@ if [[ -n "${STREAM_TLS_HOST:-}" ]]; then
   fi
   key_name=takserver.jks
   alias_name=takserver
+  # takserver.pem stays the certificate TAK's scripts first issued, so the
+  # streaming certificate has its own name.
+  public_name=takserver-stream.pem
   usage=serverAuth,clientAuth
 fi
 
@@ -119,8 +125,30 @@ current_keystore() {
     | tr ',' '\n' | sed 's/^[[:space:]]*//' | grep -Fx "DNS:${fqdn}" >/dev/null
 }
 
+# Write the leaf in OpenSSL's PEM layout, then the CA. keytool's own PEM
+# output differs between JDKs, and the comparison below is on the bytes.
+public_pem() {
+  openssl x509 -in "$1" -out "${work}/public.pem"
+  cat "${work}/ca.pem" >> "${work}/public.pem"
+  base64 -w 0 "${work}/public.pem"
+}
+
 if [[ -n "${stored}" ]] && current_keystore; then
   echo "${key_name} already has a current certificate for ${fqdn}"
+  # A keystore issued before this file was published has no public copy yet.
+  wanted="$(public_pem "${work}/existing.pem")"
+  if [[ "$(field "${public_name}" || true)" != "${wanted}" ]]; then
+    printf '{"binaryData": {"%s": "%s"}}' "${public_name}" "${wanted}" > "${work}/patch.json"
+    code="$(api_curl -o "${work}/resp" -w '%{http_code}' --cacert "${ca}" \
+      -H "Authorization: Bearer ${token}" \
+      -H "Content-Type: application/merge-patch+json" \
+      -X PATCH --data-binary @"${work}/patch.json" "${api}")"
+    if [[ "${code}" != "200" ]]; then
+      echo "ConfigMap cert-migration patch returned HTTP ${code}" >&2
+      exit 1
+    fi
+    echo "Added ${public_name} to ConfigMap cert-migration"
+  fi
   exit 0
 fi
 echo "Issuing ${key_name}: the keystore is missing, unreadable, expires soon, or does not match the CA and Service"
@@ -169,7 +197,9 @@ keytool -importkeystore -noprompt \
   -destkeystore "${work}/web.jks" -deststoretype PKCS12 \
   -deststorepass "${pass}" -destkeypass "${pass}" -alias "${alias_name}"
 
-printf '{"binaryData": {"%s": "%s"}}' "${key_name}" "$(base64 -w 0 "${work}/web.jks")" > "${work}/patch.json"
+printf '{"binaryData": {"%s": "%s", "%s": "%s"}}' \
+  "${key_name}" "$(base64 -w 0 "${work}/web.jks")" \
+  "${public_name}" "$(public_pem "${work}/web.pem")" > "${work}/patch.json"
 code="$(api_curl -o "${work}/resp" -w '%{http_code}' --cacert "${ca}" \
   -H "Authorization: Bearer ${token}" \
   -H "Content-Type: application/merge-patch+json" \
@@ -178,5 +208,5 @@ if [[ "${code}" != "200" ]]; then
   echo "ConfigMap cert-migration patch returned HTTP ${code}" >&2
   exit 1
 fi
-echo "Added ${key_name} for ${fqdn} to ConfigMap cert-migration"
+echo "Added ${key_name} and ${public_name} for ${fqdn} to ConfigMap cert-migration"
 # @lulaEnd 1d49897a-a738-5e02-b561-715b77ff099b

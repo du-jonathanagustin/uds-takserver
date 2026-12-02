@@ -248,6 +248,56 @@ class WebCertificateTests(unittest.TestCase):
             run(['openssl', 'verify', '-CAfile', str(self.ca), '-purpose', 'sslserver',
                  '-verify_hostname', name, str(cert)])
 
+    def leaf(self, pem):
+        return subprocess.run(['openssl', 'x509', '-outform', 'DER'], input=pem, check=True,
+                              capture_output=True).stdout
+
+    def published(self, api, name):
+        """The certificates in a published file, leaf first, as DER."""
+        text = base64.b64decode(api.cm['binaryData'][name]).decode()
+        self.assertNotIn('PRIVATE KEY', text)
+        end = '-----END CERTIFICATE-----\n'
+        return [self.leaf((part + end).encode()) for part in text.split(end) if part.strip()]
+
+    def test_issued_certificates_are_published_without_their_keys(self):
+        ca = self.leaf(self.ca.read_bytes())
+        for host, name, alias in (('', 'takserver-web.pem', 'takserver-web'),
+                                  ('takserver-stream.fixture.test', 'takserver-stream.pem', 'takserver')):
+            with self.subTest(name=name):
+                api = self.api()
+                before = dict(api.cm['binaryData'])
+                result = self.execute(api, 'issue-web-cert.sh', stream_host=host)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                store = self.directory / 'issued.jks'
+                store.write_bytes(base64.b64decode(api.cm['binaryData'][KEY if not host else 'takserver.jks']))
+                served = self.leaf(run(['keytool', '-exportcert', '-rfc', '-alias', alias, '-keystore', str(store),
+                                        '-storepass', CAPASS]).stdout.encode())
+                self.assertEqual(self.published(api, name), [served, ca])
+                # Nothing TAK's own scripts issued is replaced.
+                for key, value in before.items():
+                    self.assertEqual(api.cm['binaryData'][key], value, key)
+                # The key material moves to the Secret; the public file stays
+                # where tak-health mounts it.
+                result = self.execute(api, 'split-key-material.sh', stream_host=host)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(self.published(api, name), [served, ca])
+
+    def test_a_current_keystore_gets_its_public_copy_once(self):
+        for location in ('ConfigMap', 'Secret'):
+            with self.subTest(location=location):
+                api = self.api(store=self.stores['current'], location=location)
+                self.assertNotIn('takserver-web.pem', api.cm['binaryData'])
+                for _ in range(2):
+                    result = self.execute(api, 'issue-web-cert.sh')
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                store = self.directory / 'current.jks'
+                store.write_bytes(base64.b64decode(self.stores['current']))
+                served = self.leaf(run(['keytool', '-exportcert', '-rfc', '-alias', 'takserver-web',
+                                        '-keystore', str(store), '-storepass', CAPASS]).stdout.encode())
+                self.assertEqual(self.published(api, 'takserver-web.pem')[0], served)
+                # The second run found the copy current and wrote nothing.
+                self.assertEqual(len(api.writes), 1)
+
     def test_current_keystore_is_preserved_in_both_locations(self):
         for location in ('ConfigMap', 'Secret'):
             with self.subTest(location=location):
@@ -303,7 +353,9 @@ class WebCertificateTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         result = self.execute(api, 'split-key-material.sh')
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(api.writes, [])
+        # The one write is the certificate without its key.
+        self.assertEqual([(path.rsplit('/', 1)[-1], sorted(body['binaryData'])) for path, body in api.writes],
+                         [('cert-migration', ['takserver-web.pem'])])
         self.assertEqual(base64.b64decode(api.secret['admin.pem']), b'preserve-admin')
 
     def test_reload_failure_is_retried_without_reissuing(self):

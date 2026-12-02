@@ -112,11 +112,21 @@ spec:
         - name: expiry-certs
           configMap:
             name: cert-migration
+            # takserver-stream.pem exists only with a streaming host, and a
+            # release from before issue-web-cert.sh published these files has
+            # neither until its next upgrade. Optional lets the pod start
+            # without them; a missing ca.pem or server file still reports
+            # tak_certificate_read_success 0.
+            optional: true
             items:
               - key: ca.pem
                 path: ca.pem
               - key: takserver.pem
                 path: takserver.pem
+              - key: takserver-stream.pem
+                path: takserver-stream.pem
+              - key: takserver-web.pem
+                path: takserver-web.pem
 ---
 apiVersion: v1
 kind: Service

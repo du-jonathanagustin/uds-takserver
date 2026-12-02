@@ -64,6 +64,31 @@ class CertificateMetricsTests(unittest.TestCase):
                 self.assertIn(f'tak_certificate_not_after_seconds{{certificate="ca"}} {ca_expiry}\n', body)
                 self.assertIn(f'tak_certificate_not_after_seconds{{certificate="server"}} {server_expiry}\n', body)
                 self.assertIn('tak_certificate_read_success{certificate="server"} 1\n', body)
+                # A release from before the chart published its own
+                # certificates has no web file. That is not a failed read.
+                self.assertNotIn('certificate="web"', body)
+
+                # With a streaming host the port serves the certificate the
+                # chart issued, not the one in takserver.pem.
+                for name, days in (("takserver-stream", "5"), ("takserver-web", "9")):
+                    subprocess.run([
+                        "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+                        "-keyout", str(key), "-out", str(work / f"{name}.pem"),
+                        "-days", days, "-subj", f"/CN={name}",
+                    ], check=True, capture_output=True)
+                with urlopen(url, timeout=2) as response:
+                    body = response.read().decode()
+                self.assertNotEqual(not_after("takserver-stream"), server_expiry)
+                self.assertIn('tak_certificate_not_after_seconds{certificate="server"} '
+                              f'{not_after("takserver-stream")}\n', body)
+                self.assertNotIn(f'{{certificate="server"}} {server_expiry}\n', body)
+                self.assertIn(f'tak_certificate_not_after_seconds{{certificate="web"}} {not_after("takserver-web")}\n', body)
+                self.assertIn('tak_certificate_read_success{certificate="web"} 1\n', body)
+                (work / "takserver-web.pem").write_text("not a certificate")
+                with urlopen(url, timeout=2) as response:
+                    self.assertIn('tak_certificate_read_success{certificate="web"} 0\n', response.read().decode())
+                (work / "takserver-stream.pem").unlink()
+                (work / "takserver-web.pem").unlink()
 
                 (work / "takserver.pem").write_text("not a certificate")
                 (work / "ca.pem").unlink()

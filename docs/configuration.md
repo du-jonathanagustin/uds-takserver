@@ -382,15 +382,25 @@ available or ready pod fires after ten minutes. A container that restarts more
 than three times in fifteen minutes raises a warning after five minutes.
 
 `tak-health` exposes `tak_certificate_not_after_seconds` and
-`tak_certificate_read_success` on `/metrics`. It reads only the public
-`ca.pem` and `takserver.pem` files projected from `cert-migration`, and receives
-no server private key or extra Kubernetes API permission. The latter PEM's
-first certificate is the generated server leaf used by the passthrough
-connectors on 8443, 8446 and 8089. The alerts fire after five minutes below
-30 days (warning) and 7 days (critical), including already expired certificates.
-A malformed or missing file raises `TAKCertificateReadFailed` instead of
-silently retaining an old expiry timestamp. Projected certificate updates are
-read on each scrape.
+`tak_certificate_read_success` on `/metrics`. It reads only public
+certificate files projected from `cert-migration`, and receives no server
+private key or extra Kubernetes API permission. The `certificate` label says
+which one:
+
+| Label | File | Certificate |
+| --- | --- | --- |
+| `ca` | `ca.pem` | The deploy-time CA. |
+| `server` | `takserver-stream.pem`, or `takserver.pem` while that file does not exist yet | The leaf the passthrough connectors on 8443, 8446 and 8089 serve. The chart issues that certificate itself for the streaming host name; `takserver.pem` keeps the one TAK's scripts first issued, which has a different expiry. |
+| `web` | `takserver-web.pem` | The leaf the 8447 web connector serves to the tenant gateway. |
+
+The certificate hook writes `takserver-stream.pem` and `takserver-web.pem`
+each time it issues or renews a keystore. A release installed before the hook
+wrote them gets them on its next upgrade; until then `server` reads
+`takserver.pem` and `web` is not reported. The alerts fire after five minutes
+below 30 days (warning) and 7 days (critical), including already expired
+certificates. A malformed file, or a missing `ca.pem` or server file, raises
+`TAKCertificateReadFailed` instead of silently retaining an old expiry
+timestamp. Projected certificate updates are read on each scrape.
 
 These metrics describe the generated certificate files. A custom connector
 keystore must be monitored separately if it uses another certificate. The

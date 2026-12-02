@@ -22,10 +22,22 @@ public class Health {
     metrics.append("# TYPE tak_certificate_not_after_seconds gauge\n");
     metrics.append("# HELP tak_certificate_read_success Whether the public certificate could be read.\n");
     metrics.append("# TYPE tak_certificate_read_success gauge\n");
-    for (String name : new String[] {"ca", "server"}) {
-      String file = name.equals("ca") ? "ca.pem" : "takserver.pem";
-      try (InputStream input = Files.newInputStream(dir.resolve(file))) {
-        // takserver.pem contains the leaf followed by the CA. Read the leaf.
+    // The streaming and web connectors serve certificates the chart issues
+    // itself and publishes as takserver-stream.pem and takserver-web.pem.
+    // Without a streaming host, TAK serves the certificate its own scripts
+    // issued, takserver.pem. A release from before those files were
+    // published has no takserver-web.pem, so that one is reported only
+    // when it is there.
+    String server = Files.exists(dir.resolve("takserver-stream.pem")) ? "takserver-stream.pem" : "takserver.pem";
+    String[][] certificates = {{"ca", "ca.pem"}, {"server", server}, {"web", "takserver-web.pem"}};
+    for (String[] certificate : certificates) {
+      String name = certificate[0];
+      Path file = dir.resolve(certificate[1]);
+      if (name.equals("web") && !Files.exists(file)) {
+        continue;
+      }
+      try (InputStream input = Files.newInputStream(file)) {
+        // Each file contains the leaf followed by the CA. Read the leaf.
         X509Certificate cert = (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(input);
         metrics.append("tak_certificate_not_after_seconds{certificate=\"").append(name)
           .append("\"} ").append(cert.getNotAfter().getTime() / 1000).append("\n");
