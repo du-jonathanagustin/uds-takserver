@@ -17,7 +17,7 @@ listed library is installed at exactly the listed version.
 
 | Library | Upstream | Image | Why | Remove when |
 | --- | --- | --- | --- | --- |
-| `node-forge` | 1.4.0 | 1.4.3 | 21 scanner findings, 8 critical or high. Used by `@tak-ps/node-p12` to read PKCS#12 files. | CloudTAK's lockfile has 1.4.3 or later. |
+| `node-forge` | 1.4.0 | 1.4.4 | 21 scanner findings, 8 critical or high, cleared by 1.4.3; 1.4.4 fixes GHSA-w73w-hhm4-q25p, published after it. Used by `@tak-ps/node-p12` to read PKCS#12 files. | CloudTAK's lockfile has 1.4.4 or later. |
 | `body-parser` | 2.3.0 | 2.4.0 | 1 high finding. Used by Express. | CloudTAK's lockfile has 2.4.0 or later. |
 | `request` > `form-data` | 2.3.3 | 2.5.6 | 2 findings, both critical or high. | `request` is gone from the tree, or the lockfile has 2.5.6 or later. |
 | `request` > `qs` | 6.5.5 | 6.16.1 | 2 findings, neither critical nor high. 6.16.1 is the version Express already uses in this tree; 6.14.1 cleared those two and has four findings of its own. | `request` is gone from the tree, or the lockfile has 6.16.1 or later for it. |

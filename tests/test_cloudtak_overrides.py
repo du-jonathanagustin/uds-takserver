@@ -18,7 +18,7 @@ ROW = re.compile(r"^\| (`[^|]+`) \| (\S+) \| (\S+) \| (.+?) \| (.+?) \|$", re.M)
 
 
 def flat(overrides):
-    """{'node-forge': '1.4.3', 'request > qs': '6.14.1', ...}"""
+    """{'node-forge': '1.4.4', 'request > qs': '6.14.1', ...}"""
     result = {}
     for name, value in overrides.items():
         if isinstance(value, str):
