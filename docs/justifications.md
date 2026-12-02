@@ -22,6 +22,8 @@ It prints the exempted-resource list and the security context of each Team Aware
 
 [![Demo clip: what UDS admission changed on a TAK pod, and the one exemption the package needs](../docs-site/public/demo/demo-clip-policy.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-44802574418-attempt-1/demo-clip-policy.mp4)
 
+![The Pepr annotations on a TAK pod: the OIDC render mutation and the three UDS Core policies that changed it](../docs-site/public/demo/screens/pepr-mutations.webp)
+
 ## Exemptions
 
 Each section below is named after the `Exemption` object it describes.

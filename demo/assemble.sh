@@ -189,11 +189,13 @@ build demo-operate "${operate_video[@]}"
 
 # chapter SLUG PART... joins one chapter's parts (its card first) into
 # ${out}/clips/demo-clip-SLUG.mp4 for the doc page about it, with a poster
-# two seconds after the card. Parts that were not recorded are skipped, and
-# so is a chapter with only its card.
+# from 60% of the way through the footage after the card. Two seconds after
+# the card, the old choice, was a sign-in form or a prompt with nothing typed
+# yet. Parts that were not recorded are skipped, and so is a chapter with
+# only its card.
 mkdir -p "${out}/clips"
 chapter() {
-  local slug="$1" part card_secs files=()
+  local slug="$1" part card_secs clip_secs files=()
   shift
   for part in "$@"; do
     if [[ -f "${work}/${part}.mp4" ]]; then
@@ -209,9 +211,10 @@ chapter() {
     -c:v libx264 -preset slow -crf 28 -profile:v high -pix_fmt yuv420p \
     -g $((fps * 4)) -movflags +faststart "${out}/clips/demo-clip-${slug}.mp4"
   card_secs="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "${work}/$1.mp4")"
-  ffmpeg -v error -y -ss "$(awk -v c="${card_secs}" 'BEGIN { print c + 2 }')" -i "${out}/clips/demo-clip-${slug}.mp4" \
-    -frames:v 1 -q:v 3 "${out}/clips/demo-clip-${slug}.jpg"
-  echo "clip ${slug}: $(ffprobe -v error -show_entries format=duration -of csv=p=0 "${out}/clips/demo-clip-${slug}.mp4")s"
+  clip_secs="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "${out}/clips/demo-clip-${slug}.mp4")"
+  ffmpeg -v error -y -ss "$(python3 demo/filters.py poster-time "${card_secs}" "${clip_secs}")" \
+    -i "${out}/clips/demo-clip-${slug}.mp4" -frames:v 1 -q:v 3 "${out}/clips/demo-clip-${slug}.jpg"
+  echo "clip ${slug}: ${clip_secs}s"
 }
 chapter deploy v1 d01 d02 d03 d04
 chapter package-ready c02 t02

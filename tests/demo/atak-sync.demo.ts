@@ -240,6 +240,7 @@ test("CloudTAK and the ATAK test device in sync", async ({ page }) => {
     await typeLikeAPerson(map, "TEST MESSAGE from CloudTAK");
     await clickLikeAPerson(map, map.getByTitle("Send Message", { exact: true }).first());
     await map.waitForTimeout(2_000);
+    await still(map, "cloudtak-chat-sent");
   });
 
   if (chat) {
@@ -248,7 +249,9 @@ test("CloudTAK and the ATAK test device in sync", async ({ page }) => {
     await showCursor(page);
     await page.waitForTimeout(2_000);
     mark("zoom", "0.5,0.5,1.4");
-    await page.waitForTimeout(5_000);
+    await page.waitForTimeout(2_500);
+    await still(page, "atak-chat-message");
+    await page.waitForTimeout(2_500);
     if (adb) await atakAdbLater("shot", "demo-chat");
   }
   // The workflow stops the device recording through the same pod, then

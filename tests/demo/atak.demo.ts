@@ -66,6 +66,7 @@ test("ATAK test device and CloudTAK through UDS Core SSO", async ({ page }) => {
   await page.waitForTimeout(8_000);
   await expectSecure(page);
   caption("ATAK-CIV built from source, on Android-x86 in a KubeVirt VM");
+  await still(page, "atak-device");
   await page.waitForTimeout(4_000);
   caption("Client certificate from a TAK data package, CoT on 8089 over mutual TLS");
   mark("zoom", "0.5,0.35,1.6");

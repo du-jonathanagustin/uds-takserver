@@ -682,6 +682,19 @@ def join(out, parts):
     for t in starts:
         print(f"{t:.3f}")
 
+def poster_time(card, total):
+    """Where a chapter clip's poster comes from: 60% of the way through the
+    footage after the title card, and at least half a second before the end.
+
+    The card is the same on every clip, and the first seconds after it are a
+    sign-in form or a prompt with nothing typed yet.
+    """
+    card, total = float(card), float(total)
+    if not 0 <= card < total:
+        raise ValueError(f"card {card}s is not inside a {total}s clip")
+    return max(min(card + 0.6 * (total - card), total - 0.5), card)
+
+
 def main():
     cmd = sys.argv[1]
     if cmd == "prepare":
@@ -691,6 +704,8 @@ def main():
         render(mode, timeline, base, out, workdir, float(sys.argv[7]) if len(sys.argv) > 7 else 0.0)
     elif cmd == "join":
         join(sys.argv[2], sys.argv[3:])
+    elif cmd == "poster-time":
+        print(f"{poster_time(sys.argv[2], sys.argv[3]):.2f}")
     else:
         sys.exit(__doc__)
 

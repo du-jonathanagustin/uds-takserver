@@ -47,6 +47,7 @@ test("TAK web UI through UDS Core SSO", async ({ page }) => {
   await expectSecure(page);
   caption("TAK redirects to Keycloak (UDS Core SSO)");
   await page.waitForTimeout(2_000);
+  await still(page, "keycloak-sign-in");
   caption("Sign in with a demo Keycloak account");
 
   await clickLikeAPerson(page, userField);
@@ -71,5 +72,7 @@ test("TAK web UI through UDS Core SSO", async ({ page }) => {
   await page.waitForTimeout(4_000);
 
   await visit(page, new URL("/Marti/inputs/index.html", takUrl).toString(), "Inputs and data feeds");
+  await still(page, "tak-inputs");
   await visit(page, new URL("/Marti/security/index.html", takUrl).toString(), "Security and authentication");
+  await still(page, "tak-security");
 });

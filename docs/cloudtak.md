@@ -14,7 +14,7 @@ In short, the map, Cursor on Target (CoT) data from TAK, and the admin pages
 work. Features that store files do not, because the component deploys no S3
 store. See [What is deployed](#what-is-deployed).
 
-![The CloudTAK map at map.uds.dev, showing the position of the ATAK test device](../docs-site/public/demo/cloudtak-map.webp)
+![The CloudTAK map at map.uds.dev, showing the position of the ATAK test device](../docs-site/public/demo/screens/cloudtak-atak-marker.webp)
 
 ## What is deployed
 

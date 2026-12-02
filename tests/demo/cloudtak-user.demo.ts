@@ -60,6 +60,7 @@ test("A regular user signs in to CloudTAK, not to TAK's admin UI", async ({ page
   });
   expect(access, "CloudTAK access level").toBe("user");
   caption("Signed in to CloudTAK with user access: the map and chat, no server settings");
+  await still(page, "cloudtak-user-map");
   mark("zoom", "0.5,0.5,1.3");
   await page.waitForTimeout(5_000);
 

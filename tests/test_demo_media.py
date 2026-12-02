@@ -27,6 +27,19 @@ class MediaTests(unittest.TestCase):
         result = MEDIA.run_media([sys.executable, '-c', 'print("48 60")'])
         self.assertEqual(result.stdout, '48 60\n')
 
+    def test_clip_poster_comes_from_the_footage_not_the_first_seconds(self):
+        # A 3.8 s card, then 20 s of walkthrough: 60% of the way through it.
+        self.assertAlmostEqual(FILTERS.poster_time("3.8", "23.8"), 15.8)
+        # Never the card, never past the last frame.
+        self.assertAlmostEqual(FILTERS.poster_time(3.8, 4.4), 3.9)
+        self.assertAlmostEqual(FILTERS.poster_time(3.8, 4.0), 3.8)
+        for card, total in ((5, 5), (6, 5), (-1, 5)):
+            with self.assertRaises(ValueError):
+                FILTERS.poster_time(card, total)
+        assemble = (ROOT / "demo/assemble.sh").read_text()
+        self.assertIn('python3 demo/filters.py poster-time "${card_secs}" "${clip_secs}"', assemble)
+        self.assertNotIn("print c + 2", assemble)
+
     def test_production_budget_is_separate_from_short_preflight(self):
         self.assertEqual(MEDIA.PRODUCTION_SECONDS, 1800)
         with patch.dict(MEDIA.os.environ, {'DEMO_MEDIA_COMMAND_SECONDS':'.15'}):
