@@ -232,8 +232,10 @@ class TrustImportDeadline(unittest.TestCase):
                     try:os.killpg(child.pid,signal.SIGKILL)
                     except ProcessLookupError:pass
                 elapsed=time.monotonic()-started
+            # This reads the result; it is not the import under test. A JVM can
+            # take longer than 10 seconds to start on a busy runner.
             query=subprocess.run(['keytool','-list','-alias','issuer-uds-ca-1','-keystore',str(root/'trust/cacerts'),
-                                  '-storepass','changeit'],capture_output=True,timeout=10)
+                                  '-storepass','changeit'],capture_output=True,timeout=60)
             return {'exit':child.returncode,'outer_timeout':expired,'seconds':elapsed,
                     'issuer_imported':query.returncode==0,'temporary_fetches':len(list(root.glob('uds-issuer.*'))),
                     'stdout':out,'stderr':err}
