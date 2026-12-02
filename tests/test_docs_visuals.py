@@ -60,16 +60,8 @@ class DocsVisualsTests(unittest.TestCase):
         # demo/sync-assets.py writes stills to screens/ as WebP and clip
         # posters beside them as JPEG. Anything else in this directory was
         # put there by hand and has no recording behind it.
-        legacy = {
-            # A frame of an earlier video in the old window frame. The
-            # recorder now saves an atak-device still; the next recording
-            # replaces this file and this entry goes.
-            "atak-device.webp",
-        }
         for path in tracked(DEMO):
             relative = path.relative_to(DEMO).as_posix()
-            if relative in legacy:
-                continue
             self.assertRegex(relative, r"^(screens/[a-z0-9-]+\.webp|demo-[a-z-]+\.jpg)$")
 
     def test_still_names_are_unique_across_the_walkthroughs_and_tapes(self):

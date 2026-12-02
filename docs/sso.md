@@ -72,6 +72,8 @@ The browser UI is `https://takserver.<domain>/` on the tenant gateway, which ter
 
 [![Demo clip: sign in to the TAK web UI through UDS Keycloak](../docs-site/public/demo/demo-clip-sso.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-44802574418-attempt-1/demo-clip-sso.mp4)
 
+![The Keycloak sign-in page that TAK Server redirects to](../docs-site/public/demo/screens/keycloak-sign-in.webp)
+
 ![TAK Server metrics dashboard after a Keycloak sign-in](../docs-site/public/demo/screens/tak-dashboard.webp)
 
 ## Connectors

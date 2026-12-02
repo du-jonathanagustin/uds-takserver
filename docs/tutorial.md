@@ -65,6 +65,8 @@ cluster, use [Deploy a release](how-to/deploy-a-release.md) instead.
    Keycloak shows a sign-in page. Sign in as `doug` with the password
    `unicorn123!@#UN`. This user and password exist only on your test cluster.
 
+   ![The Keycloak sign-in page that TAK Server redirects to](../docs-site/public/demo/screens/keycloak-sign-in.webp)
+
    TAK Server opens on its `/Marti/` page. You are signed in as an
    administrator, because `doug` belongs to the Keycloak group `/UDS Core/Admin`.
 
@@ -75,6 +77,8 @@ cluster, use [Deploy a release](how-to/deploy-a-release.md) instead.
    map appears.
 
    ![CloudTAK asks a new user for a callsign on first sign-in](../docs-site/public/demo/screens/cloudtak-callsign.webp)
+
+   ![The CloudTAK map after sign-in, with the callsign in the bottom left corner](../docs-site/public/demo/screens/cloudtak-user-map.webp)
 
    CloudTAK is now connected to the same TAK Server you opened in the previous
    step.

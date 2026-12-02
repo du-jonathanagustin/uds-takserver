@@ -27,6 +27,10 @@ The upstream chart's nginx ingress stays off. The Package exposes the same three
 
 Ports 8444, 9000, and 9001 stay on the Services and have no gateway host. TLS on 8089, 8443, 8444, 8446, 9000, and 9001 is not terminated by the tenant gateway.
 
+TAK Server's own inputs page lists the listeners behind those routes. This one is from the test bundle, which also turns on the QUIC input on 8090 and two test inputs on 8189 and 8190:
+
+![TAK Server's inputs page: the streaming input on 8089, the QUIC input on 8090 and two test inputs](../docs-site/public/demo/screens/tak-inputs.webp)
+
 Messaging also binds plaintext 8080, and the actuator is on that port. No Service in this package publishes 8080, and AuthorizationPolicy `takserver-deny-plaintext-8080` denies it to messaging, the application programming interface (API), and Ignite.
 
 API and messaging also listen on plaintext 9100 for Prometheus (the Java Management Extensions (JMX) exporter javaagent). That port is not published. The Package monitor is what lets Prometheus scrape it.

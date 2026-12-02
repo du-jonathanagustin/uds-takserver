@@ -14,7 +14,7 @@ own.
   [Provisioning device certificates](#provisioning-device-certificates).
 - To see why a test device is useful, read [Develop and test TAK integrations](use-cases/develop-and-test.md).
 
-![The ATAK test device's phone view at atak.uds.dev, with the callsign ATAK-DEVICE (TEST LOCATION)](../docs-site/public/demo/atak-device.webp)
+![The ATAK test device's phone view at atak.uds.dev, with the callsign ATAK-DEVICE (TEST LOCATION)](../docs-site/public/demo/screens/atak-device.webp)
 
 [![Demo clip: ATAK-CIV in a KubeVirt VM connects to the same TAK Server with its client certificate](../docs-site/public/demo/demo-clip-atak-device.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-44802574418-attempt-1/demo-clip-atak-device.mp4)
 

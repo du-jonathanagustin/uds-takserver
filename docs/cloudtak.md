@@ -99,6 +99,8 @@ variables:
 
 [![Demo clip: a member of /CloudTAK/Users signs in to CloudTAK and is refused at the TAK web UI](../docs-site/public/demo/demo-clip-cloudtak-user.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-44802574418-attempt-1/demo-clip-cloudtak-user.mp4)
 
+![A member of /CloudTAK/Users signed in to CloudTAK: the map, with no server settings](../docs-site/public/demo/screens/cloudtak-user-map.webp)
+
 ![Keycloak refuses a /CloudTAK/Users member at the TAK Server web UI](../docs-site/public/demo/screens/tak-admin-refused.webp)
 
 ### What CloudTAK does and does not provide
