@@ -34,7 +34,7 @@ it on a connected machine before you carry it in. Continuous integration also
 installs the package on a cluster whose nodes are blocked from the internet, to
 check that nothing is pulled at deploy time.
 
-[![Demo clip: the package is one file, TAK images come from the in-cluster Zarf registry, and the SBOMs are inside the package](../../docs-site/public/demo/demo-clip-airgap.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-44802574418-attempt-1/demo-clip-airgap.mp4)
+[![Demo clip: the package is one file, TAK images come from the in-cluster Zarf registry, and the SBOMs are inside the package](../../docs-site/public/demo/demo-clip-airgap.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-46824494049-attempt-1/demo-clip-airgap.mp4)
 
 ![TAK pods with image references rewritten to the in-cluster Zarf registry](../../docs-site/public/demo/screens/zarf-registry-images.webp)
 

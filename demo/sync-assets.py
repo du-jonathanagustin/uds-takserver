@@ -31,7 +31,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "docs-site" / "public" / "demo"
 REPOSITORY_CARD = "github.com/jonathanagustin/uds-takserver"
+# The closing card of each video. It is not a chapter.
+CLOSING_CARDS = {REPOSITORY_CARD, "Get started", "Explore the project"}
 SMALL = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"}
+
+
+def capitalize(word):
+    """'slim' -> 'Slim', '(slim)' -> '(Slim)'; a word that starts upper stays."""
+    for i, char in enumerate(word):
+        if char.isalpha():
+            return word if char.isupper() else word[:i] + char.upper() + word[i + 1:]
+    return word
 
 
 def title(text):
@@ -39,7 +49,7 @@ def title(text):
     text = re.sub(r"^\d+\.\s*", "", text.strip()).split(":")[0].strip()
     words = text.split()
     return " ".join(
-        w if (i and w.lower() in SMALL) or not w[:1].islower() or any(c.isdigit() for c in w) else w[:1].upper() + w[1:]
+        w if (i and w.lower() in SMALL) or any(c.isdigit() for c in w) else capitalize(w)
         for i, w in enumerate(words)
     )
 
@@ -57,7 +67,7 @@ def chapters(path):
             continue
         minutes, seconds, indent, name = int(match.group(1)), int(float(match.group(2))), match.group(3), match.group(4)
         # This is the literal closing-card caption, not URL authorization.
-        if (minutes, seconds) == (0, 0) or name == REPOSITORY_CARD:
+        if (minutes, seconds) == (0, 0) or name in CLOSING_CARDS:
             continue
         if indent and not re.match(r"\d+\.", name):
             continue
@@ -80,7 +90,9 @@ def update_readme(section, chapter_lines, minutes):
     readme = ROOT / "README.md"
     text = readme.read_text()
     start = text.index(f"### {section}\n")
-    end = text.index("[Download", start)
+    # The section ends where its chapter list does. It used to end at a
+    # download link the README no longer has.
+    end = text.index("</details>", start) + len("</details>")
     block = text[start:end]
     block = re.sub(r"\d+ min\.", f"{minutes} min.", block, count=1)
     block = re.sub(

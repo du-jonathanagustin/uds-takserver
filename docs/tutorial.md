@@ -53,7 +53,7 @@ cluster, use [Deploy a release](how-to/deploy-a-release.md) instead.
    The package build downloads container images from GHCR and Docker Hub, so the
    first run takes the longest. Wait for the task to finish without errors.
 
-   [![Demo clip: UDS Core on a new k3d cluster, the Zarf package build, and the deploy](../docs-site/public/demo/demo-clip-deploy.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-44802574418-attempt-1/demo-clip-deploy.mp4)
+   [![Demo clip: UDS Core on a new k3d cluster, the Zarf package build, and the deploy](../docs-site/public/demo/demo-clip-deploy.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-46824494049-attempt-1/demo-clip-deploy.mp4)
 
    When the deploy is done, every UDS `Package` in the cluster is `Ready`:
 

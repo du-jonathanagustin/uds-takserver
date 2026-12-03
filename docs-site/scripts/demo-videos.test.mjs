@@ -20,6 +20,16 @@ test('the getting-started guide renders both recordings without download links',
   assert.doesNotMatch(rendered, /^https:\/\/github.com\/user-attachments\/assets\//m);
 });
 
+test('a clip on the selected recording release becomes a video with its poster', () => {
+  const clip = '[![Deploy](poster.jpg)](https://github.com/example/project/releases/download/demo-run-46824494049-attempt-1/demo-deploy.mp4)';
+  const rendered = embedDemoVideos(clip, available);
+  assert.match(rendered, /poster="poster.jpg" aria-label="Deploy"/);
+  assert.match(rendered, /<source src="\/uds-takserver\/demo\/demo-deploy.mp4"/);
+  // A release this build did not select and verify stays a plain link.
+  const other = clip.replace('46824494049', '1');
+  assert.equal(embedDemoVideos(other, available), other);
+});
+
 test('recordings without a verified local asset remain untouched', () => {
   const input = 'https://github.com/user-attachments/assets/7d727d39-b4f1-4251-b440-57c7799c51d1';
   assert.equal(embedDemoVideos(input, new Set()), input);

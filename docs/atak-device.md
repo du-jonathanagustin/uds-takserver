@@ -16,7 +16,7 @@ own.
 
 ![The ATAK test device's phone view at atak.uds.dev, with the callsign ATAK-DEVICE (TEST LOCATION)](../docs-site/public/demo/screens/atak-device.webp)
 
-[![Demo clip: ATAK-CIV in a KubeVirt VM connects to the same TAK Server with its client certificate](../docs-site/public/demo/demo-clip-atak-device.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-44802574418-attempt-1/demo-clip-atak-device.mp4)
+[![Demo clip: ATAK-CIV in a KubeVirt VM connects to the same TAK Server with its client certificate](../docs-site/public/demo/demo-clip-atak-device.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-46824494049-attempt-1/demo-clip-atak-device.mp4)
 
 ## Requirements
 

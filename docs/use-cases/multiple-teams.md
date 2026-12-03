@@ -45,7 +45,7 @@ own TAK groups, so TAK Server applies its group rules to that person.
 
 ![Keycloak refuses a member of /CloudTAK/Users at the TAK Server web interface](../../docs-site/public/demo/screens/tak-admin-refused.webp)
 
-[![Demo clip: a member of /CloudTAK/Users signs in to CloudTAK and is refused at the TAK web UI](../../docs-site/public/demo/demo-clip-cloudtak-user.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-44802574418-attempt-1/demo-clip-cloudtak-user.mp4)
+[![Demo clip: a member of /CloudTAK/Users signs in to CloudTAK and is refused at the TAK web UI](../../docs-site/public/demo/demo-clip-cloudtak-user.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-46824494049-attempt-1/demo-clip-cloudtak-user.mp4)
 
 ## What to set up
 

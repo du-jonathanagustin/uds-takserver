@@ -24,7 +24,7 @@ resource locator (URL). The chart version in that tag is `4.5.0`. It has no
 `production-values.yaml`. The flavor is `upstream`, and
 `uds run create-dev-package` passes `--flavor upstream`.
 
-[![Demo clip: the Package custom resource reaches Ready after the deploy](../docs-site/public/demo/demo-clip-package-ready.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-44802574418-attempt-1/demo-clip-package-ready.mp4)
+[![Demo clip: the Package custom resource reaches Ready after the deploy](../docs-site/public/demo/demo-clip-package-ready.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-46824494049-attempt-1/demo-clip-package-ready.mp4)
 
 To check the package phase in your cluster, follow
 [the post-install check](how-to/deploy-a-release.md#verification).

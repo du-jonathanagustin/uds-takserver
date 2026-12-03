@@ -47,7 +47,7 @@ marker or chat message sent from CloudTAK arrives on the device.
 
 ![The TEST MARKER placed in CloudTAK, shown in ATAK on the test device](../../docs-site/public/demo/screens/atak-test-marker.webp)
 
-[![Demo clip: the ATAK device's marker shows in CloudTAK, then a marker and a chat message sent from CloudTAK arrive on the device](../../docs-site/public/demo/demo-clip-sync.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-44802574418-attempt-1/demo-clip-sync.mp4)
+[![Demo clip: the ATAK device's marker shows in CloudTAK, then a marker and a chat message sent from CloudTAK arrive on the device](../../docs-site/public/demo/demo-clip-sync.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-46824494049-attempt-1/demo-clip-sync.mp4)
 
 Each person who signs in to CloudTAK gets a TAK certificate of their own, so TAK
 Server sees the person and applies their TAK groups, not a shared account.

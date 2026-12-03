@@ -204,9 +204,9 @@ https://github.com/user-attachments/assets/7d727d39-b4f1-4251-b440-57c7799c51d1
 - 0:33 Bundle the Package with UDS Core
 - 0:44 Deploy the Bundle
 - 1:03 Package Ready
-- 1:22 Sign In through UDS SSO
+- 1:23 Sign In through UDS SSO
 - 1:50 CloudTAK for Regular Users
-- 2:27 A Real ATAK Device on the Same Server
+- 2:28 A Real ATAK Device on the Same Server
 
 </details>
 
@@ -220,12 +220,12 @@ https://github.com/user-attachments/assets/2773b517-9793-45b9-811b-147ce0671d69
 <summary>Chapters</summary>
 
 - 0:03 Air-Gapped Install
-- 0:43 Policy at Work
-- 1:04 CloudTAK and ATAK in Sync
-- 2:30 Secure by Default
-- 3:13 Upgrades from the Last Signed Release
-- 4:10 Footprint and Self-Healing
-- 4:42 What This Does Not Prove
+- 0:44 Policy at Work
+- 1:05 CloudTAK and ATAK in Sync
+- 2:44 Secure by Default
+- 3:29 Upgrades from the Last Signed Release
+- 4:27 Footprint and Self-Healing
+- 4:58 What This Does Not Prove
 
 </details>
 

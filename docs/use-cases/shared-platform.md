@@ -24,7 +24,7 @@ where its limits are.
 
 ![The TAK Server Grafana dashboard](../../docs-site/public/demo/screens/tak-dashboard.webp)
 
-[![Demo clip: what UDS admission changed on a TAK pod, and the one exemption the package needs](../../docs-site/public/demo/demo-clip-policy.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-44802574418-attempt-1/demo-clip-policy.mp4)
+[![Demo clip: what UDS admission changed on a TAK pod, and the one exemption the package needs](../../docs-site/public/demo/demo-clip-policy.jpg)](https://github.com/jonathanagustin/uds-takserver/releases/download/demo-run-46824494049-attempt-1/demo-clip-policy.mp4)
 
 The monitoring objects render only when the cluster has the monitoring API, so a
 slim UDS Core gets none of them. The dump CronJobs render when
