@@ -45,7 +45,7 @@ check that nothing is pulled at deploy time.
 2. Pull the package to a file, naming the architecture:
 
    ```bash title="Pull the package to a file"
-   VERSION=1.8.1 # x-release-please-version
+   VERSION=2.0.0 # x-release-please-version
    uds zarf package pull "oci://ghcr.io/jonathanagustin/uds-takserver/takserver:${VERSION}-upstream" -a amd64
    ```
 
