@@ -1,5 +1,38 @@
 # Changelog
 
+## [1.9.0](https://github.com/jonathanagustin/uds-takserver/compare/v1.8.1...v1.9.0) (2026-12-06)
+
+
+### Features
+
+* **fedhub:** package the Federation Hub chart and image with Zarf ([#1043](https://github.com/jonathanagustin/uds-takserver/issues/1043)) ([58d382f](https://github.com/jonathanagustin/uds-takserver/commit/58d382f70e5ca43507de8bd96a4d961019fc34c6))
+* **gateway:** publish the API on the streaming host's 8443 as a tested option ([#1047](https://github.com/jonathanagustin/uds-takserver/issues/1047)) ([1b63b6f](https://github.com/jonathanagustin/uds-takserver/commit/1b63b6f6ed49545d490f59974818e238cb6e1a7d))
+* **image:** run five of the six TAK images on a base with no shell or package manager ([#1059](https://github.com/jonathanagustin/uds-takserver/issues/1059)) ([be9db99](https://github.com/jonathanagustin/uds-takserver/commit/be9db99872d39444177a0c62cc96020661216245))
+* **takx:** add the opt-in desktop prototype ([#978](https://github.com/jonathanagustin/uds-takserver/issues/978)) ([8864fb5](https://github.com/jonathanagustin/uds-takserver/commit/8864fb500d08f98d473fe3d6652c5c8c84ea20f9))
+* **vr:** add a browser VR view of TAK Server ([#1048](https://github.com/jonathanagustin/uds-takserver/issues/1048)) ([1b3d699](https://github.com/jonathanagustin/uds-takserver/commit/1b3d6990be2f2a1bfafdaed251bd05ff94a74a22))
+
+
+### Bug Fixes
+
+* **atak:** pin the certificate the streaming port serves ([#1060](https://github.com/jonathanagustin/uds-takserver/issues/1060)) ([c543c9a](https://github.com/jonathanagustin/uds-takserver/commit/c543c9a65fc145dc8dc90aaaca3a348427a382f3))
+* **ci:** move UDS Core to 1.16.1, whose gateway certificates have not expired ([#1077](https://github.com/jonathanagustin/uds-takserver/issues/1077)) ([a6ea78e](https://github.com/jonathanagustin/uds-takserver/commit/a6ea78ef1a7024a2ea30acb90d9cef665876b8dc)), closes [#1075](https://github.com/jonathanagustin/uds-takserver/issues/1075)
+* **ci:** update dompurify and minimatch and keep a test certificate valid past its fixed date ([#1074](https://github.com/jonathanagustin/uds-takserver/issues/1074)) ([9e4d6c8](https://github.com/jonathanagustin/uds-takserver/commit/9e4d6c8854a899c45ecd41f8bbb23ef3db9ccea0))
+* **ci:** use fork package cache and upstream upgrade baseline ([#945](https://github.com/jonathanagustin/uds-takserver/issues/945)) ([81e5b37](https://github.com/jonathanagustin/uds-takserver/commit/81e5b37b53191390aad0012725f645b66635bc4f))
+* **ci:** wait for matching main image builds ([#1026](https://github.com/jonathanagustin/uds-takserver/issues/1026)) ([5ae30c4](https://github.com/jonathanagustin/uds-takserver/commit/5ae30c4135c33829ba951f7a9109c88a3c9be62c))
+* **cloudtak:** raise five npm libraries that have published security fixes ([#1052](https://github.com/jonathanagustin/uds-takserver/issues/1052)) ([9194632](https://github.com/jonathanagustin/uds-takserver/commit/9194632e15847c002d82d3a4a27e59c05199d574))
+* **cloudtak:** raise the node-forge override to 1.4.4 ([#1067](https://github.com/jonathanagustin/uds-takserver/issues/1067)) ([bdf9536](https://github.com/jonathanagustin/uds-takserver/commit/bdf95361a3967b94bde48af2ec582269939fa2e2))
+* **deps:** raise cross-spawn to 7.1.2 in the Pepr lockfiles ([#1058](https://github.com/jonathanagustin/uds-takserver/issues/1058)) ([f9c0930](https://github.com/jonathanagustin/uds-takserver/commit/f9c09305616659556f576847d397eed25db1a02d))
+* **deps:** raise ws and node-forge in the viewer and Pepr lockfiles for published advisories ([#1066](https://github.com/jonathanagustin/uds-takserver/issues/1066)) ([0a648a6](https://github.com/jonathanagustin/uds-takserver/commit/0a648a698823b7c6a6f0cdf9c5cc0bd2d127b5c8))
+* **fedhub:** apply the transitive library floors to the hub build ([#1069](https://github.com/jonathanagustin/uds-takserver/issues/1069)) ([a8eceb2](https://github.com/jonathanagustin/uds-takserver/commit/a8eceb23b0514957362a3a4785139b6f047c7c2f))
+* **fedhub:** build the Federation Hub with the same raised library versions ([#1055](https://github.com/jonathanagustin/uds-takserver/issues/1055)) ([9859e58](https://github.com/jonathanagustin/uds-takserver/commit/9859e5887f98a5d161e884e7a859aa0799c7bc21))
+* **health:** report the expiry of the certificates the connectors serve ([#1070](https://github.com/jonathanagustin/uds-takserver/issues/1070)) ([6dbceea](https://github.com/jonathanagustin/uds-takserver/commit/6dbceea1ecdfba07ea3ddcd24c4aa7cd201f8e21))
+* **image:** make OS patching visible to scanners, and fail when it is not ([#1053](https://github.com/jonathanagustin/uds-takserver/issues/1053)) ([37e1ec4](https://github.com/jonathanagustin/uds-takserver/commit/37e1ec4b70dea902ece89324b53322453e6a2f63))
+* **image:** raise Netty to 4.1.137 and Logback to 1.5.34, with the source changes they need ([#1057](https://github.com/jonathanagustin/uds-takserver/issues/1057)) ([30f8297](https://github.com/jonathanagustin/uds-takserver/commit/30f8297b6847343c1579e87b928c7865f9d30759))
+* **image:** raise seven more libraries that have published security fixes ([#1062](https://github.com/jonathanagustin/uds-takserver/issues/1062)) ([69bcf27](https://github.com/jonathanagustin/uds-takserver/commit/69bcf27fa44ef7e21bd56e4d13346cb74371e013))
+* **image:** raise twelve library versions that have published security fixes ([#1050](https://github.com/jonathanagustin/uds-takserver/issues/1050)) ([e013921](https://github.com/jonathanagustin/uds-takserver/commit/e013921e49485c0fea15831e20635cd11b4b42e4))
+* **startup:** start the API after messaging ([#1056](https://github.com/jonathanagustin/uds-takserver/issues/1056)) ([0727712](https://github.com/jonathanagustin/uds-takserver/commit/0727712bda714e08c1a6c84441baba00e898a03e))
+* **takx:** restart the TakClient operator watcher on resume when a client is not Issued ([#1078](https://github.com/jonathanagustin/uds-takserver/issues/1078)) ([6a0bf36](https://github.com/jonathanagustin/uds-takserver/commit/6a0bf3645d34913992eed6dc8e21604c86a9385c))
+
 ## [1.8.1](https://github.com/jonathanagustin/uds-takserver/compare/v1.8.0...v1.8.1) (2026-11-30)
 
 
