@@ -493,36 +493,54 @@ def current_configuration(image, descriptor):
         raise
 
 
-def compare_inventory(images, mappings, baseline, directory, db_directory, architecture, run=child):
-    """Every selected ref must have its own real current and released scan."""
+def compare_inventory(images, mappings, baseline, directory, db_directory, architecture, run=child,
+                      *, new_repositories=(), report_directory=None):
+    """Compare existing images and retain raw Grype reports for declared additions."""
+    declared = set(new_repositories)
+    require(len(declared) == len(new_repositories), 'duplicate_new_image_repository')
     pairs, repositories = [], set()
     for actual in images:
         canonical = mappings.get(actual, actual)
         repository = reference(canonical)['repository']
         require(repository not in repositories, 'ambiguous_current_repository')
         repositories.add(repository)
-        require(repository in baseline, 'unsupported_new_image_repository')
-        pairs.append((canonical, actual, baseline[repository]))
+        released = baseline.get(repository)
+        require(released is not None or repository in declared, 'unsupported_new_image_repository')
+        pairs.append((canonical, actual, released))
     require(pairs, 'empty_comparison_inventory')
+    require(declared <= repositories, 'unexpected_new_image_declaration')
+    require(not declared or report_directory is not None, 'missing_new_image_report_directory')
     frozen = database_snapshot(db_directory)
     state = database_state(db_directory)
-    sections, receipts, leases = [], [], []
+    sections, receipts, additions, leases = [], [], [], []
     for index, (canonical, actual, released) in enumerate(pairs):
         immutable = immutable_current(actual, architecture, run)
         config_sha256 = current_platform(immutable, architecture, run)
         if reference(actual)['version'].startswith(':'):
             leases.append((actual, immutable))
         outputs = []
-        for label, source, expected, loopback in (
-            ('released', 'sbom:' + str(released['path']), released['ref'], False),
-            ('current', 'registry:' + immutable, immutable, reference(immutable)['loopback']),
-        ):
+        scans = [('current', 'registry:' + immutable, immutable, reference(immutable)['loopback'])]
+        if released is not None:
+            scans.insert(0, ('released', 'sbom:' + str(released['path']), released['ref'], False))
+        for label, source, expected, loopback in scans:
             output = directory / (str(index) + '-' + label + '.json')
             run(['grype', '--add-cpes-if-none', '--output', 'cyclonedx-json',
                  '--platform', 'linux/' + architecture, '--file', str(output), source],
                 environment=scan_environment(db_directory, loopback), timeout=600)
             outputs.append((output, checked_scan(output, expected)))
             require(database_state(db_directory) == state, 'database_changed_during_scan')
+        if released is None:
+            output, scan = outputs[0]
+            report = f'new-image-{index}.json'
+            with (report_directory / report).open('xb') as artifact:
+                artifact.write(read(output, SCAN_LIMIT))
+            additions.append({'canonical_image': canonical, 'scanned_image': actual,
+                              'immutable_scanned_image': immutable, 'image_config_digest': config_sha256,
+                              'current_scan': scan, 'report': report})
+            sections.append(f'### New image: `{canonical}`\n\n'
+                            f'Grype reported {scan["vulnerability_count"]} findings. '
+                            f'See `{report}` in the new-image-scan-reports artifact for details.')
+            continue
         markdown = run(['uds-pk', 'compare-scans', str(outputs[0][0]), str(outputs[1][0]),
                         '--allow-different-images'], timeout=90, limit=16 * 1024 * 1024).decode()
         require(markdown.strip().startswith('### ') and all(label in markdown for label in (
@@ -537,7 +555,10 @@ def compare_inventory(images, mappings, baseline, directory, db_directory, archi
     require(database_snapshot(db_directory) == frozen, 'database_changed_during_comparison')
     require(all(immutable_current(actual, architecture, run) == digest for actual, digest in leases),
             'current_image_tag_changed')
-    return '\n\n'.join(sections), {'database_files': frozen, 'comparisons': receipts}
+    receipt = {'database_files': frozen, 'comparisons': receipts}
+    if additions:
+        receipt['new_images'] = additions
+    return '\n\n'.join(sections), receipt
 
 
 class RegistryRedirectRejected(Rejected):
@@ -811,6 +832,7 @@ def main():
     parser.add_argument('--candidate-state', type=Path)
     parser.add_argument('--candidate-state-sha256')
     parser.add_argument('--release-tag')
+    parser.add_argument('--new-repository', action='append', default=[])
     parser.add_argument('--output-directory', type=Path, required=True)
     parser.add_argument('--markdown', type=Path, required=True)
     args = parser.parse_args()
@@ -833,16 +855,19 @@ def main():
             archive, release = acquire_release(args.architecture, work, release_tag=args.release_tag)
             sboms = work / 'sboms'; sboms.mkdir()
             baseline = released_sboms(archive, sboms, args.architecture)
-            # Validate every pair before database acquisition or any scan.
-            require(all(reference(image)['repository'] in baseline for image in canonical),
-                    'unsupported_new_image_repository')
+            repositories = {reference(image)['repository'] for image in canonical}
+            declared = set(args.new_repository)
+            require(repositories - baseline.keys() <= declared, 'unsupported_new_image_repository')
+            require(declared <= repositories, 'unexpected_new_image_declaration')
             database = work / 'db'; database.mkdir()
             phase = 'vulnerability database acquisition'
             db_identity = prepare_database(database)
             scans = work / 'scans'; scans.mkdir()
             phase = 'image scanning and comparison'
             markdown, scans_receipt = compare_inventory(images, mappings, baseline, scans,
-                                                        database, args.architecture)
+                                                        database, args.architecture,
+                                                        new_repositories=args.new_repository,
+                                                        report_directory=output)
             phase = 'release and candidate revalidation'
             revalidate_release(release)
             require(inventory(canonical_file, args.flavor, args.source_root) == (canonical, original_sources)
@@ -860,7 +885,7 @@ def main():
                        'source': source,
                        'database': db_identity, **scans_receipt,
                        'policy': 'unchanged uds-pk compare-scans reporting; no fail-on-CVE threshold',
-                       'new_repository_policy': 'explicit refusal; no synthetic/self baseline',
+                       'new_repository_policy': 'standalone scans for declared additions; no synthetic/self baseline',
                        'markdown_sha256': sha(markdown.encode())}
             serialized = json.dumps(receipt, sort_keys=True, indent=2)
             require(len(serialized.encode()) <= 1024 * 1024, 'receipt_limit')
@@ -868,7 +893,7 @@ def main():
             (output / 'receipt.json').write_text(serialized + '\n')
             with args.markdown.open('x') as report:
                 report.write(markdown)
-        print('Strict image comparison: all selected images have authenticated release pairs')
+        print('Strict image scan: all selected images have an authenticated release pair or a declared standalone scan')
         return 0
     except RegistryRedirectRejected as error:
         print('Strict image comparison rejected: ' + str(error), file=sys.stderr)

@@ -362,6 +362,56 @@ class ComparisonTests(unittest.TestCase):
                     S.compare_inventory(images, {}, {} if baseline_missing else baseline, scans, db, 'amd64', run)
                 self.assertEqual(calls, [])
 
+    def test_declared_new_repository_has_current_report_and_no_baseline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            db, scans, baseline, calls, run = self.fixture(root)
+            repository = 'registry.example/new/image'
+            image = repository + ':1'
+            markdown, receipt = S.compare_inventory(
+                [IMAGE, image], {}, baseline, scans, db, 'amd64', run,
+                new_repositories=[repository], report_directory=root)
+            self.assertEqual(len(receipt['comparisons']), 1)
+            addition, = receipt['new_images']
+            self.assertEqual(addition['immutable_scanned_image'], repository + '@' + DIGEST)
+            self.assertEqual(addition['current_scan']['vulnerability_count'], 0)
+            report = root / addition['report']
+            self.assertEqual(S.sha(report.read_bytes()), addition['current_scan']['sha256'])
+            self.assertIn('New image:', markdown)
+            self.assertEqual(sum(command[0] == 'grype' for command, _ in calls), 3)
+            self.assertEqual(sum(command[0] == 'uds-pk' for command, _ in calls), 1)
+
+    def test_duplicate_and_unrelated_declarations_fail(self):
+        repository = 'registry.example/new/image'
+        for declarations in ([repository, repository], ['registry.example/other/image']):
+            with self.subTest(declarations=declarations), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                db, scans, baseline, calls, run = self.fixture(root)
+                with self.assertRaises(S.Rejected):
+                    S.compare_inventory(
+                        [IMAGE, repository + ':1'], {}, baseline, scans, db, 'amd64', run,
+                        new_repositories=declarations, report_directory=root)
+                self.assertEqual(calls, [])
+
+    def test_declared_repository_returns_to_comparison_when_baseline_exists(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            db, scans, baseline, _, run = self.fixture(root)
+            _, receipt = S.compare_inventory(
+                [IMAGE], {}, baseline, scans, db, 'amd64', run,
+                new_repositories=['registry.example/team/image'], report_directory=root)
+            self.assertEqual(len(receipt['comparisons']), 1)
+            self.assertNotIn('new_images', receipt)
+
+    def test_missing_new_image_scan_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            db, scans, _, _, run = self.fixture(root, 'missing-result')
+            with self.assertRaises(S.Rejected):
+                S.compare_inventory(
+                    [IMAGE], {}, {}, scans, db, 'amd64', run,
+                    new_repositories=['registry.example/team/image'], report_directory=root)
+
     def test_http_is_enabled_only_for_the_exact_loopback_digest_scan(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory); db, scans, baseline, calls, run = self.fixture(root)

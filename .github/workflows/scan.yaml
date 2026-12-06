@@ -20,6 +20,7 @@ on:
       - ".github/actions/wait-for-app-images/**"
       - ".github/scripts/pin-image-tags.sh"
       - ".github/scripts/strict-scan-compare.py"
+      - ".github/scan-new-repositories.txt"
       - ".github/scripts/candidate-*.py"
       - ".github/test-infra/release-binding.py"
       - ".github/test-infra/release-readiness.py"
@@ -167,9 +168,19 @@ jobs:
               scan_options+=(--image-name-override "${mapping}")
             done < "${mapping_file}"
           fi
+          # List exact canonical repositories, one per line, for first-release scans.
+          # Existing repositories still require a released SBOM.
+          if [[ -f .github/scan-new-repositories.txt ]]; then
+            while IFS= read -r repository || [[ -n "${repository}" ]]; do
+              scan_options+=(--new-repository "${repository}")
+            done < .github/scan-new-repositories.txt
+          fi
           python3 .github/scripts/strict-scan-compare.py "${scan_options[@]}" \
             --source-root . --flavor upstream --architecture amd64 \
             --output-directory "${RUNNER_TEMP}/strict-scan-comparison" --markdown comment.md
+          if compgen -G "${RUNNER_TEMP}/strict-scan-comparison/new-image-*.json" > /dev/null; then
+            echo "new-image-reports=true" >> "${GITHUB_OUTPUT}"
+          fi
           chars="$(wc -m < comment.md)"
           echo "Characters in comparison: ${chars}"
           if [[ "${chars}" -gt 65536 ]]; then
@@ -193,6 +204,14 @@ jobs:
         with:
           name: scan-comparison-receipt
           path: ${{ runner.temp }}/strict-scan-comparison/receipt.json
+          if-no-files-found: error
+
+      - name: Upload standalone image reports
+        if: steps.compare-scans.outputs.new-image-reports == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: new-image-scan-reports
+          path: ${{ runner.temp }}/strict-scan-comparison/new-image-*.json
           if-no-files-found: error
 
       - name: Link comparison in job summary
