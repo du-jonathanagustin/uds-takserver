@@ -55,6 +55,17 @@ kubectl -n keycloak rollout status statefulset/keycloak --timeout=900s
 for deployment in takserver-config takserver-messaging takserver-api takserver-plugins; do
   kubectl -n takserver rollout status "deployment/${deployment}" --timeout=900s
 done
+# The TakClient operator's watcher starts before TAK Server answers and then
+# fails every handshake to its API ("Client network socket disconnected before
+# secure TLS connection was established", seen 2026-12-06: the clients stayed
+# TakUnavailable and the watcher crash-looped). A restart once TAK Server is up
+# fixes it, so do that when a client is not Issued yet.
+if kubectl -n takclients get takclients -o jsonpath='{range .items[*]}{.status.conditions[0].reason}{"\n"}{end}' |
+  grep -qv '^Issued$'; then
+  kubectl -n pepr-system get deployments -o name | grep -- '-watcher$' |
+    xargs -r kubectl -n pepr-system rollout restart
+  kubectl -n takclients wait takclients --all --for=condition=Ready --timeout=300s
+fi
 
 # CloudTAK of package 1.4.0 does not survive a node restart by itself. Its
 # init container merge-trust writes ca-bundle.pem with mode 0444 into an
