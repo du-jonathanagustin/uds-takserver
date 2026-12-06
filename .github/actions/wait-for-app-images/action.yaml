@@ -43,6 +43,7 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.github-token }}
         CHECK_ONCE: "true"
+        TAK_IMAGE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         BUILD_IF_MISSING: "false"
         EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       shell: bash

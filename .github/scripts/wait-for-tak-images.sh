@@ -237,6 +237,30 @@ await_same_sha_build() {
   done
 }
 
+await_matching_base_build() (
+  local base_sha="${TAK_IMAGE_BASE_SHA:-}" status
+  [[ "${keyed}" == "true" && "${GITHUB_EVENT_NAME:-}" == "pull_request" &&
+     "${GITHUB_BASE_REF:-}" == "main" && "${base_sha}" =~ ^[0-9a-f]{40}$ ]] || return 1
+
+  if ! git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
+    git fetch --no-tags --depth=1 origin "${base_sha}" || return 1
+  fi
+  git diff --quiet "${base_sha}" HEAD -- .github/container-and-chart/docker upstream/takserver || return 1
+
+  branch=main
+  EXPECTED_SHA="${base_sha}"
+  GITHUB_SHA=
+  status="$(SAME_SHA_ONLY=true container_run_status)"
+  case "${status}" in
+    queued | in_progress | waiting | pending | requested)
+      echo "The matching main Container run is ${status}. Waiting for it."
+      await_same_sha_build
+      ;;
+    success) return 0 ;;
+    *) return 1 ;;
+  esac
+)
+
 if images_published; then
   # A keyed tag cannot hold older inputs, so there is nothing to wait for.
   if [[ "${check_once}" != "true" ]] && [[ "${keyed}" != "true" ]]; then
@@ -260,7 +284,12 @@ if [[ "${check_once}" = "true" ]]; then
           exit 0
         fi
         ;;
-      *) ;;
+      *)
+        if await_matching_base_build && images_published; then
+          echo "All six images are published."
+          exit 0
+        fi
+        ;;
     esac
   fi
   echo "The six tags are not all readable." >&2
