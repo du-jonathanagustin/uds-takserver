@@ -1413,7 +1413,7 @@ test("onMessaging registers again only when messaging becomes Available", async 
 
 test("onCaMaterial and onTakClient use the live surfaces", async () => {
   const saved = { cluster: runtime.takCluster, tak: runtime.tak, domain: process.env.DOMAIN };
-  const { d, store, calls } = fake();
+  const { d, store, calls } = fake({ issuedDays: 3650 });
   runtime.takCluster = d.cluster;
   runtime.tak = d.tak;
   process.env.DOMAIN = "uds.dev";
