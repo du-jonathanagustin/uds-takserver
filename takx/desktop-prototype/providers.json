@@ -1,0 +1,400 @@
+{
+ "copyright": "# Copyright 2026 uds-takserver authors",
+ "license": "# SPDX-License-Identifier: GPL-3.0-only",
+ "description": [
+  "Manifest of the provider cache of the desktop prototype (provider_cache.py).",
+  "One entry per provider/stage that stages/lane1.sh..lane4.sh build. Paths under",
+  "'recipes', 'recipe', 'uses' and 'locks' are relative to the repository root;",
+  "'marker' is relative to P/<provider>; 'fetched' selects records of",
+  "status/fetch.json. 'invocation' is the argv/env template the lane runs in the",
+  "toolchain image: {root} is the work root, {repo} the repository, {timestamp} a",
+  "run-time value that is never rendered, and the other names come from",
+  "'variables'. Changing anything a provider's key is derived from gives it, and",
+  "every provider downstream of it, a new key.",
+  "'toolchain' is what the toolchain image must be: the base image the Dockerfile",
+  "pins, the environment its ENV lines set, and every gated tool with the command",
+  "and the text the Dockerfile asserts. provider_cache.py probes the local image",
+  "against it; its digest (with the architecture) is the toolchain fingerprint in",
+  "every key. 'wrapper' is what run-in-toolchain.sh gives every command: these",
+  "variables, mounts and working directory. Both are part of the keys, and",
+  "test_provider_cache.py compares them with the Dockerfile and the wrapper.",
+  "'verify', where a provider has it, is the recipe's own cheap re-check of an",
+  "existing output: the command its lane runs after a build. restore runs it on",
+  "a restored tree before the status file says ok. It is not part of the key.",
+  "The four providers of lane1.sh have no 'verify': that lane hands its receipt",
+  "check to restore itself (restore NAME --verify-with COMMAND). The other",
+  "eleven providers without 'verify' have no check of an existing output at all.",
+  "'toolchain.build_packages' selects, from the Debian packages installed in the",
+  "toolchain image, the ones whose name, version and architecture make up the",
+  "package identity of the toolchain: by section and by name pattern. It selects",
+  "all of them. A narrower list (compiler, binutils, libc and kernel headers, -dev",
+  "packages, interpreters) was tried and is not enough: the receipts of the",
+  "recipes record the identity of 79 system files from 53 packages, 37 of them",
+  "outside such a list (the Mesa libraries the GLES proof loads and what they",
+  "link, openssl, git, gpg, dpkg-deb, ldd), and the recipes' own checks compare",
+  "what a receipt records with the image they run in. The digest of the selected",
+  "list is recorded in status/toolchain.json and in every bundle, and is part of",
+  "every key unless TAKX_PROTO_CACHE_PACKAGES says otherwise (provider_cache.py).",
+  "'unpublished', where a provider has it, says why its output is never saved to",
+  "or restored from the cache; the lanes build it where it is needed. No provider",
+  "has it at present. 'note' is a remark for readers and changes nothing."
+ ],
+ "schema": 2,
+ "toolchain": {
+  "base": "mirror.gcr.io/library/debian:trixie@sha256:9c6e381421d0f48d1b8133e573f33c185ee16cbf505eda9c4a8a4791b25ea8a6",
+  "environment": {
+   "DEBIAN_FRONTEND": "noninteractive", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TZ": "UTC",
+   "JAVA_HOME": "/tools/temurin-17.0.21_9/jdk-17.0.21+9",
+   "PATH": "/tools/temurin-17.0.21_9/jdk-17.0.21+9/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+  },
+  "gated": [
+   {"name": "gcc", "expect": " 14.2.0", "argv": ["/usr/bin/gcc", "--version"]},
+   {"name": "g++", "expect": " 14.2.0", "argv": ["/usr/bin/g++", "--version"]},
+   {"name": "make", "expect": "GNU Make 4.4.1", "argv": ["/usr/bin/make", "--version"]},
+   {"name": "ld", "expect": " 2.44", "argv": ["/usr/bin/ld", "--version"]},
+   {"name": "as", "expect": " 2.44", "argv": ["/usr/bin/as", "--version"]},
+   {"name": "cmake-apt", "expect": "cmake version 3.31.6", "argv": ["/usr/bin/cmake", "--version"]},
+   {"name": "cmake-venv", "expect": "cmake version 3.31.6",
+    "argv": ["/workspace/takx-native-tools/venv/bin/cmake", "--version"]},
+   {"name": "ninja-venv", "expect": "1.11.1.git.kitware.jobserver-1",
+    "argv": ["/workspace/takx-native-tools/venv/bin/ninja", "--version"]},
+   {"name": "swig", "expect": "SWIG Version 4.3.0", "argv": ["/usr/bin/swig", "-version"]},
+   {"name": "javac", "expect": "javac 17.0.21",
+    "argv": ["/tools/temurin-17.0.21_9/jdk-17.0.21+9/bin/javac", "--version"]},
+   {"name": "java", "expect": "Temurin-17.0.21+9",
+    "argv": ["/tools/temurin-17.0.21_9/jdk-17.0.21+9/bin/java", "-version"]},
+   {"name": "ant", "expect": "Apache Ant", "argv": ["/usr/bin/ant", "-version"]}
+  ],
+  "build_packages": {"sections": [], "names": ["*"]}
+ },
+ "wrapper": {
+  "env": ["TAKX_PROTO_ROOT={root}", "TAKX_PROTO_REPO={repo}", "HOME=/tmp"],
+  "mounts": ["{repo}:{repo}:ro", "{root}:{root}"],
+  "workdir": "{root}"
+ },
+ "variables": {
+  "jdk": "/tools/temurin-17.0.21_9/jdk-17.0.21+9",
+  "cmake": "/workspace/takx-native-tools/venv/bin/cmake",
+  "ninja": "/workspace/takx-native-tools/venv/bin/ninja",
+  "javapath": "PATH=/tools/temurin-17.0.21_9/jdk-17.0.21+9/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+ },
+ "recipe_exclude": ["__pycache__", "*.pyc", "README*", "test_*"],
+ "recipes": {
+  "takx/native-deps": {"uses": []},
+  "takx/native-las": {"uses": ["takx/native-deps"]},
+  "takx/native-sqlcipher": {"uses": ["takx/native-deps", "takx/native-las"]},
+  "takx/native-cesium": {"uses": ["takx/native-deps", "takx/native-sqlcipher"]},
+  "takx/native-proj": {"uses": ["takx/native-deps", "takx/native-las"]},
+  "takx/native-geos": {"uses": ["takx/native-deps", "takx/native-las"]},
+  "takx/native-assimp": {"uses": ["takx/native-deps", "takx/native-las"]},
+  "takx/native-mdbtools": {"uses": ["takx/native-deps", "takx/native-las"]},
+  "takx/native-gles": {"uses": ["takx/native-deps", "takx/native-las"]},
+  "takx/native-crypto": {"uses": ["takx/native-deps", "takx/native-las", "takx/native-sqlcipher"]},
+  "takx/kernel-spatial-db": {"uses": ["takx/native-deps", "takx/native-las", "takx/native-geos",
+   "takx/native-proj", "takx/native-sqlcipher", "takx/native-assimp"]},
+  "takx/native-commoncommo": {"uses": ["takx/native-deps", "takx/native-las", "takx/kernel-spatial-db",
+   "takx/native-crypto", "takx/source_inputs.py", "takx/test-tls.py", "takx/sources.lock.json",
+   "takx/CommonCommoSmoke.java", "takx/CommonCommoSignalSmoke.java", "takx/CommonCommoRoutingSmoke.java",
+   "takx/CommonCommoTlsSmoke.java", "takx/patches/010*.patch", "takx/dependency-patches/curl*.patch"]},
+  "takx/kernel-scene": {"uses": ["takx/native-deps", "takx/native-assimp", "takx/native-las",
+   "takx/native-proj"]},
+  "takx/native-kml": {"uses": ["takx/native-deps", "takx/kernel-scene", "takx/native-las"]},
+  "takx/native-curl": {"uses": ["takx/native-deps", "takx/native-sqlcipher", "takx/kernel-scene",
+   "takx/native-las", "takx/native-assimp"]},
+  "takx/gis-java": {"uses": ["takx/native-gdal-jni/kml_profile.py"]},
+  "takx/kernel-java": {"uses": ["takx/gis-java",
+   "takx/patches/0001-kernel-remove-unused-colorfilter-import.patch", "takx/compat/src/main/java"]},
+  "takx/native-gdal-jni": {"uses": ["takx/jni_diagnostics.py", "takx/kernel-scene", "takx/kernel-java",
+   "takx/gis-java", "takx/native-deps", "takx/native-las", "takx/native-assimp", "takx/native-proj"]},
+  "takx/worldwind-java": {"uses": ["takx/kernel-java", "takx/gis-java", "LICENSE"]},
+  "takx/worldwind-consumers": {"uses": []},
+  "takx/ui-java": {"uses": []}
+ },
+ "providers": {
+  "sqlcipher": {
+   "lane": "lane1.sh", "recipe": "takx/native-sqlcipher", "prerequisites": [],
+   "locks": ["takx/native-sqlcipher/inputs.lock.json"],
+   "fetched": [{"consumer": "native-sqlcipher"}],
+   "marker": "complete.json",
+   "invocation": {"env": ["PYTHONDONTWRITEBYTECODE=1"], "argv": [
+    "/usr/bin/python3", "-B", "{repo}/takx/native-sqlcipher/build.py",
+    "--cache", "{root}/cache", "--output", "{root}/P/sqlcipher", "--jobs", "1"]}
+  },
+  "cesium-acq": {
+   "lane": "lane1.sh", "recipe": "takx/native-cesium", "prerequisites": ["sqlcipher", "draco"],
+   "locks": ["takx/native-cesium/inputs.lock.json", "takx/native-cesium/metadata.lock.json",
+    "takx/native-cesium/cesium-tree.json"],
+   "fetched": [{"kind": "cesium-source"}],
+   "marker": "acquired.json",
+   "invocation": {"env": ["PYTHONDONTWRITEBYTECODE=1"], "argv": [
+    "/usr/bin/python3", "-B", "{repo}/takx/native-cesium/acquire.py",
+    "--output", "{root}/P/cesium-acq", "--cache", "{root}/cache-cesium",
+    "--sqlcipher-proof", "{root}/P/sqlcipher", "--draco-proof", "{root}/P/draco"]}
+  },
+  "cesium": {
+   "lane": "lane1.sh", "recipe": "takx/native-cesium", "prerequisites": ["cesium-acq", "sqlcipher", "draco"],
+   "locks": ["takx/native-cesium/inputs.lock.json", "takx/native-cesium/metadata.lock.json",
+    "takx/native-cesium/cesium-tree.json", "takx/native-cesium/build-plan.json"],
+   "fetched": [{"kind": "cesium-source"}],
+   "marker": "complete.json",
+   "invocation": {"env": ["PYTHONDONTWRITEBYTECODE=1"], "argv": [
+    "/usr/bin/python3", "-B", "{repo}/takx/native-cesium/build.py",
+    "--sources", "{root}/P/cesium-acq", "--output", "{root}/P/cesium",
+    "--sqlcipher-proof", "{root}/P/sqlcipher", "--draco-proof", "{root}/P/draco"]}
+  },
+  "kml": {
+   "lane": "lane1.sh", "recipe": "takx/native-kml", "prerequisites": ["cesium", "las", "assimp", "scene"],
+   "locks": ["takx/native-kml/inputs.lock.json", "takx/native-kml/source-postimages.json"],
+   "fetched": [{"consumer": "native-kml"},
+    {"path": "src/atak-civ-lfs/takthirdparty/distfiles/libkml.tar.gz"}],
+   "marker": "complete.json",
+   "invocation": {"env": ["PYTHONDONTWRITEBYTECODE=1"], "argv": [
+    "/usr/bin/python3", "-B", "{repo}/takx/native-kml/build.py", "--output", "{root}/P/kml",
+    "--libkml-archive", "{root}/src/atak-civ-lfs/takthirdparty/distfiles/libkml.tar.gz",
+    "--expat-archive", "{root}/inputs/native-kml/expat-2.10.0.tar.xz",
+    "--las-proof", "{root}/P/las", "--assimp-proof", "{root}/P/assimp",
+    "--minizip-root", "{root}/P/scene", "--minizip-proof", "{root}/P/scene",
+    "--cesium-proof", "{root}/P/cesium"]}
+  },
+  "proj": {
+   "lane": "lane2.sh", "recipe": "takx/native-proj", "prerequisites": [],
+   "locks": ["takx/native-proj/inputs.lock.json"],
+   "fetched": [{"consumer": "native-proj"}],
+   "marker": "complete.json",
+   "invocation": {"env": [], "argv": [
+    "python3", "-B", "{repo}/takx/native-proj/build.py", "--output", "{root}/P/proj",
+    "--cache", "{root}/cache-lane2/proj", "--cmake", "{cmake}", "--fetch-dependencies"]},
+   "verify": {"env": ["TAKX_NATIVE_PROJ_PROOF={root}/P/proj"], "argv": [
+    "python3", "-B", "-m", "unittest", "discover", "-s", "{repo}/takx/native-proj", "-p", "test_build.py", "-v"]}
+  },
+  "geos": {
+   "lane": "lane2.sh", "recipe": "takx/native-geos", "prerequisites": [],
+   "locks": ["takx/native-geos/inputs.lock.json", "takx/native-geos/patch.json"],
+   "fetched": [{"consumer": "native-geos"}],
+   "marker": "complete.json",
+   "invocation": {"env": [], "argv": [
+    "python3", "-B", "{repo}/takx/native-geos/build.py", "--output", "{root}/P/geos",
+    "--cache", "{root}/cache-lane2/geos", "--fetch-dependencies"]},
+   "verify": {"env": ["TAKX_NATIVE_GEOS_PROOF={root}/P/geos"], "argv": [
+    "python3", "-B", "-m", "unittest", "discover", "-s", "{repo}/takx/native-geos", "-p", "test_build.py", "-v"]}
+  },
+  "assimp": {
+   "lane": "lane2.sh", "recipe": "takx/native-assimp", "prerequisites": [],
+   "locks": ["takx/native-assimp/inputs.lock.json"],
+   "fetched": [{"consumer": "native-assimp"}],
+   "marker": "complete.json",
+   "invocation": {"env": [], "argv": [
+    "python3", "-B", "{repo}/takx/native-assimp/build.py", "--output", "{root}/P/assimp",
+    "--cache", "{root}/cache-lane2/assimp", "--jdk-home", "{jdk}", "--cmake", "{cmake}",
+    "--ninja", "{ninja}", "--fetch-dependencies"]},
+   "verify": {"env": ["TAKX_NATIVE_ASSIMP_PROOF={root}/P/assimp"], "argv": [
+    "python3", "-B", "-m", "unittest", "discover", "-s", "{repo}/takx/native-assimp", "-p", "test_build.py", "-v"]}
+  },
+  "spatial": {
+   "lane": "lane2.sh", "recipe": "takx/kernel-spatial-db",
+   "prerequisites": ["proj", "geos", "assimp", "sqlcipher"],
+   "locks": ["takx/kernel-spatial-db/inputs.lock.json"],
+   "fetched": [{"consumer": "kernel-spatial-db"}],
+   "marker": "complete.json",
+   "invocation": {"env": [], "argv": [
+    "python3", "-B", "{repo}/takx/kernel-spatial-db/build.py", "--output", "{root}/P/spatial",
+    "--cache", "{root}/cache-lane2/spatial", "--source", "{repo}/upstream/atak-civ",
+    "--proj-proof", "{root}/P/proj", "--geos-proof", "{root}/P/geos",
+    "--sqlcipher-proof", "{root}/P/sqlcipher", "--zlib-proof", "{root}/P/assimp",
+    "--fetch-dependencies"]},
+   "verify": {"env": ["TAKX_KERNEL_SPATIAL_DB_PROOF={root}/P/spatial"], "argv": [
+    "python3", "-B", "-m", "unittest", "discover", "-s", "{repo}/takx/kernel-spatial-db", "-p", "test_build.py", "-v"]}
+  },
+  "crypto": {
+   "lane": "lane2.sh", "recipe": "takx/native-crypto", "prerequisites": ["sqlcipher"],
+   "locks": ["takx/native-crypto/inputs.lock.json"],
+   "fetched": [{"consumer": "native-crypto"}],
+   "marker": "complete.json",
+   "invocation": {"env": [], "argv": [
+    "python3", "-B", "{repo}/takx/native-crypto/build.py", "--output", "{root}/P/crypto",
+    "--cache", "{root}/cache-lane2/crypto", "--modern-proof", "{root}/P/sqlcipher",
+    "--fetch-dependencies"]},
+   "verify": {"env": ["TAKX_NATIVE_CRYPTO_PROOF={root}/P/crypto", "TAKX_NATIVE_CRYPTO_MODERN={root}/P/sqlcipher"], "argv": [
+    "python3", "-B", "-m", "unittest", "discover", "-s", "{repo}/takx/native-crypto", "-p", "test_build.py", "-v"]}
+  },
+  "commoncommo": {
+   "lane": "lane2.sh", "recipe": "takx/native-commoncommo",
+   "prerequisites": ["assimp", "spatial", "crypto"],
+   "locks": ["takx/native-commoncommo/inputs.lock.json", "takx/native-commoncommo/producer-c992.lock.json",
+    "takx/sources.lock.json"],
+   "fetched": [{"consumer": "native-commoncommo"}, {"consumer": "commoncommo"}],
+   "marker": "complete.json",
+   "invocation": {"env": [], "argv": [
+    "python3", "-B", "{repo}/takx/native-commoncommo/build.py", "--output", "{root}/P/commoncommo",
+    "--cache", "{root}/cache-lane2/commoncommo", "--source", "{repo}/upstream/atak-civ",
+    "--spatial-proof", "{root}/P/spatial", "--zlib-proof", "{root}/P/assimp",
+    "--quictls-proof", "{root}/P/crypto",
+    "--tools-root", "{root}/cache-commoncommo-tools/root",
+    "--tool-metadata", "{root}/cache-commoncommo-tools/metadata",
+    "--java-home", "{jdk}", "--fetch-dependencies"]}
+  },
+  "draco": {
+   "lane": "lane3.sh", "recipe": "takx/native-deps", "prerequisites": [],
+   "locks": ["takx/native-deps/inputs.lock.json"],
+   "fetched": [{"consumer": "native-deps"}],
+   "marker": "complete.json",
+   "invocation": {"env": [], "argv": [
+    "python3", "-B", "{repo}/takx/native-deps/build.py", "--output", "{root}/P/draco",
+    "--source", "{repo}/upstream/atak-civ", "--cache", "{root}/cache-lane3/draco",
+    "--cmake", "{cmake}", "--ninja", "{ninja}", "--jobs", "1", "--fetch-dependencies"]},
+   "verify": {"env": ["TAKX_NATIVE_DEPS_PROOF={root}/P/draco"], "argv": [
+    "python3", "-B", "-m", "unittest", "discover", "-s", "{repo}/takx/native-deps", "-p", "test*.py", "-v"]}
+  },
+  "las": {
+   "lane": "lane3.sh", "recipe": "takx/native-las", "prerequisites": [],
+   "locks": ["takx/native-las/inputs.lock.json"],
+   "fetched": [{"consumer": "native-las"}],
+   "marker": "complete.json",
+   "invocation": {"env": [], "argv": [
+    "python3", "-B", "{repo}/takx/native-las/build.py", "--output", "{root}/P/las",
+    "--cache", "{root}/cache-lane3/las", "--cmake", "{cmake}", "--ninja", "{ninja}",
+    "--fetch-dependencies"]},
+   "verify": {"env": ["TAKX_NATIVE_LAS_PROOF={root}/P/las"], "argv": [
+    "python3", "-B", "-m", "unittest", "discover", "-s", "{repo}/takx/native-las", "-p", "test*.py", "-v"]}
+  },
+  "mdb": {
+   "lane": "lane3.sh", "recipe": "takx/native-mdbtools", "prerequisites": [],
+   "locks": ["takx/native-mdbtools/inputs.lock.json", "takx/native-mdbtools/patch.json"],
+   "fetched": [{"consumer": "native-mdbtools"}],
+   "marker": "complete.json",
+   "invocation": {"env": [], "argv": [
+    "python3", "-B", "{repo}/takx/native-mdbtools/build.py", "--output", "{root}/P/mdb",
+    "--cache", "{root}/cache-lane3/mdb", "--fetch-dependencies", "--with-upstream-fixture"]}
+  },
+  "gles": {
+   "lane": "lane3.sh", "recipe": "takx/native-gles", "prerequisites": ["draco"],
+   "locks": ["takx/native-gles/inputs.lock.json"],
+   "fetched": [{"consumer": "native-gles"}],
+   "marker": "complete.json",
+   "invocation": {"env": [], "argv": [
+    "python3", "-B", "{repo}/takx/native-gles/build.py", "--output", "{root}/P/gles",
+    "--cache", "{root}/cache-lane3/gles", "--headers", "{root}/P/draco/install/include",
+    "--ninja", "{ninja}", "--fetch-dependencies"]},
+   "verify": {"env": ["TAKX_NATIVE_GLES_PROOF={root}/P/gles"], "argv": [
+    "python3", "-B", "-m", "unittest", "discover", "-s", "{repo}/takx/native-gles", "-p", "test*.py", "-v"]}
+  },
+  "scene": {
+   "lane": "lane3.sh", "recipe": "takx/kernel-scene", "prerequisites": ["proj", "assimp"],
+   "locks": ["takx/kernel-scene/inputs.lock.json"],
+   "fetched": [{"path": "src/atak-civ-lfs/depends/gdal-2.4.4-mod.tar.gz"},
+    {"path": "src/atak-civ-lfs/takthirdparty/distfiles/libkml.tar.gz"}],
+   "marker": "complete.json",
+   "invocation": {"env": [], "argv": [
+    "python3", "-B", "{repo}/takx/kernel-scene/build.py", "--output", "{root}/P/scene",
+    "--source", "{repo}/upstream/atak-civ",
+    "--gdal-archive", "{root}/src/atak-civ-lfs/depends/gdal-2.4.4-mod.tar.gz",
+    "--libkml-archive", "{root}/src/atak-civ-lfs/takthirdparty/distfiles/libkml.tar.gz",
+    "--proj-proof", "{root}/P/proj", "--assimp-proof", "{root}/P/assimp"]}
+  },
+  "gdal-jni": {
+   "lane": "lane3.sh", "recipe": "takx/native-gdal-jni",
+   "prerequisites": ["scene", "proj", "assimp", "gis-java"],
+   "locks": ["takx/kernel-scene/inputs.lock.json", "takx/kernel-java/inputs.lock.json",
+    "takx/gis-java/sources.lock.json", "takx/native-deps/inputs.lock.json",
+    "takx/native-las/inputs.lock.json", "takx/native-assimp/inputs.lock.json",
+    "takx/native-proj/inputs.lock.json"],
+   "fetched": [{"path": "src/atak-civ-lfs/depends/gdal-2.4.4-mod.tar.gz"},
+    {"path": "src/atak-civ-lfs/takthirdparty/distfiles/libkml.tar.gz"}],
+   "marker": "complete.json",
+   "invocation": {"env": [], "argv": [
+    "python3", "-B", "{repo}/takx/native-gdal-jni/build.py", "--output", "{root}/P/gdal-jni",
+    "--dependency-root", "{root}/P/scene", "--dependency-proof", "{root}/P/scene",
+    "--dependency-producer", "{root}/P/scene/producer",
+    "--gdal-archive", "{root}/src/atak-civ-lfs/depends/gdal-2.4.4-mod.tar.gz",
+    "--libkml-archive", "{root}/src/atak-civ-lfs/takthirdparty/distfiles/libkml.tar.gz",
+    "--proj-proof", "{root}/P/proj", "--assimp-proof", "{root}/P/assimp",
+    "--gis-build", "{root}/P/gis-java", "--java-home", "{jdk}"]},
+   "verify": {"env": ["GDAL_JNI_PROOF={root}/P/gdal-jni"], "argv": [
+    "python3", "-B", "-m", "unittest", "discover", "-s", "{repo}/takx/native-gdal-jni", "-p", "test*.py", "-v"]}
+  },
+  "curl": {
+   "lane": "lane3.sh", "recipe": "takx/native-curl", "prerequisites": ["sqlcipher", "assimp"],
+   "locks": ["takx/native-curl/inputs.lock.json", "takx/native-curl/source.lock.json"],
+   "fetched": [{"consumer": "native-curl"}],
+   "marker": "complete.json",
+   "invocation": {"env": [], "argv": [
+    "python3", "-B", "{repo}/takx/native-curl/build.py", "--output", "{root}/P/curl",
+    "--archive", "{root}/inputs/native-curl/curl-8.23.0.tar.xz",
+    "--openssl-proof", "{root}/P/sqlcipher", "--zlib-proof", "{root}/P/assimp"]}
+  },
+  "gis-java": {
+   "lane": "lane4.sh", "recipe": "takx/gis-java", "prerequisites": [],
+   "locks": ["takx/gis-java/sources.lock.json", "takx/gis-java/data/resources.lock.json"],
+   "fetched": [{"consumer": "gis-java"}],
+   "marker": "build-state.json",
+   "invocation": {"env": ["{javapath}", "GIS_JAVA_SWIG=/usr/bin/swig",
+    "GIS_JAVA_CACHE_DIR={root}/cache-gis-java", "GIS_JAVA_BUILD_DIR={root}/P/gis-java",
+    "GIS_JAVA_OFFLINE=false"], "argv": [
+    "python3", "-B", "{repo}/takx/gis-java/build.py"]}
+  },
+  "kernel-java": {
+   "lane": "lane4.sh", "recipe": "takx/kernel-java", "prerequisites": ["gis-java"],
+   "locks": ["takx/kernel-java/inputs.lock.json"],
+   "fetched": [{"consumer": "kernel-java"}],
+   "marker": "result.json",
+   "invocation": {"env": ["{javapath}"], "argv": [
+    "python3", "-B", "{repo}/takx/kernel-java/build.py", "--scope", "engine-shared",
+    "--profile", "patched", "--source", "{repo}/upstream/atak-civ",
+    "--classpath-dir", "{root}/cache-lane4/kernel-java-classpath",
+    "--gis-build", "{root}/P/gis-java", "--output", "{root}/P/kernel-java",
+    "--java-home", "{jdk}", "--fetch-dependencies", "--jni-headers"]}
+  },
+  "worldwind-java": {
+   "lane": "lane4.sh", "recipe": "takx/worldwind-java", "prerequisites": ["gis-java"],
+   "locks": ["takx/worldwind-java/inputs.lock.json"],
+   "fetched": [{"consumer": "worldwind-java"}, {"path": "src/WorldWindJava"}],
+   "marker": "build-state.json",
+   "invocation": {"env": ["{javapath}"], "argv": [
+    "python3", "-B", "{repo}/takx/worldwind-java/build.py",
+    "--source", "{root}/src/WorldWindJava", "--public-jars", "{root}/inputs/worldwind-java",
+    "--gis-build", "{root}/P/gis-java", "--output", "{root}/P/worldwind-java"]}
+  },
+  "worldwind-interop": {
+   "lane": "lane4.sh", "recipe": "takx/worldwind-java", "prerequisites": ["gis-java"],
+   "locks": ["takx/worldwind-java/inputs.lock.json", "takx/worldwind-java/interop.lock.json"],
+   "fetched": [{"consumer": "worldwind-java"}, {"path": "src/WorldWindJava"}],
+   "marker": "build-state.json",
+   "invocation": {"env": ["{javapath}"], "argv": [
+    "python3", "-B", "{repo}/takx/worldwind-java/build.py", "--interop",
+    "--source", "{root}/src/WorldWindJava", "--public-jars", "{root}/inputs/worldwind-java",
+    "--gis-build", "{root}/P/gis-java", "--output", "{root}/P/worldwind-interop"]}
+  },
+  "consumers57": {
+   "lane": "lane4.sh", "recipe": "takx/worldwind-consumers", "prerequisites": [],
+   "locks": ["takx/worldwind-consumers/sources.lock.json"],
+   "fetched": [{"path": "src/takx57"}],
+   "marker": "staging-receipt.json",
+   "invocation": {"env": ["{javapath}"], "argv": [
+    "python3", "-B", "{repo}/takx/worldwind-consumers/stage.py",
+    "--source", "{root}/src/takx57", "--output", "{root}/P/consumers57"]}
+  },
+  "ui-original": {
+   "lane": "lane4.sh", "recipe": "takx/ui-java", "prerequisites": [],
+   "locks": ["takx/ui-java/inputs.lock.json"],
+   "fetched": [{"consumer": "ui-java"}],
+   "marker": "receipt.json",
+   "invocation": {"env": ["{javapath}"], "argv": [
+    "python3", "-B", "{repo}/takx/ui-java/build.py", "--sources-dir", "{root}/inputs/ui-java",
+    "--classpath-dir", "{root}/inputs/ui-java", "--java-home", "{jdk}", "--profile", "original",
+    "--output", "{root}/P/ui-original",
+    "--failure-report", "{root}/logs/ui-original-failure-{timestamp}.json"]}
+  },
+  "ui-wizard-reference": {
+   "note": "build-time only, CDDL-only (NetBeans wizard reference JAR). Not in the assembled tree or the image, and no TAKX source file imports org.netbeans; but the client compile has the file on its classpath and processor path by its specification lock (status/java-classpath.json, client/build.py), and assemble.py records it as removed. It stays in the cache because the CI groups 'client' and 'boot' run on other machines than the group that builds it and restore every provider (ci/groups.json 'restore': 'all'; a provider that cannot be restored blocks the group). To drop it: give those groups a local build of it (3 s), teach ci/pipeline.py to leave 'unpublished' providers out of its restore list, then replace this note by 'unpublished'.",
+   "lane": "lane4.sh", "recipe": "takx/ui-java", "prerequisites": [],
+   "locks": ["takx/ui-java/inputs.lock.json"],
+   "fetched": [{"consumer": "ui-java"}],
+   "marker": "receipt.json",
+   "invocation": {"env": ["{javapath}"], "argv": [
+    "python3", "-B", "{repo}/takx/ui-java/build.py", "--sources-dir", "{root}/inputs/ui-java",
+    "--classpath-dir", "{root}/inputs/ui-java", "--java-home", "{jdk}", "--profile", "wizard-reference",
+    "--output", "{root}/P/ui-wizard-reference",
+    "--failure-report", "{root}/logs/ui-wizard-reference-failure-{timestamp}.json"]}
+  }
+ }
+}

@@ -1,0 +1,474 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Opt-in build of the TAKX 5.7 desktop prototype (Kernel 8.30.5 + project
+# patches, CommonCommo 1.17.2 patched; nothing is validated or qualified) on
+# native amd64 and arm64 runners.
+#
+# It starts only when takx/desktop-prototype/ci/trigger changes on the listed
+# branch, so ordinary pushes of the prototype do not spend runner hours. The
+# trigger file is plain text: '#' comments and the optional lines
+# 'arches=arm64,amd64' (default: both) and 'providers=cached' (skip the
+# provider waves and build the Kernel and client from the provider cache;
+# default: build). ci/pipeline.py documents it.
+#
+# Jobs follow the dependency waves of takx/desktop-prototype/ci/groups.json.
+# The public inputs are fetched once per architecture (job "inputs") and stored
+# on GHCR; every other job restores them and asks no public source, because
+# Maven Central answers runners that repeat the whole fetch with HTTP 429.
+# The packages this workflow writes can be read without a login, so the fetched
+# files that may not be published (ci/inputs-not-stored.json) are not stored;
+# the final job downloads them from their public source and checks their pins.
+# Each job restores its prerequisites from the provider cache on GHCR, builds
+# its own providers and pushes them, so later jobs and reruns do not rebuild.
+# amd64 is the control: it uses the hand-built reference images when they can
+# be pulled and then restores every provider from the existing cache; when
+# they cannot, it builds its own images and providers once, like arm64. arm64
+# runs from a patched copy of the tree (takx/desktop-prototype/arch_tree.py);
+# no recipe or lock under takx/ is edited.
+name: TAKX desktop prototype
+
+on:
+  push:
+    branches:
+      - takx/desktop-prototype
+    paths:
+      - "takx/desktop-prototype/ci/trigger"
+  # Usable only once this file is on the default branch.
+  workflow_dispatch:
+    inputs:
+      arches:
+        description: JSON list of architectures to build (amd64, arm64)
+        type: string
+        default: '["amd64","arm64"]'
+
+permissions:
+  contents: read
+
+# One build per branch. A newer trigger waits: finished providers are already
+# in the cache, so nothing is gained by cancelling a build half way.
+concurrency:
+  group: takx-desktop-prototype-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TAKX_PROTO_ROOT: /var/lib/takx-proto
+  # The stages key the provider cache with the repository path, so every job
+  # works on a copy at one fixed path (ci/enter.sh).
+  TAKX_CI_REPO: /home/user/uds-takserver
+  # CI-written namespaces, separate from the hand-pushed amd64 cache, which is
+  # only read (as a second source) and never written by this workflow.
+  TAKX_PROTO_CACHE: ghcr.io/jonathanagustin/uds-takserver/takx-desktop-proto-ci/cache
+  TAKX_CI_CACHE_FALLBACK: ghcr.io/jonathanagustin/uds-takserver/takx-desktop-proto-cache
+  CI_IMAGES: ghcr.io/jonathanagustin/uds-takserver/takx-desktop-proto-ci
+  # The submodule is used for its Git objects and LFS pointers only; the stage
+  # that needs LFS bytes fetches and verifies them itself.
+  GIT_LFS_SKIP_SMUDGE: "1"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      arches: ${{ steps.plan.outputs.arches }}
+      providers: ${{ steps.plan.outputs.providers }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the job groups and read the trigger
+        id: plan
+        env:
+          REQUESTED: ${{ inputs.arches }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B takx/desktop-prototype/ci/pipeline.py check
+          python3 -I -B takx/desktop-prototype/ci/not_stored.py check
+          python3 -I -B takx/desktop-prototype/arch_tree.py check
+          python3 -I -B takx/desktop-prototype/ci/pipeline.py plan \
+            --trigger takx/desktop-prototype/ci/trigger \
+            --requested "${REQUESTED}" | tee -a "${GITHUB_OUTPUT}"
+
+  toolchain:
+    needs: plan
+    name: toolchain (${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.plan.outputs.arches) }}
+    outputs:
+      # One output per architecture: matrix legs would overwrite a shared name.
+      amd64: ${{ steps.images.outputs.amd64 }}
+      arm64: ${{ steps.images.outputs.arm64 }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Record runner capacity
+        shell: bash
+        run: |
+          set -euo pipefail
+          uname -m
+          nproc
+          free -g
+          df -h /
+          docker version --format '{{.Server.Version}}'
+          docker info --format '{{.Driver}}'
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Reuse or build the toolchain and runtime images
+        id: images
+        env:
+          ARCH: ${{ matrix.arch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          takx/desktop-prototype/ci/images.sh "${ARCH}" > "${RUNNER_TEMP}/images.env"
+          cat "${RUNNER_TEMP}/images.env"
+          # shellcheck disable=SC1091
+          . "${RUNNER_TEMP}/images.env"
+          echo "${ARCH}=${TOOLCHAIN_IMAGE} ${RUNTIME_IMAGE} ${TOOLCHAIN_ID} ${IMAGE_SOURCE}" >> "${GITHUB_OUTPUT}"
+          {
+            echo "### Images (${ARCH})"
+            echo
+            echo "- toolchain: \`${TOOLCHAIN_IMAGE}\`"
+            echo "- runtime: \`${RUNTIME_IMAGE}\`"
+            echo "- source: ${IMAGE_SOURCE} (reference = hand-built images, existing provider keys apply)"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+  # The pinned inputs of one architecture: restored when an earlier run stored
+  # them for the same pins, otherwise fetched from the public sources here, once,
+  # and stored. A failure here stops the later jobs of that architecture before
+  # they build anything.
+  inputs:
+    needs: [plan, toolchain]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    name: inputs (${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.plan.outputs.arches) }}
+    outputs:
+      # One output per architecture: matrix legs would overwrite a shared name.
+      amd64: ${{ steps.inputs.outputs.amd64 }}
+      arm64: ${{ steps.inputs.outputs.arm64 }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the atak-civ submodule
+        run: git submodule update --init --depth 1 upstream/atak-civ
+
+      - name: Free runner disk
+        run: ./.github/scripts/free-runner-disk.sh
+        env:
+          PRUNE_DOCKER: "true"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Restore the stored inputs or fetch and store them
+        id: inputs
+        env:
+          ARCH: ${{ matrix.arch }}
+          IMAGES: ${{ needs.toolchain.outputs[matrix.arch] }}
+        run: |
+          set -euo pipefail
+          takx/desktop-prototype/ci/enter.sh "${ARCH}" "${IMAGES}" --provide-inputs
+          reference="$(sudo cat "${TAKX_PROTO_ROOT}/status/inputs.ref")"
+          echo "${ARCH}=${reference}" >> "${GITHUB_OUTPUT}"
+
+      - name: Summarize statuses
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 -I -B takx/desktop-prototype/ci/pipeline.py summary "${TAKX_PROTO_ROOT}" >> "${GITHUB_STEP_SUMMARY}"
+          df -h /
+
+      - name: Make logs and status files readable
+        if: always()
+        run: sudo chmod -R a+rX "${TAKX_PROTO_ROOT}/logs" "${TAKX_PROTO_ROOT}/status" || true
+
+      - name: Retain logs and status files
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: takx-proto-${{ matrix.arch }}-inputs-logs
+          path: |
+            /var/lib/takx-proto/logs
+            /var/lib/takx-proto/status
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Providers in dependency waves. A leg of a later wave runs even when another
+  # architecture failed earlier; a leg whose own prerequisites are missing from
+  # the cache stops as "blocked" before it builds anything.
+  providers-a:
+    needs: [plan, toolchain, inputs]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.providers != 'cached' }}
+    name: ${{ matrix.group }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.plan.outputs.arches) }}
+        group: [native-base, geo-base, java]
+    steps: &provider-steps
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the atak-civ submodule
+        run: git submodule update --init --depth 1 upstream/atak-civ
+
+      - name: Free runner disk
+        run: ./.github/scripts/free-runner-disk.sh
+        env:
+          PRUNE_DOCKER: "true"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Prepare the runner and restore the pinned inputs
+        env:
+          ARCH: ${{ matrix.arch }}
+          IMAGES: ${{ needs.toolchain.outputs[matrix.arch] }}
+          INPUTS: ${{ needs.inputs.outputs[matrix.arch] }}
+        run: takx/desktop-prototype/ci/enter.sh "${ARCH}" "${IMAGES}" --inputs "${INPUTS}"
+
+      - name: Restore prerequisites, build and push
+        env:
+          GROUP: ${{ matrix.group }}
+        run: takx/desktop-prototype/ci/run-group.sh "${GROUP}"
+
+      - name: Summarize statuses
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B takx/desktop-prototype/ci/pipeline.py summary "${TAKX_PROTO_ROOT}" >> "${GITHUB_STEP_SUMMARY}"
+          df -h /
+
+      - name: Make logs and status files readable
+        if: always()
+        run: sudo chmod -R a+rX "${TAKX_PROTO_ROOT}/logs" "${TAKX_PROTO_ROOT}/status" || true
+
+      - name: Retain logs and status files
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: takx-proto-${{ matrix.arch }}-${{ matrix.group }}-logs
+          path: |
+            /var/lib/takx-proto/logs
+            /var/lib/takx-proto/status
+          if-no-files-found: warn
+          retention-days: 14
+
+  providers-b:
+    needs: [plan, toolchain, inputs, providers-a]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.providers != 'cached' }}
+    name: ${{ matrix.group }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.plan.outputs.arches) }}
+        group: [cesium, scene, commo]
+    steps: *provider-steps
+
+  providers-c:
+    needs: [plan, toolchain, inputs, providers-b]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.providers != 'cached' }}
+    name: ${{ matrix.group }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.plan.outputs.arches) }}
+        group: [kml]
+    steps: *provider-steps
+
+  # Composed Kernel, client compile, then assembly and boot. Nothing is pushed.
+  client:
+    needs: [plan, toolchain, inputs, providers-c]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    name: kernel, client, boot (${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.plan.outputs.arches) }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the atak-civ submodule
+        run: git submodule update --init --depth 1 upstream/atak-civ
+
+      - name: Free runner disk
+        run: ./.github/scripts/free-runner-disk.sh
+        env:
+          PRUNE_DOCKER: "true"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Prepare the runner and restore the pinned inputs
+        env:
+          ARCH: ${{ matrix.arch }}
+          IMAGES: ${{ needs.toolchain.outputs[matrix.arch] }}
+          INPUTS: ${{ needs.inputs.outputs[matrix.arch] }}
+        run: takx/desktop-prototype/ci/enter.sh "${ARCH}" "${IMAGES}" --inputs "${INPUTS}" --runtime
+
+      - name: Restore every provider, build the Kernel and compile the client
+        run: takx/desktop-prototype/ci/run-group.sh client
+
+      # The tracked assembler is amd64-only. On arm64 this step works from
+      # overrides/arm64/prototype/assemble.patch, which is applied to the tree
+      # copy only while it still matches the tracked file
+      # (takx/desktop-prototype/ci/ARCH-CACHE-NOTE.md); when it is skipped the
+      # step fails. Only that announced failure is tolerated (the next step
+      # but one decides): it stays visible (step outcome, warning, status
+      # table) and the leg's result is then the Kernel and client build above.
+      # The boot here is one unattended start under Xvfb and Mesa llvmpipe with
+      # boot.sh's automatic check; it is not an acceptance of the client on
+      # either architecture.
+      - name: Assemble and boot
+        id: boot
+        continue-on-error: ${{ matrix.arch == 'arm64' }}
+        run: takx/desktop-prototype/ci/run-group.sh boot
+
+      - name: Report an assembly or boot that did not pass
+        if: ${{ always() && steps.boot.outcome == 'failure' }}
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          echo "::warning title=TAKX desktop prototype (${ARCH})::assemble or boot did not pass; see status/assemble.json and status/boot.json in the artifact"
+
+      # With every prototype patch applied, the arm64 tree had an assembler
+      # that knows its names (runs 45730520989 and later assembled and passed
+      # the boot check that way), so a failure is a regression of the port and
+      # fails the leg. Exit 0 only when a patch was skipped.
+      - name: Fail the arm64 leg unless a skipped prototype patch explains it
+        if: ${{ always() && matrix.arch == 'arm64' && steps.boot.outcome == 'failure' }}
+        run: python3 -I -B takx/desktop-prototype/ci/pipeline.py excused "${TAKX_PROTO_ROOT}"
+
+      - name: Summarize statuses
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B takx/desktop-prototype/ci/pipeline.py summary "${TAKX_PROTO_ROOT}" >> "${GITHUB_STEP_SUMMARY}"
+          df -h /
+
+      - name: Collect receipts
+        if: always()
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          sudo mkdir -p "${TAKX_PROTO_ROOT}/ci-receipts"
+          for file in P/kernel-composed-src/composed-sources.json P/kernel-composed-native/composed-native.json \
+              P/kernel-composed/receipt.json P/kernel-composed/controls/controls.json P/takx57/inputs.lock.json \
+              P/takx57/result.json P/takx57-runtime-jars/manifest.json dist/takx57/manifest.json; do
+            if sudo test -f "${TAKX_PROTO_ROOT}/${file}"; then
+              sudo cp "${TAKX_PROTO_ROOT}/${file}" "${TAKX_PROTO_ROOT}/ci-receipts/${file//\//--}"
+            fi
+          done
+          # Under a visible name: the artifact upload leaves hidden files out.
+          for receipt in "${TAKX_PROTO_ROOT}"/overrides/*/tree/.takx-arch-tree.json; do
+            if sudo test -f "${receipt}"; then
+              sudo cp "${receipt}" "${TAKX_PROTO_ROOT}/ci-receipts/takx-arch-tree-${ARCH}.json" || true
+            fi
+          done
+          # The output of each Kernel control and any JVM crash report.
+          sudo mkdir -p "${TAKX_PROTO_ROOT}/ci-receipts/kernel-controls"
+          sudo find "${TAKX_PROTO_ROOT}/P/kernel-composed/controls" "${TAKX_PROTO_ROOT}/P/kernel-composed" -maxdepth 2 \
+            -type f \( -name '*.log' -o -name 'hs_err*' \) -size -8M \
+            -exec cp -t "${TAKX_PROTO_ROOT}/ci-receipts/kernel-controls" {} + 2>/dev/null || true
+          # What the boot attempt left: the frame boot.sh check grabbed from
+          # the X display and the GL facts of the attempt. A record of that
+          # one attempt under Xvfb and Mesa llvmpipe, not an acceptance.
+          sudo mkdir -p "${TAKX_PROTO_ROOT}/ci-receipts/boot"
+          sudo find "${TAKX_CI_REPO:-/nonexistent}/demo/out/takx" "${TAKX_PROTO_ROOT}"/overrides/*/tree/demo/out/takx \
+            -maxdepth 1 -type f -name 'boot-*-check.png' -size -16M \
+            -exec cp -t "${TAKX_PROTO_ROOT}/ci-receipts/boot" {} + 2>/dev/null || true
+          for attempt in "${TAKX_PROTO_ROOT}"/runs/boot-*; do
+            if sudo test -f "${attempt}/glxinfo.txt"; then
+              sudo cp "${attempt}/glxinfo.txt" "${TAKX_PROTO_ROOT}/ci-receipts/boot/$(basename "${attempt}")-glxinfo.txt" || true
+            fi
+          done
+          # When a Kernel control did not pass: which gdalJNI class the JVM
+          # loads, what the extracted natives lack in the runtime image, and a
+          # probe JVM with the flags of the control (ci/diagnose-controls.sh).
+          # It records only and always exits 0.
+          takx/desktop-prototype/ci/diagnose-controls.sh "${TAKX_PROTO_ROOT}/ci-receipts/kernel-controls" || true
+          sudo chmod -R a+rX "${TAKX_PROTO_ROOT}/logs" "${TAKX_PROTO_ROOT}/status" "${TAKX_PROTO_ROOT}/ci-receipts" || true
+
+      - name: Retain logs, status files and receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: takx-proto-${{ matrix.arch }}-client-logs
+          path: |
+            /var/lib/takx-proto/logs
+            /var/lib/takx-proto/status
+            /var/lib/takx-proto/ci-receipts
+          if-no-files-found: warn
+          retention-days: 14
