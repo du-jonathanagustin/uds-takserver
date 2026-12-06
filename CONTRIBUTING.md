@@ -91,7 +91,7 @@ Where tests live:
 | Browser and SSO tests (Playwright) | `tests/*.spec.ts` | part of `uds run test-install` |
 | Docs site browser tests | `docs-site/tests/*.spec.ts` | `cd docs-site && npm ci && npm run build && npx playwright install chromium && npm test` |
 | Upgrade tests | `tests/upgrade*.py`, `tests/upgrade.sh` | `uds run test-upgrade` |
-| Python and shell unit tests | `tests/test_*.py`, `tests/test_*.sh` | `python3 -B -m unittest discover -s tests -p 'test_*.py'`, and `bash tests/test_<name>.sh`. `test_package_values.py` needs the UDS CLI and `bash pepr/build.sh` first |
+| Python and shell unit tests | `tests/test_*.py`, `tests/test_*.sh` | `./dev/run python3 -B -m unittest tests.test_<name>` and `./dev/run bash tests/test_<name>.sh` ([development container](docs/development-container.md): its image has `zstd`, `zstandard`, PyYAML, Helm and ShellCheck, which several modules need and a bare host often lacks). On a host that has them: `python3 -B -m unittest discover -s tests -p 'test_*.py'`. `test_package_values.py` needs the UDS CLI and `bash pepr/build.sh` first |
 | Full Core checks (monitoring, logging, Falco, Portal, backup and restore) | `test:full-core` in [`tasks/test.yaml`](tasks/test.yaml), `tests/backup-restore.sh` | `uds run test-full-core` |
 | Benchmark harness | `bench/`, `tests/test_bench.py` | the Benchmark workflow. See [Benchmarks](docs/benchmarks.md) |
 

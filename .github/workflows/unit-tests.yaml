@@ -143,6 +143,9 @@ jobs:
       - name: CI concurrency groups
         run: bash tests/test_ci_concurrency.sh
 
+      - name: ATAK e2e package deploy retry
+        run: bash tests/test_atak_e2e_retry.sh
+
       - name: Native sanitizer scope
         env:
           PYYAML_VERSION: 6.0.3

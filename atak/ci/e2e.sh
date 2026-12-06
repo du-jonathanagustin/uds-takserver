@@ -27,6 +27,30 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "${OUT}"
 k() { uds zarf tools kubectl "$@"; }
 
+# retry-begin
+# Deploy a Zarf package, repeating only when it could not be loaded. A 2.5 GB
+# pull from the registry was cut by a reset connection on 2026-12-06 and failed
+# the whole 25 minute job. That failure is "unable to load package", before
+# anything is applied to the cluster, so repeating it is safe. Any other
+# failure, including one during the deploy itself, is final.
+deploy_package() {
+  local attempt log unit="${DEPLOY_RETRY_SECONDS:-15}"
+  log="$(mktemp)"
+  for attempt in 1 2 3; do
+    if uds zarf package deploy "$@" 2>&1 | tee "${log}"; then
+      rm -f "${log}"
+      return 0
+    fi
+    if ! grep -q 'unable to load package' "${log}" || [[ "${attempt}" -eq 3 ]]; then
+      rm -f "${log}"
+      return 1
+    fi
+    echo "deploy_package: the package could not be loaded (attempt ${attempt} of 3); retrying" >&2
+    sleep "$((attempt * unit))"
+  done
+}
+# retry-end
+
 echo "== Zarf package (KubeVirt, VM, viewer)"
 # ATAK_PACKAGE (oci://...) is a package an earlier run created from the same
 # inputs and published (see device-images.sh package-ref). Deploying it skips
@@ -39,7 +63,7 @@ if [[ -n "${ATAK_PACKAGE:-}" ]]; then
   fi
   echo "package: ${ATAK_PACKAGE}" | tee "${OUT}/package.txt"
   start=$(date +%s)
-  uds zarf package deploy "${ATAK_PACKAGE}" "${domain_args[@]}" --confirm
+  deploy_package "${ATAK_PACKAGE}" "${domain_args[@]}" --confirm
   echo "deploy (pull from OCI): $(( $(date +%s) - start ))s" | tee -a "${OUT}/package.txt"
 else
   start=$(date +%s)
