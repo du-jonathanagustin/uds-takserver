@@ -21,6 +21,7 @@ case "${1:-check}" in
       tests.test_dev_run tests.test_dev_tools tests.test_profiles tests.test_dev_package_key \
       tests.test_install_receipt \
       tests.test_collect_install_receipt tests.test_install_reuse_shadow \
+      tests.test_install_reuse_decide \
       tests.test_upgrade_agent_diagnostics tests.test_upgrade_agent_api_snapshot \
       tests.test_runner_wedge_kernel tests.test_demo_failure_diagnostics \
       tests.test_velero_trial tests.test_filesystem_backup_owner \

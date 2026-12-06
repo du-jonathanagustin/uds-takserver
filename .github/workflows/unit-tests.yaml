@@ -97,7 +97,7 @@ jobs:
         run: python3 -B -m unittest tests.test_demo_sync_assets tests.test_docs_visuals -v
 
       - name: Install execution receipt producers
-        run: python3 -B -m unittest tests.test_install_receipt tests.test_checkpoint_identity tests.test_install_artifact_inputs tests.test_collect_install_receipt tests.test_install_reuse_shadow -v
+        run: python3 -B -m unittest tests.test_install_receipt tests.test_checkpoint_identity tests.test_install_artifact_inputs tests.test_collect_install_receipt tests.test_install_reuse_shadow tests.test_install_reuse_decide -v
 
       - name: TakClient revocation endpoint contract
         run: python3 -B -m unittest tests.test_takclient_revocation -v

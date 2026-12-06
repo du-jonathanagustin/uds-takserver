@@ -4,7 +4,8 @@
 one successful ordinary install or AMD air-gap install. It does not change any
 workflow decisions. The Test workflow optionally collects and authenticates records
 after successful ordinary installs and sanitization.
-There is no receipt consumer, automatic skip, or authorization to reuse a test.
+No workflow consumes these records and no test is skipped: a decision script
+(`install-reuse-decide.py`, see below) exists but is not called by any workflow.
 Every version 1 record explicitly sets `reuse_authorized` to `false`.
 
 This is the producer side of #419, not completion of safe install reuse. The
@@ -58,6 +59,47 @@ The producer accepts `install` on either native architecture and
 `install-airgap` on AMD. It refuses unsuccessful/skipped/cancelled execution,
 upgrade scenarios, private-gateway or diagnostic modes, missing identities and
 architecture/key mismatches. It does not make a whole-job success claim.
+
+## Reuse decision (not wired, off by default)
+
+`.github/scripts/install-reuse-decide.py` is the consumer side. It reads the
+per-scenario results of `install-reuse-shadow.py` (`--scenario-set`, one to three
+files) and prints one JSON decision: `execute-fresh` or `reuse`. No workflow calls
+it, so it skips nothing today. Its default answer is `execute-fresh`, and every
+failing gate is listed, none is short-circuited:
+
+| Gate | Holds when |
+| --- | --- |
+| event | `EVENT_NAME` is `push` and `GITHUB_REF` is `refs/heads/main` |
+| enabled | `INSTALL_REUSE_ENABLED` is exactly `true` (it is unset by default) |
+| producer policy | `INSTALL_REUSE_PRODUCER_POLICY` equals `curated-input-manifest-v1`: the owner's explicit acceptance that the curated input manifest is a sufficient producer dependency policy |
+| complete set | the three install scenarios are present once each and bound to one tested commit, tree and target commit |
+| target | that target commit is the pushed commit (`GITHUB_SHA`) |
+| prospective | every scenario has a prospective input comparison and its inputs are equal |
+| execution class | every scenario has an execution class comparison and it is equal |
+| no other blocker | a scenario result carries only the four standing blockers below |
+| verifier | `test-validation-mode.py` accepts the evidence the script would hand over |
+
+The shadow always lists four standing blockers. Each is resolved by exactly one
+gate: `prospective-input-equivalence-not-proven` by the prospective gate,
+`execution-class-policy-not-established` by the execution class gate,
+`complete-producer-dependency-policy-not-established` by the producer policy gate
+and `consumer-enforcement-not-enabled` by the enabled gate. A result that claims
+authorization itself, or carries any other blocker, is not trusted.
+
+A positive answer carries the `REUSED_INSTALL_EVIDENCE` payload that
+`test-validation-mode.py verify` already parses (push only, fresh upgrades
+required, reused installs listed explicitly). Only a complete set of three is
+accepted; partial reuse is refused even though the verifier would take it.
+
+Still needed before anything is enabled, none of it done here: calling the
+script from the Test workflow on pushes to `main` (a job that produces the
+evidence), reducing the install matrix by what the evidence covers (an empty
+matrix is an error in GitHub Actions, so the install job needs an `if`, not an
+empty `include`), passing the evidence to the verify step, hosted-run proof that
+the disabled path changes nothing, and the owner's decision on the three policy
+questions (what counts as equivalent inputs, which runners qualify, whether the
+curated manifest is enough). Run `python3 -B -m unittest tests.test_install_reuse_decide -v`.
 
 ## Before enabling reuse
 

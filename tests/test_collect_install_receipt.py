@@ -373,7 +373,7 @@ class CollectorTests(unittest.TestCase):
                     producer.append(step)
         self.assertEqual(len(producer), 1)
         for module in ('test_install_receipt', 'test_checkpoint_identity', 'test_install_artifact_inputs',
-                       'test_collect_install_receipt', 'test_install_reuse_shadow'):
+                       'test_collect_install_receipt', 'test_install_reuse_shadow', 'test_install_reuse_decide'):
             self.assertIn('tests.' + module, producer[0]['run'])
 
     def test_workflow_captures_before_pin_and_only_uploads_authenticated_success(self):
