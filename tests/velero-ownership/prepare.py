@@ -11,8 +11,11 @@ import yaml
 def prepare(bundle, exemption):
     result = copy.deepcopy(bundle)
     packages = {p['name']: p for p in result['packages']}
-    for name in ('core-base', 'core-backup-restore'):
-        if packages[name].get('ref') != '1.16.0-upstream':
+    # core-base 1.16.1 differs from 1.16.0 only in gateway certificates and
+    # Keycloak (release notes); core-backup-restore stays on 1.16.0.
+    for name, refs in (('core-base', ('1.16.0-upstream', '1.16.1-upstream')),
+                       ('core-backup-restore', ('1.16.0-upstream',))):
+        if packages[name].get('ref') not in refs:
             raise ValueError('experiment requires the reviewed Core 1.16.0 packages')
     if exemption.get('kind') != 'Exemption' or exemption['metadata']['name'] != 'velero-node-agent':
         raise ValueError('expected the actual rendered local agent exemption')

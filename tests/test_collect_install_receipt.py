@@ -60,12 +60,12 @@ class CollectorTests(unittest.TestCase):
         fixture.setUp()
         fixture.archive(self.root, list(fixture.objects.items())).rename(
             self.root / 'uds-bundle-takserver-dev-amd64-dev.tar.zst')
-        checkpoint = self.root / '.cache/k3d-core-slim-dev/zarf-package-k3d-core-slim-dev-amd64-1.16.0.tar.zst'
+        checkpoint = self.root / '.cache/k3d-core-slim-dev/zarf-package-k3d-core-slim-dev-amd64-1.16.1.tar.zst'
         checkpoint.parent.mkdir(parents=True)
         checkpoint.write_bytes(b'checkpoint acquisition bytes')
         acquisition = {
             'schema_version': 1, 'source': sorted(collector.checkpoint.REPOSITORIES)[0],
-            'version': '1.16.0', 'architecture': 'amd64',
+            'version': '1.16.1', 'architecture': 'amd64',
             'archive_sha256': collector.checkpoint.archive_hash(checkpoint),
             'index_digest': 'sha256:' + 'a' * 64, 'manifest_digest': 'sha256:' + 'b' * 64}
         Path(str(checkpoint) + '.receipt.json').write_text(json.dumps(acquisition))

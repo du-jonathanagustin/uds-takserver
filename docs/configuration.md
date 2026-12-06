@@ -114,7 +114,7 @@ The overlay turns the chart's nginx ingress off. Instead, the UDS Package in `ch
 
 `quic.enabled` is `false` by default. When it is `true`, TAK listens for QUIC on User Datagram Protocol (UDP) 8090 and the Package exposes that port with `protocol: UDP`. That traffic goes through Envoy Gateway, not Istio. Only the test bundle turns the flag on. See [Networking](networking.md#quic) and [ADR 20](../adr/0020-quic-through-envoy-gateway.md).
 
-`k3d-core-slim-dev` does not select `istio-passthrough-gateway`. `bundle/uds-bundle.yaml` lists `core-base` `1.16.0-upstream` with that optional component, so the test deploy upgrades the slim install and turns the gateway on. `bundle/test-values.yaml` is applied only by that bundle.
+`k3d-core-slim-dev` does not select `istio-passthrough-gateway`. `bundle/uds-bundle.yaml` lists `core-base` `1.16.1-upstream` with that optional component, so the test deploy upgrades the slim install and turns the gateway on. `bundle/test-values.yaml` is applied only by that bundle.
 
 Named overlays are in [Profiles](profiles.md). The package default stays `values/common-values.yaml`.
 

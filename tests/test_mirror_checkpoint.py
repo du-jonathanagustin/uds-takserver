@@ -49,9 +49,9 @@ sed -n "s/^ *\\[${v//./\\.}\\]=\\(sha256:[0-9a-f]*\\).*/\\1/p" .github/scripts/d
     def test_dynamic_upgrade_selector_never_requests_empty_tag(self):
         result, refs = self.run_plan()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('Versions: 1.15.0 1.15.2 1.16.0', result.stdout)
+        self.assertIn('Versions: 1.15.0 1.15.2 1.16.0 1.16.1', result.stdout)
         self.assertEqual(refs, [f'{repo}/checkpoint:{version}'
-                              for version in ('1.15.0', '1.15.2', '1.16.0')
+                              for version in ('1.15.0', '1.15.2', '1.16.0', '1.16.1')
                               for repo in ('upstream', 'mirror')])
 
     def test_malformed_literal_fails_before_any_registry_request(self):

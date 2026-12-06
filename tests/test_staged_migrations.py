@@ -579,7 +579,7 @@ class StagedMigrationTests(unittest.TestCase):
         upload = next(step for step in steps if step.get('name') == 'Upload exact-run sanitized acceptance evidence')
         self.assertEqual(upload['with']['path'], 'out/staged-public-${{ matrix.arch }}/')
         script = (ROOT / '.github/scripts/staged-migrations.sh').read_text()
-        self.assertLess(script.index('ephemeral-cluster.py bootstrap'), script.index('SLIM_CORE_VERSION=1.16.0'))
+        self.assertLess(script.index('ephemeral-cluster.py bootstrap'), script.index('SLIM_CORE_VERSION=1.16.1'))
         self.assertNotIn('create-dev-package', script)
         self.assertIn('dev-package.sh prebuilt', script)
         self.assertNotIn('--force-conflicts', script)

@@ -119,7 +119,7 @@ default while its extra memory and central processing unit (CPU) footprint is me
 a pull request run does not exercise it.
 `tests/test_atak_uptime.py` is a stand-in for the query application programming interface (API), not a Prometheus
 server. It also renders kube-prometheus-stack 92.14.0, the chart in Core
-monitoring 1.16.0, and checks that `kubeStateMetrics.enabled: false` omits
+monitoring 1.16.1, and checks that `kubeStateMetrics.enabled: false` omits
 the kube-state-metrics Deployment while Prometheus remains. ATAK uptime native runs the same check against Prometheus and records
 a fresh success, a success still inside the lookback, and a broken status.
 That job does not deploy Core monitoring, Blackbox, or the ATAK device, so it

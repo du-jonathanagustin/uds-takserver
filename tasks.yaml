@@ -202,7 +202,7 @@ tasks:
         if: ${{ eq .variables.CREATE_CANDIDATE_BEFORE_CORE "true" }}
       # The full bundle pins the same Core version as the checkpoint script.
       - description: Deploy the slim checkpoint at the bundle's Core version
-        cmd: SLIM_CORE_VERSION=1.16.0 ./.github/scripts/deploy-slim-core.sh
+        cmd: SLIM_CORE_VERSION=1.16.1 ./.github/scripts/deploy-slim-core.sh
       - task: create-dev-package
         if: ${{ ne .variables.CREATE_CANDIDATE_BEFORE_CORE "true" }}
       - description: Validate Keycloak endpoint

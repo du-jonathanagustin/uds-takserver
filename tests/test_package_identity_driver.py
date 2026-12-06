@@ -829,7 +829,7 @@ class AmbientEgressGuards(unittest.TestCase):
     def test_unsupported_core_version_refuses_lifecycle_binding(self):
         with tempfile.TemporaryDirectory() as directory,patch.dict(os.environ,{'SLIM_CORE_VERSION':'1.17.0'}):
             trial,*_=self.fixture(directory,bind=False)
-            with self.assertRaisesRegex(ValueError,'reviewed Core 1.16.0'):trial.bind_ambient_egress()
+            with self.assertRaisesRegex(ValueError,'reviewed Core 1.16.0 or 1.16.1'):trial.bind_ambient_egress()
 
     def test_consumer_classification_matches_core_default_mode_and_priority(self):
         package={'metadata':{'name':'test','namespace':'apps'},'spec':{'network':{'allow':[{'direction':'Egress','remoteHost':'maps.example.test'}]}}}

@@ -501,7 +501,7 @@ jobs:
   # Install and upgrade do not need each other, so they run at the same time.
   # Upgrade must resolve a released baseline; the first-release bootstrap is reported explicitly.
   # The install and upgrade paths run once per architecture on a native
-  # runner. The slim core checkpoints (1.15.0 and 1.16.0), core-base, and
+  # runner. The slim core checkpoints (1.15.0 and 1.16.1), core-base, and
   # every released takserver package from 0.6.0 on are published for amd64
   # and arm64.
   validate-install:

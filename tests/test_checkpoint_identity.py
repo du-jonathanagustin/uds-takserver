@@ -28,7 +28,7 @@ class CheckpointIdentityTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.archive = Path(self.temp.name) / 'zarf-package-k3d-core-slim-dev-amd64-1.16.0.tar.zst'
+        self.archive = Path(self.temp.name) / 'zarf-package-k3d-core-slim-dev-amd64-1.16.1.tar.zst'
         self.archive.write_bytes(b'actual acquired archive bytes')
         self.manifest = encoded({'schemaVersion': 2, 'mediaType': identity.MANIFEST,
                                  'config': self.descriptor('application/vnd.zarf.config.v1+json'),
@@ -44,7 +44,7 @@ class CheckpointIdentityTests(unittest.TestCase):
 
     def acquire(self):
         with patch.object(identity, 'fetch', side_effect=[self.index, self.manifest]) as fetch:
-            value = identity.acquire(self.archive, SOURCE, '1.16.0', 'amd64', self.digest, ['zarf'])
+            value = identity.acquire(self.archive, SOURCE, '1.16.1', 'amd64', self.digest, ['zarf'])
         self.assertEqual([call.args[1] for call in fetch.call_args_list],
                          [f'{SOURCE}@{self.digest}', f'{SOURCE}@{identity.sha(self.manifest)}'])
         return value
@@ -53,11 +53,11 @@ class CheckpointIdentityTests(unittest.TestCase):
         value = self.acquire()
         self.assertEqual(value['archive_sha256'], identity.sha(self.archive.read_bytes()))
         with patch.object(identity, 'fetch', side_effect=AssertionError('cache must not query registry')):
-            self.assertEqual(identity.validate(value, self.archive, SOURCE, '1.16.0', 'amd64'), value)
+            self.assertEqual(identity.validate(value, self.archive, SOURCE, '1.16.1', 'amd64'), value)
 
     def test_old_cache_omits_without_registry_or_repull(self):
         result = subprocess.run(['python3', str(SPEC.origin), '--archive', str(self.archive),
-                                 '--source', SOURCE, '--version', '1.16.0', '--architecture', 'amd64'],
+                                 '--source', SOURCE, '--version', '1.16.1', '--architecture', 'amd64'],
                                 capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 1)
         self.assertIn('omitted', result.stdout)
@@ -68,11 +68,11 @@ class CheckpointIdentityTests(unittest.TestCase):
         value = self.acquire()
         self.archive.write_bytes(b'replacement archive')
         with self.assertRaises(ValueError):
-            identity.validate(value, self.archive, SOURCE, '1.16.0', 'amd64')
+            identity.validate(value, self.archive, SOURCE, '1.16.1', 'amd64')
         for field, replacement in [('source', 'registry.invalid/private'), ('version', '1.15.2'),
                                    ('architecture', 'arm64'), ('index_digest', 'secret')]:
             with self.subTest(field=field), self.assertRaises(ValueError):
-                identity.validate({**value, field: replacement}, self.archive, SOURCE, '1.16.0', 'amd64')
+                identity.validate({**value, field: replacement}, self.archive, SOURCE, '1.16.1', 'amd64')
 
     def test_validated_cache_emits_exact_run_bound_selected_archive(self):
         value = self.acquire()
@@ -80,7 +80,7 @@ class CheckpointIdentityTests(unittest.TestCase):
         selected = Path(self.temp.name) / 'selected.json'
         github_env = Path(self.temp.name) / 'github-env'
         result = subprocess.run(['python3', str(SPEC.origin), '--archive', str(self.archive),
-                                 '--source', SOURCE, '--version', '1.16.0', '--architecture', 'amd64',
+                                 '--source', SOURCE, '--version', '1.16.1', '--architecture', 'amd64',
                                  '--digest', self.digest, '--selection-output', str(selected)],
                                 env={**os.environ, 'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '2',
                                      'GITHUB_ENV': str(github_env)},
@@ -164,7 +164,7 @@ class CheckpointIdentityTests(unittest.TestCase):
         scripts.mkdir(parents=True)
         (scripts / 'deploy-slim-core.sh').write_bytes((ROOT / '.github/scripts/deploy-slim-core.sh').read_bytes())
         zarf = root / 'zarf'
-        digest = 'sha256:d47b4ef370fd0e1ca2d5976fb1bedc7132178784e9b7453b28ff228509bb1d51'
+        digest = 'sha256:7e92dbc888a8181357d249f08f97de669f899a36c820ec39e8babd866203e76d'
         zarf.write_text('#!/bin/sh\n'
                         'case "$1 $2 $3" in\n'
                         f'"tools registry digest") echo {digest} ;;\n'

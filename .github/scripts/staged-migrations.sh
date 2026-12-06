@@ -49,7 +49,7 @@ else
   cp -- "${flavored}" "${plain}"
 fi
 python3 tests/ephemeral-cluster.py bootstrap --context k3d-uds
-SLIM_CORE_VERSION=1.16.0 ./.github/scripts/deploy-slim-core.sh
+SLIM_CORE_VERSION=1.16.1 ./.github/scripts/deploy-slim-core.sh
 python3 tests/ephemeral-cluster.py mark --context k3d-uds
 python3 tests/ephemeral-cluster.py verify --context k3d-uds
 uds run fit-runner --no-progress

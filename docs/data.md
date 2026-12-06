@@ -80,7 +80,7 @@ The native image smoke checks exercise both normal migration and restart after P
 For a step-by-step recovery procedure, see
 [Back up and restore TAK Server](how-to/backup-and-restore.md).
 
-Slim (`k3d-core-slim-dev`) does not install Velero. The full bundle does. `core-backup-restore` at `1.16.0-upstream` is a required package there, not an optional component.
+Slim (`k3d-core-slim-dev`) does not install Velero. The full bundle does. `core-backup-restore` at `1.16.1-upstream` is a required package there, not an optional component.
 
 Velero's default schedule is `velero-udsbackup`, daily at 03:00 Coordinated Universal Time (UTC), kept for 240h, `snapshotVolumes: false`. Unified Defense Stack (UDS) Core 1.16.0 does not deploy a node-agent, and k3d local-path has no snapshot application programming interface (API), so the default backup is API objects only. The Postgres files on the volume are not in it.
 
