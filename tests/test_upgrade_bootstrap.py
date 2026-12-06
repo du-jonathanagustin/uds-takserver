@@ -26,11 +26,12 @@ class BootstrapTests(unittest.TestCase):
 
     def test_actual_published_source_pairs_select_compatible_checkpoints(self):
         # Source: each tag's bundle/uds-bundle.yaml and pepr/package.json.
-        # v0.6=8735336, v0.7=8c1e029, v0.10=12c193e, v0.11=eb4c66f.
+        # v0.6=8735336, v0.7=8c1e029, v0.10=12c193e, v0.11=eb4c66f, v1.9.0=cec75d4.
         cases = [('v0.6.0', '1.15.2-upstream', '2.0.3', '1.15.0'),
                  ('v0.7.0', '1.16.0-upstream', '2.0.7', '1.16.0'),
                  ('v0.10.0', '1.16.0-upstream', '2.0.7', '1.16.0'),
-                 ('v0.11.0', '1.16.0-upstream', '2.0.7', '1.16.0')]
+                 ('v0.11.0', '1.16.0-upstream', '2.0.7', '1.16.0'),
+                 ('v1.9.0', '1.16.1-upstream', '2.0.7', '1.16.1')]
         for tag, core, pepr, expected in cases:
             with self.subTest(release=tag):
                 package = {'dependencies': {'pepr': pepr}, 'pepr': {'peprVersion': pepr}}

@@ -12,6 +12,11 @@ import sys
 BOOTSTRAPS = {
     ('1.15.2-upstream', '2.0.3'): '1.15.0',  # v0.6 needs this older controller preload.
     ('1.16.0-upstream', '2.0.7'): '1.16.0',  # Known recent releases use the matching Core.
+    # v1.9.0 (cec75d4). Core 1.16.1 is 1.16.0 plus three backports (Keycloak Base64,
+    # Keycloak runtime user, gateway certificate rotation); 1.16.0's default gateway
+    # certificates expired on 2026-12-04, so v1.9.0 cannot bootstrap on 1.16.0. Its
+    # checkpoint is the one the install jobs already use.
+    ('1.16.1-upstream', '2.0.7'): '1.16.1',
 }
 
 
