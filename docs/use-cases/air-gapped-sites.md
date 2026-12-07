@@ -68,8 +68,8 @@ describes what the automated check blocks and what it proves.
 - UDS Core itself must already be on the disconnected cluster. This package does
   not carry it.
 - With the basemap off, the CloudTAK map has no background tiles until you add a
-  tile source the site can reach. Uploaded basemaps need an S3 store that this
-  package does not deploy.
+  tile source the site can reach. Uploaded basemaps require CloudTAK's tile
+  service as well as object storage. This package does not deploy the tile service.
 - The ATAK test device is a separate package and is not part of this file.
 
 ## Related documentation

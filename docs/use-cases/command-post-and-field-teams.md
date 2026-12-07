@@ -75,9 +75,9 @@ ATAK test device](../how-to/connect-atak-test-device.md), which shows up as
 ## Limits
 
 - CloudTAK here provides the live map, Cursor on Target (CoT) data from TAK, and
-  its admin pages. Features that store files, such as imports, attachments,
-  uploaded basemaps, and data packages, need an S3 store that this package does
-  not deploy. See [CloudTAK](../cloudtak.md#what-is-deployed).
+  its admin pages. Attachments and data packages require the optional
+  [file store](../cloudtak.md#file-storage). Imports and uploaded basemaps also
+  need upstream services outside this package.
 - The default basemap is OpenStreetMap, fetched through a rate-limited tile
   proxy. For heavy use, use another provider or your own tile server. See
   [Basemap](../cloudtak.md#basemap).

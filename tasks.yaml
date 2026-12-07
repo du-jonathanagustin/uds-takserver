@@ -29,7 +29,7 @@ variables:
   - name: TARGET_REPO
     default: ghcr.io/jonathanagustin/uds-takserver
   # Extra zarf package create flags. Docker Hub limits anonymous pulls per IP
-  # and the package pulls three docker.io images, so a shared CI or sandbox IP
+  # and the package pulls four docker.io images, so a shared CI or sandbox IP
   # can hit HTTP 429. Pull them through a mirror instead:
   #   uds run create-dev-package --set CREATE_OPTIONS="--registry-override docker.io=mirror.gcr.io"
   # The image names in the package stay docker.io, only the pull source changes.

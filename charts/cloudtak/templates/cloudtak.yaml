@@ -102,6 +102,7 @@ spec:
                 secretKeyRef:
                   name: cloudtak
                   key: SIGNING_SECRET
+            {{- include "cloudtak.fileStore.env" . | nindent 12 }}
             # Upstream `npm run prod` asks for a 6 GiB heap.
             - name: NODE_OPTIONS
               value: "--max-old-space-size=640"

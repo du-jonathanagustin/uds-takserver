@@ -27,7 +27,7 @@ store. See [What is deployed](#what-is-deployed).
 | Secret `cloudtak-tak-admin` | `cloudtak` | `ca.pem`, `admin.pem`, `admin.key`, and `CAPASS`. The `takserver-oidc` watcher copies the certificates from ConfigMap `takserver/cert-migration`, the key from Secret `takserver-certs`, and `CAPASS` from Secret `takserver-keystore` |
 | Package `cloudtak` | `cloudtak` | Keycloak client `uds-cloudtak` (name `CloudTAK Login`), the `map` host on the tenant gateway, and the allow list |
 
-Upstream CloudTAK's compose file also runs a tile server, an events worker, a media server, a retention job, and an S3 store. This component does not deploy those services. Without S3, features that store files (imports, attachments, uploaded basemaps, data packages) do not work. The map, Cursor on Target (CoT) from TAK, and the admin pages work.
+Upstream CloudTAK's compose file also runs a tile server, an events worker, a media server, a retention job, and an S3 store. This component does not deploy the first four. The S3 store is optional and off by default: see [File storage](#file-storage). Without it, features that store files (imports, attachments, uploaded basemaps, data packages) do not work. The map, Cursor on Target (CoT) from TAK, and the admin pages work.
 
 ## Image
 
@@ -256,6 +256,7 @@ All rules are explicit. There is no `IntraNamespace` and no `Anywhere` rule in e
 | `cloudtak` | `takserver-messaging` | 8089 | `cloudtak` Egress and `takserver` Ingress |
 | `cloudtak` | tenant gateway (Keycloak) | 443 | `cloudtak` Egress |
 | `cloudtak` (service account `cloudtak`) | `tile.openstreetmap.org` | 443 | `cloudtak` Egress `remoteHost`, only with `basemap.enabled` |
+| `cloudtak` | `cloudtak-garage` | 3900 | `cloudtak`, only with `fileStore.enabled` and no external endpoint |
 
 The namespace has no waypoint of its own: it is ambient and Authservice is not enabled. The basemap rule uses UDS Core's shared egress waypoint in `istio-egress-ambient`. The UDS operator creates a ServiceEntry for the tile host and an AuthorizationPolicy that admits only the `cloudtak` service account. `charts/takserver/values.yaml` `cloudtak.enabled` renders the three `takserver` Ingress rules. They stay in place if the `cloudtak` component is not deployed, and then match no pods.
 
@@ -292,7 +293,65 @@ Settings, under `basemap` in `charts/cloudtak/values.yaml` (set them with UDS bu
 
 Air-gapped installs: set `basemap.enabled: false`, or point `basemap.url` at a tile server in the network. A server outside the cluster gets a `remoteHost` rule for its host. For one inside the cluster, use its Service's full name in `url` and set `egress`. A server with a private CA needs that CA in the image's bundle (`/etc/ssl/certs/ca-certificates.crt`), or plain http.
 
-CloudTAK's own tile route for this record (`/api/basemap/:id/tiles/:z/:x/:y`) refuses the private address the tile host resolves to in the mesh. The web map does not use it for this basemap, but server-side tile features do. Uploaded basemaps and fully offline PMTiles need S3 and CloudTAK's tile service, which are not part of this component.
+CloudTAK's own tile route for this record (`/api/basemap/:id/tiles/:z/:x/:y`) refuses the private address the tile host resolves to in the mesh. The web map does not use it for this basemap, but server-side tile features do. Uploaded basemaps and fully offline PMTiles need both object storage and CloudTAK's tile service. The tile service is outside this component. See [File storage](#file-storage) for the optional store.
+
+## File storage
+
+CloudTAK keeps uploaded files in an S3-compatible object store. The chart can
+deploy one, or use one you already run. It is off by default.
+
+Set `fileStore.enabled: true` on chart `uds-cloudtak` to turn it on. A bundle
+override does it:
+
+```yaml title="uds-bundle.yaml"
+overrides:
+  cloudtak:
+    uds-cloudtak:
+      values:
+        - path: fileStore.enabled
+          value: true
+```
+
+With no other setting, the chart deploys StatefulSet `cloudtak-garage` in the
+`cloudtak` namespace. It is a single-node [Garage](https://garagehq.deuxfleurs.fr/),
+the store upstream CloudTAK's own compose file runs, with a 5Gi volume. The
+access key, secret key, and Garage's internal secret are generated on first
+install and kept in Secret `cloudtak`. CloudTAK gets the same four settings
+upstream uses: `ASSET_BUCKET`, `AWS_S3_Endpoint`, `AWS_S3_AccessKeyId`, and
+`AWS_S3_SecretAccessKey`.
+
+| Value | Default | Meaning |
+| --- | --- | --- |
+| `fileStore.enabled` | `false` | Deploy or use a file store |
+| `fileStore.bucket` | `cloudtak` | Bucket CloudTAK reads and writes |
+| `fileStore.storage` | `5Gi` | Size of Garage's volume |
+| `fileStore.storageClass` | empty | StorageClass of that volume. Empty uses the cluster default. Set it only on a new install |
+| `fileStore.bindAddress` | `0.0.0.0` | Address Garage listens on. Use `[::]` on an IPv6-only cluster |
+| `fileStore.external.endpoint` | empty | URL of an existing S3-compatible store. When set, Garage is not deployed |
+| `fileStore.external.secretName` | empty | Secret in the `cloudtak` namespace with keys `accessKeyId` and `secretAccessKey`. Required with `endpoint` |
+| `fileStore.external.egress` | `{}` | Replaces the generated egress rule, for a store inside the cluster |
+
+To use an existing store, set `fileStore.external.endpoint` and
+`fileStore.external.secretName`. The bucket must already exist. The Package
+then allows egress from the `cloudtak` service account to that host and port
+only.
+
+What it covers and what it does not:
+
+- CloudTAK's API reads and writes the bucket directly for attachments, profile
+  files, data packages, and mission packages.
+- Imports and uploaded basemaps also depend on CloudTAK's events worker and
+  tile server, which this component still does not deploy.
+- Garage runs as one replica with no redundancy. Back up its volume. With
+  `FILESYSTEM_BACKUP` on, the pod carries the Velero annotation for its `data`
+  volume, like the PostGIS pod. The scheduled database dumps do not include
+  stored files.
+
+The install test deploys the store through the test bundle.
+`tests/cloudtak-file-store.sh` stores, reads back, and deletes an object from
+inside the CloudTAK container, which checks the Secret, the Service, and the
+network rule between the two pods. It does not exercise a CloudTAK feature
+through the browser.
 
 ## Tests
 

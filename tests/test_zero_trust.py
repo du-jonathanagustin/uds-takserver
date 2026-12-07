@@ -64,6 +64,23 @@ class ZeroTrustTests(unittest.TestCase):
         self.assertIn("5432", cmd)
         self.assertIn("[0,0,0,8,4,210,22,47]", cmd)
 
+    def test_build_cloudtak_file_store_probe_pod_contract(self):
+        pod = ZT.build_cloudtak_probe_pod(
+            "ghcr.io/example/cloudtak:1.0", host=ZT.FILE_STORE_HOST, port=ZT.FILE_STORE_PORT,
+            payload=ZT.FILE_STORE_REQUEST)
+        self._assert_pepr_compliant(pod)
+        # Same impostor shape as the database probe: CloudTAK's label, another ServiceAccount.
+        self.assertEqual(pod["metadata"]["labels"], {"app": "cloudtak"})
+        self.assertEqual(pod["spec"]["serviceAccountName"], "zt-probe-denied")
+        cmd = " ".join(pod["spec"]["containers"][0]["command"])
+        self.assertIn("host: 'cloudtak-garage', port: 3900", cmd)
+        self.assertIn("rejected by cloudtak-garage:3900", cmd)
+        self.assertNotIn("cloudtak-postgis", cmd)
+        # The payload is the HTTP request a reachable Garage answers.
+        sent = bytes(int(value) for value in cmd.split("Buffer.from([")[1].split("])")[0].split(","))
+        self.assertTrue(sent.startswith(b"GET / HTTP/1.1\r\n"))
+        self.assertTrue(sent.endswith(b"\r\n\r\n"))
+
     def test_verify_ambient_namespace_accepts_clean_ambient_and_rejects_drift(self):
         good_ns = {"metadata": {"labels": {"istio.io/dataplane-mode": "ambient"}}}
         good_pods = {"items": [{"metadata": {"name": "takserver-api-0"}, "spec": {"containers": [{"name": "takserver-api"}]}}]}

@@ -73,6 +73,35 @@ sso:
   # Empty turns that off.
   adminGroup: "/UDS Core/Admin"
 
+# Object storage for the CloudTAK features that store files: attachments,
+# profile files, data packages and mission packages. Off by default, and then
+# those features fail as before. See docs/cloudtak.md#file-storage.
+fileStore:
+  enabled: false
+  # Bucket CloudTAK reads and writes (ASSET_BUCKET).
+  bucket: cloudtak
+  region: us-east-1
+  # In-cluster store: a single-node Garage, the S3-compatible store upstream
+  # CloudTAK's own compose file runs. Not rendered when external.endpoint is set.
+  image: docker.io/dxflrs/garage:v2.4.1
+  storage: 5Gi
+  # StorageClass for the data volume. Empty uses the cluster default. A
+  # StatefulSet volume claim template cannot change later.
+  storageClass: ""
+  # Address the S3 port binds. Upstream's "[::]" fails where the node has no
+  # IPv6, so the default is IPv4. Use "[::]" on an IPv6-only cluster. Garage's
+  # RPC and admin ports always bind loopback.
+  bindAddress: "0.0.0.0"
+  # Use an existing S3-compatible store instead. The bucket must already exist.
+  external:
+    # For example https://s3.example.internal:9000. Empty deploys Garage.
+    endpoint: ""
+    # Secret in this namespace with keys accessKeyId and secretAccessKey.
+    secretName: ""
+    # Replaces the generated remoteHost rule, for a store inside the cluster.
+    # Fields of a UDS Package allow entry, as for basemap.egress.
+    egress: {}
+
 # Extra Package CR network.allow entries, appended after the rules above.
 # Each entry needs a unique description. See docs/cloudtak.md#network-rules.
 additionalNetworkAllow: []
@@ -174,6 +203,14 @@ resources:
     requests:
       cpu: 50m
       memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  # Not measured on a cluster yet. Garage idled near 20Mi in a local container.
+  fileStore:
+    requests:
+      cpu: 25m
+      memory: 64Mi
     limits:
       cpu: 500m
       memory: 512Mi

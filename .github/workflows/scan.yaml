@@ -21,6 +21,7 @@ on:
       - ".github/scripts/pin-image-tags.sh"
       - ".github/scripts/strict-scan-compare.py"
       - ".github/scan-new-repositories.txt"
+      - ".github/scan-unscannable-repositories.txt"
       - ".github/scripts/candidate-*.py"
       - ".github/test-infra/release-binding.py"
       - ".github/test-infra/release-readiness.py"
@@ -174,6 +175,14 @@ jobs:
             while IFS= read -r repository || [[ -n "${repository}" ]]; do
               scan_options+=(--new-repository "${repository}")
             done < .github/scan-new-repositories.txt
+          fi
+          # Of those, images with no package catalog (binary-only), which the
+          # scanner can only report as NOT SCANNED. One repository per line, and
+          # each must also be in the file above.
+          if [[ -f .github/scan-unscannable-repositories.txt ]]; then
+            while IFS= read -r repository || [[ -n "${repository}" ]]; do
+              scan_options+=(--unscannable-repository "${repository}")
+            done < .github/scan-unscannable-repositories.txt
           fi
           python3 .github/scripts/strict-scan-compare.py "${scan_options[@]}" \
             --source-root . --flavor upstream --architecture amd64 \

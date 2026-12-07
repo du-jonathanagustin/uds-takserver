@@ -16,6 +16,8 @@ Checks:
 3. If CloudTAK is installed, an unauthorized ServiceAccount pod carrying
    matching pod labels (app: cloudtak) is denied east-west access to
    cloudtak-postgis:5432.
+4. If CloudTAK's file store is deployed, the same kind of pod is denied
+   east-west access to cloudtak-garage:3900.
 """
 
 import json
@@ -150,18 +152,31 @@ echo "denied: SA {name} rejected by takserver-postgresql:5432 (bytes=${{pg_bytes
     }
 
 
-def build_cloudtak_probe_pod(image, namespace="cloudtak", name=DEFAULT_PROBE_SA):
-    """Build a Pepr-compliant probe pod claiming app=cloudtak under an unauthorized SA."""
+# The PostgreSQL SSLRequest packet. A reachable server answers it with one byte.
+POSTGRES_SSL_REQUEST = (0, 0, 0, 8, 4, 210, 22, 47)
+# A plain HTTP request. A reachable Garage answers it with an HTTP 403.
+FILE_STORE_HOST = "cloudtak-garage"
+FILE_STORE_PORT = 3900
+FILE_STORE_REQUEST = tuple(b"GET / HTTP/1.1\r\nHost: cloudtak-garage\r\nConnection: close\r\n\r\n")
+
+
+def build_cloudtak_probe_pod(image, namespace="cloudtak", name=DEFAULT_PROBE_SA,
+                             host="cloudtak-postgis", port=5432, payload=POSTGRES_SSL_REQUEST):
+    """Build a Pepr-compliant probe pod claiming app=cloudtak under an unauthorized SA.
+
+    The pod sends payload to host:port and fails if any byte comes back.
+    """
+    data = "[" + ",".join(str(int(value)) for value in payload) + "]"
     js = (
         "const net = require('net');"
-        "const sock = net.createConnection({host: 'cloudtak-postgis', port: 5432});"
+        "const sock = net.createConnection({host: '" + host + "', port: " + str(int(port)) + "});"
         "let leaked = false;"
         "sock.setTimeout(5000);"
-        "sock.on('connect', () => sock.write(Buffer.from([0,0,0,8,4,210,22,47])));"
-        "sock.on('data', (buf) => { if (buf.length > 0) { leaked = true; console.error('BREACH: cloudtak-postgis responded with ' + buf.length + ' bytes'); sock.destroy(); process.exit(1); } });"
+        "sock.on('connect', () => sock.write(Buffer.from(" + data + ")));"
+        "sock.on('data', (buf) => { if (buf.length > 0) { leaked = true; console.error('BREACH: " + host + " responded with ' + buf.length + ' bytes'); sock.destroy(); process.exit(1); } });"
         "sock.on('timeout', () => { sock.destroy(); });"
         "sock.on('error', () => {});"
-        "sock.on('close', () => { if (!leaked) { console.log('denied: SA " + name + " rejected by cloudtak-postgis:5432'); process.exit(0); } });"
+        "sock.on('close', () => { if (!leaked) { console.log('denied: SA " + name + " rejected by " + host + ":" + str(int(port)) + "'); process.exit(0); } });"
     )
     return {
         "apiVersion": "v1",
@@ -384,6 +399,13 @@ def main():
             raise RuntimeError("could not resolve cloudtak container image")
         ct_probe = build_cloudtak_probe_pod(cloudtak_image)
         run_probe_pod("cloudtak", DEFAULT_PROBE_SA, ct_probe)
+        file_store = kubectl("get", "statefulset", FILE_STORE_HOST, "-n", "cloudtak", check=False)
+        if file_store.returncode == 0:
+            store_probe = build_cloudtak_probe_pod(
+                cloudtak_image, host=FILE_STORE_HOST, port=FILE_STORE_PORT, payload=FILE_STORE_REQUEST)
+            run_probe_pod("cloudtak", DEFAULT_PROBE_SA, store_probe)
+        else:
+            print("CloudTAK's file store is not deployed; skipping its east-west probe")
     else:
         print("cloudtak package is not installed; skipping CloudTAK east-west probe")
 

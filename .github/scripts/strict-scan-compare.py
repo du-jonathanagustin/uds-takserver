@@ -389,7 +389,7 @@ def scan_environment(db_directory, loopback=False):
     return environment
 
 
-def checked_scan(path, expected):
+def checked_scan(path, expected, *, allow_empty_catalog=False):
     value = decode(read(path, SCAN_LIMIT), SCAN_LIMIT)
     require(value.get('bomFormat') == 'CycloneDX' and type(value.get('metadata')) is dict,
             'invalid_scan_format')
@@ -401,6 +401,15 @@ def checked_scan(path, expected):
     require(component['name'] == identity['repository']
             and component['version'] == identity['version'][1:], 'scan_image_identity_mismatch')
     catalog = value.get('components')
+    if allow_empty_catalog and catalog in (None, []):
+        # A binary-only image has no package database, so the scanner can only
+        # say nothing about it. That is accepted only for a repository declared
+        # in .github/scan-unscannable-repositories.txt, and it is reported as
+        # NOT SCANNED, never as a clean result.
+        require(value.get('vulnerabilities', []) == [], 'findings_without_a_catalog')
+        return {'name': component['name'], 'version': component['version'],
+                'sha256': sha(read(path, SCAN_LIMIT)), 'vulnerability_count': 0,
+                'catalog_package_count': 0, 'no_package_catalog': True}
     require(type(catalog) is list and catalog and all(type(item) is dict
             and type(item.get('name')) is str and item['name'] for item in catalog), 'empty_scan_catalog')
     package_count = sum(item.get('type') in ('library', 'application', 'framework')
@@ -494,10 +503,17 @@ def current_configuration(image, descriptor):
 
 
 def compare_inventory(images, mappings, baseline, directory, db_directory, architecture, run=child,
-                      *, new_repositories=(), report_directory=None):
-    """Compare existing images and retain raw Grype reports for declared additions."""
+                      *, new_repositories=(), unscannable_repositories=(), report_directory=None):
+    """Compare existing images and retain raw Grype reports for declared additions.
+
+    A declared addition may also be named unscannable: an image with no package
+    catalog. Its empty scan is then accepted and reported as NOT SCANNED.
+    """
     declared = set(new_repositories)
     require(len(declared) == len(new_repositories), 'duplicate_new_image_repository')
+    unscannable = set(unscannable_repositories)
+    require(len(unscannable) == len(unscannable_repositories), 'duplicate_unscannable_repository')
+    require(unscannable <= declared, 'unscannable_repository_not_declared_new')
     pairs, repositories = [], set()
     for actual in images:
         canonical = mappings.get(actual, actual)
@@ -527,7 +543,11 @@ def compare_inventory(images, mappings, baseline, directory, db_directory, archi
             run(['grype', '--add-cpes-if-none', '--output', 'cyclonedx-json',
                  '--platform', 'linux/' + architecture, '--file', str(output), source],
                 environment=scan_environment(db_directory, loopback), timeout=600)
-            outputs.append((output, checked_scan(output, expected)))
+            allow_empty = label == 'current' and released is None and reference(canonical)['repository'] in unscannable
+            outputs.append((output, checked_scan(output, expected, allow_empty_catalog=allow_empty)))
+            # An exception that is no longer needed must be removed, not left behind.
+            require(not allow_empty or outputs[-1][1].get('no_package_catalog'),
+                    'unscannable_repository_has_a_catalog')
             require(database_state(db_directory) == state, 'database_changed_during_scan')
         if released is None:
             output, scan = outputs[0]
@@ -537,6 +557,14 @@ def compare_inventory(images, mappings, baseline, directory, db_directory, archi
             additions.append({'canonical_image': canonical, 'scanned_image': actual,
                               'immutable_scanned_image': immutable, 'image_config_digest': config_sha256,
                               'current_scan': scan, 'report': report})
+            if scan.get('no_package_catalog'):
+                sections.append(f'### New image, NOT SCANNED: `{canonical}`\n\n'
+                                'This image has no package catalog (a binary-only image), so Grype could '
+                                'report nothing about it. It is a declared exception in '
+                                '`.github/scan-unscannable-repositories.txt`, not a clean result: its '
+                                f'vulnerabilities are unknown. See `{report}` in the new-image-scan-reports '
+                                'artifact.')
+                continue
             sections.append(f'### New image: `{canonical}`\n\n'
                             f'Grype reported {scan["vulnerability_count"]} findings. '
                             f'See `{report}` in the new-image-scan-reports artifact for details.')
@@ -833,6 +861,8 @@ def main():
     parser.add_argument('--candidate-state-sha256')
     parser.add_argument('--release-tag')
     parser.add_argument('--new-repository', action='append', default=[])
+    parser.add_argument('--unscannable-repository', action='append', default=[],
+                        help='A declared new repository whose image has no package catalog')
     parser.add_argument('--output-directory', type=Path, required=True)
     parser.add_argument('--markdown', type=Path, required=True)
     args = parser.parse_args()
@@ -859,6 +889,7 @@ def main():
             declared = set(args.new_repository)
             require(repositories - baseline.keys() <= declared, 'unsupported_new_image_repository')
             require(declared <= repositories, 'unexpected_new_image_declaration')
+            require(set(args.unscannable_repository) <= declared, 'unscannable_repository_not_declared_new')
             database = work / 'db'; database.mkdir()
             phase = 'vulnerability database acquisition'
             db_identity = prepare_database(database)
@@ -867,6 +898,7 @@ def main():
             markdown, scans_receipt = compare_inventory(images, mappings, baseline, scans,
                                                         database, args.architecture,
                                                         new_repositories=args.new_repository,
+                                                        unscannable_repositories=args.unscannable_repository,
                                                         report_directory=output)
             phase = 'release and candidate revalidation'
             revalidate_release(release)

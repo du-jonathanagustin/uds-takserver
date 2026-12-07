@@ -1,0 +1,143 @@
+# Copyright 2026 uds-takserver authors
+# SPDX-License-Identifier: GPL-3.0-only
+
+{{- if eq (include "cloudtak.fileStore.garage" .) "true" }}
+# Object storage for the CloudTAK features that store files. A single-node
+# Garage, the S3-compatible store upstream CloudTAK's compose file runs.
+# Rendered only when fileStore.enabled is true and no external endpoint is set.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloudtak-garage
+data:
+  # Upstream CloudTAK's garage.toml, with two changes. The S3 port binds the
+  # address from values. The RPC and admin ports bind loopback only: a single
+  # node has no peers, nothing in the cluster needs the admin API, and the
+  # admin API has no token. Only port 3900 listens on the pod's address.
+  garage.toml: |
+    metadata_dir = "/var/lib/garage/meta"
+    data_dir = "/var/lib/garage/data"
+    db_engine = "sqlite"
+
+    replication_factor = 1
+
+    rpc_bind_addr = "127.0.0.1:3901"
+    rpc_public_addr = "127.0.0.1:3901"
+
+    [s3_api]
+    s3_region = {{ .Values.fileStore.region | quote }}
+    api_bind_addr = "{{ .Values.fileStore.bindAddress }}:3900"
+    root_domain = ".s3.store"
+
+    [admin]
+    api_bind_addr = "127.0.0.1:3903"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudtak-garage
+spec:
+  selector:
+    app: cloudtak-garage
+  ports:
+    - name: http-s3
+      port: 3900
+      targetPort: 3900
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cloudtak-garage
+spec:
+  serviceName: cloudtak-garage
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cloudtak-garage
+  template:
+    metadata:
+      labels:
+        app: cloudtak-garage
+      annotations:
+        # A changed bind address or region restarts the pod.
+        checksum/config: {{ printf "%s|%s" .Values.fileStore.bindAddress .Values.fileStore.region | sha256sum }}
+        {{- if eq (toString .Values.backup.filesystem.enabled) "true" }}
+        backup.velero.io/backup-volumes: data
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: garage
+          image: {{ .Values.fileStore.image | quote }}
+          # --single-node writes the cluster layout on first start, and
+          # --default-bucket creates the bucket and key from the environment.
+          # Both are safe to repeat on a restart with existing data.
+          command: ["/garage", "server", "--single-node", "--default-bucket"]
+          ports:
+            - containerPort: 3900
+              name: http-s3
+          env:
+            - name: GARAGE_RPC_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: cloudtak
+                  key: FILE_STORE_RPC_SECRET
+            - name: GARAGE_DEFAULT_BUCKET
+              value: {{ .Values.fileStore.bucket | quote }}
+            - name: GARAGE_DEFAULT_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: cloudtak
+                  key: FILE_STORE_ACCESS_KEY_ID
+            - name: GARAGE_DEFAULT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: cloudtak
+                  key: FILE_STORE_SECRET_ACCESS_KEY
+          startupProbe:
+            tcpSocket:
+              port: 3900
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: 3900
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 3900
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.fileStore | nindent 12 }}
+          securityContext:
+            {{- include "cloudtak.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/garage.toml
+              subPath: garage.toml
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/garage
+      volumes:
+        - name: config
+          configMap:
+            name: cloudtak-garage
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- with .Values.fileStore.storageClass }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.fileStore.storage }}
+{{- end }}

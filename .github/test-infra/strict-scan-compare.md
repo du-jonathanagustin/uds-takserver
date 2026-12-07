@@ -117,6 +117,29 @@ temporary source SBOMs/scans are excluded. Temporary acquisition/scanning data
 is removed on success or failure. Source and parser errors produce fixed reason
 codes rather than command arguments, upstream bodies or raw exceptions.
 
+## Images with no released baseline
+
+An image repository with no released SBOM fails the comparison, by design, unless
+the Scan workflow declares it as a new addition. `.github/scan-new-repositories.txt`
+lists such repositories, one canonical repository per line; each gets a standalone
+scan and its raw Grype report in the `new-image-scan-reports` artifact, with no
+synthetic baseline.
+
+A binary-only image (for example one static executable in a single layer) has no
+package catalog, so Grype can report nothing about it, and the comparison would
+otherwise reject it as `empty_scan_catalog`. Such a repository may also be listed in
+`.github/scan-unscannable-repositories.txt`. The rules are narrow and each is tested:
+
+- it must already be a declared new addition (`unscannable_repository_not_declared_new`),
+  and the names must be unique;
+- only an empty or missing `components` list is accepted, and only with no findings
+  (`findings_without_a_catalog`); any other malformed value is still rejected;
+- it never applies to an image that has a released baseline;
+- if the image later has a catalog, the entry is stale and the run fails
+  (`unscannable_repository_has_a_catalog`), so the exception cannot linger;
+- the result is reported as `NOT SCANNED`, with `no_package_catalog` in the
+  receipt, and never as a clean result: the image's vulnerabilities are unknown.
+
 ## Validation scope
 
 Offline controls cover same-flavor union/common imports, exact mappings and

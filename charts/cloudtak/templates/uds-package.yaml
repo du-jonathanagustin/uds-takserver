@@ -153,6 +153,40 @@ spec:
         description: "Egress from cloudtak to basemap tile host"
       {{- end }}
 
+      {{- if eq (include "cloudtak.fileStore.garage" .) "true" }}
+      # File storage: the in-cluster Garage, S3 port only, from cloudtak only.
+      - direction: Egress
+        selector:
+          app: cloudtak
+        remoteSelector:
+          app: cloudtak-garage
+        port: 3900
+        description: "Egress 3900 from cloudtak to its file store"
+      - direction: Ingress
+        selector:
+          app: cloudtak-garage
+        remoteSelector:
+          app: cloudtak
+        remoteServiceAccount: cloudtak
+        port: 3900
+        description: "Ingress 3900 to the file store from cloudtak"
+      {{- else if eq (include "cloudtak.fileStore.enabled" .) "true" }}
+      # File storage on an existing S3-compatible store. fileStore.external.egress
+      # replaces the remoteHost rule for a store inside the cluster.
+      - direction: Egress
+        selector:
+          app: cloudtak
+        {{- with .Values.fileStore.external.egress }}
+        {{- toYaml (omit . "direction" "selector" "description") | nindent 8 }}
+        {{- else }}
+        serviceAccount: cloudtak
+        remoteHost: {{ include "cloudtak.fileStore.host" . | quote }}
+        remoteProtocol: {{ if hasPrefix "https://" .Values.fileStore.external.endpoint }}TLS{{ else }}HTTP{{ end }}
+        port: {{ include "cloudtak.fileStore.port" . }}
+        {{- end }}
+        description: "Egress from cloudtak to its external file store"
+      {{- end }}
+
       {{- if .Values.backup.dump.enabled }}
       - direction: Egress
         selector:

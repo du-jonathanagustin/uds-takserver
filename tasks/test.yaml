@@ -23,6 +23,7 @@ tasks:
       - task: loki-client
       - task: quic
       - task: cloudtak
+      - task: cloudtak-file-store
       - task: ui
       - task: flows
       - task: zero-trust
@@ -456,6 +457,11 @@ tasks:
           else
             echo "monitoring.coreos.com is not installed on k3d-core-slim-dev"
           fi
+
+  - name: cloudtak-file-store
+    description: CloudTAK stores, reads and deletes an object in its file store, when the store is deployed
+    actions:
+      - cmd: ./tests/cloudtak-file-store.sh
 
   - name: cloudtak
     description: CloudTAK pods are healthy, its rules are explicit, sign-in goes to Keycloak, and it has a live TAK connection

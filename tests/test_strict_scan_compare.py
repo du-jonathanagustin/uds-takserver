@@ -72,9 +72,9 @@ def catalog(image, *, catalog=True):
 
 
 class InventoryTests(unittest.TestCase):
-    def test_actual_package_includes_all_eleven_images_and_local_import(self):
+    def test_actual_package_includes_all_twelve_images_and_local_import(self):
         images, sources = S.inventory(ROOT / 'zarf.yaml', 'upstream')
-        self.assertEqual(len(images), 11)
+        self.assertEqual(len(images), 12)
         self.assertEqual(set(sources), {'zarf.yaml', 'common/zarf.yaml', 'common/cloudtak/zarf.yaml'})
         for name in ('takserver-api', 'takserver-config', 'takserver-ignite', 'cloudtak', 'postgis'):
             self.assertTrue(any('/' + name + ':' in image for image in images))
@@ -150,7 +150,7 @@ class InventoryTests(unittest.TestCase):
             parity.stage_beta_tree(dest)
             beta_images, sources = S.inventory(dest / 'zarf.yaml', 'upstream')
             self.assertEqual(beta_images, expected_images)
-            self.assertEqual(len(beta_images), 11)
+            self.assertEqual(len(beta_images), 12)
             self.assertEqual(set(sources), set(expected_sources))
 
     def test_v1beta1_rejects_invalid_images_selectors_and_imports(self):
@@ -402,6 +402,116 @@ class ComparisonTests(unittest.TestCase):
                 new_repositories=['registry.example/team/image'], report_directory=root)
             self.assertEqual(len(receipt['comparisons']), 1)
             self.assertNotIn('new_images', receipt)
+
+    def no_catalog_run(self, run, repository, **extra):
+        """Wrap a fixture runner so the scan of one repository has no catalog (a binary-only image)."""
+        def wrapped(command, **kwargs):
+            result = run(command, **kwargs)
+            if command[0] == 'grype' and repository in command[-1]:
+                output = Path(command[command.index('--file') + 1])
+                document = catalog(command[-1][9:] if command[-1].startswith('registry:') else command[-1],
+                                   catalog=False)
+                document.update(extra)
+                output.write_text(json.dumps(document))
+            return result
+        return wrapped
+
+    def test_declared_unscannable_repository_is_reported_not_scanned_and_never_clean(self):
+        repository = 'registry.example/new/binary-only'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            db, scans, baseline, _, run = self.fixture(root)
+            markdown, receipt = S.compare_inventory(
+                [IMAGE, repository + ':1'], {}, baseline, scans, db, 'amd64',
+                self.no_catalog_run(run, repository),
+                new_repositories=[repository], unscannable_repositories=[repository],
+                report_directory=root)
+            addition, = receipt['new_images']
+            self.assertTrue(addition['current_scan']['no_package_catalog'])
+            self.assertEqual(addition['current_scan']['catalog_package_count'], 0)
+            self.assertIn('NOT SCANNED', markdown)
+            self.assertIn('not a clean result', markdown)
+            self.assertNotIn('Grype reported 0 findings', markdown)
+            # The existing image keeps its normal released-to-current comparison.
+            self.assertEqual(len(receipt['comparisons']), 1)
+
+    def test_an_empty_catalog_is_still_rejected_without_the_exception(self):
+        repository = 'registry.example/new/binary-only'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            db, scans, baseline, _, run = self.fixture(root)
+            with self.assertRaisesRegex(S.Rejected, '^empty_scan_catalog$'):
+                S.compare_inventory(
+                    [IMAGE, repository + ':1'], {}, baseline, scans, db, 'amd64',
+                    self.no_catalog_run(run, repository),
+                    new_repositories=[repository], report_directory=root)
+
+    def test_the_exception_needs_a_new_image_declaration_and_unique_names(self):
+        repository = 'registry.example/new/binary-only'
+        cases = (
+            ('unscannable_repository_not_declared_new', [], [repository]),
+            ('unscannable_repository_not_declared_new', [repository], ['registry.example/other/image']),
+            ('duplicate_unscannable_repository', [repository], [repository, repository]),
+        )
+        for reason, declared, unscannable in cases:
+            with self.subTest(reason=reason, unscannable=unscannable), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                db, scans, baseline, calls, run = self.fixture(root)
+                with self.assertRaisesRegex(S.Rejected, f'^{reason}$'):
+                    S.compare_inventory(
+                        [IMAGE, repository + ':1'], {}, baseline, scans, db, 'amd64', run,
+                        new_repositories=declared, unscannable_repositories=unscannable,
+                        report_directory=root)
+                self.assertEqual(calls, [], 'rejected before any scanner ran')
+
+    def test_an_exception_for_an_image_that_has_a_catalog_is_stale_and_rejected(self):
+        repository = 'registry.example/new/image'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            db, scans, baseline, _, run = self.fixture(root)
+            with self.assertRaisesRegex(S.Rejected, '^unscannable_repository_has_a_catalog$'):
+                S.compare_inventory(
+                    [IMAGE, repository + ':1'], {}, baseline, scans, db, 'amd64', run,
+                    new_repositories=[repository], unscannable_repositories=[repository],
+                    report_directory=root)
+
+    def test_findings_without_a_catalog_cannot_hide_behind_the_exception(self):
+        repository = 'registry.example/new/binary-only'
+        finding = [{'id': 'CVE-0000-0000'}]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            db, scans, baseline, _, run = self.fixture(root)
+            with self.assertRaisesRegex(S.Rejected, '^findings_without_a_catalog$'):
+                S.compare_inventory(
+                    [IMAGE, repository + ':1'], {}, baseline, scans, db, 'amd64',
+                    self.no_catalog_run(run, repository, vulnerabilities=finding),
+                    new_repositories=[repository], unscannable_repositories=[repository],
+                    report_directory=root)
+
+    def test_a_malformed_components_value_is_not_an_empty_catalog(self):
+        repository = 'registry.example/new/binary-only'
+        for components in ({}, '', 0, 'x'):
+            with self.subTest(components=components), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                db, scans, baseline, _, run = self.fixture(root)
+                with self.assertRaises(S.Rejected):
+                    S.compare_inventory(
+                        [IMAGE, repository + ':1'], {}, baseline, scans, db, 'amd64',
+                        self.no_catalog_run(run, repository, components=components),
+                        new_repositories=[repository], unscannable_repositories=[repository],
+                        report_directory=root)
+
+    def test_the_exception_never_applies_to_an_image_with_a_released_baseline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            db, scans, baseline, _, run = self.fixture(root)
+            with self.assertRaises(S.Rejected):
+                S.compare_inventory(
+                    [IMAGE], {}, baseline, scans, db, 'amd64',
+                    self.no_catalog_run(run, 'registry.example/team/image'),
+                    new_repositories=['registry.example/team/image'],
+                    unscannable_repositories=['registry.example/team/image'],
+                    report_directory=root)
 
     def test_missing_new_image_scan_fails(self):
         with tempfile.TemporaryDirectory() as directory:
