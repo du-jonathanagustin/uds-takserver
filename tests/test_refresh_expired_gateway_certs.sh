@@ -178,6 +178,18 @@ check "one valid and one missing: patches nothing" "$(yesno no_patch)"
 run_case expired valid REFRESH_EXPIRED_GATEWAY_CERTS=true GITHUB_ACTIONS=false
 check "outside CI it says the certificate is not trusted" "$([[ "$(cat "${work}/stub/out")" == *"not trusted here"* ]] && echo yes || echo no)"
 
+# 7. A caller can ask to learn that the certificates were replaced.
+marker="${work}/marker"
+rm -f "${marker}"
+run_case expired valid REFRESH_EXPIRED_GATEWAY_CERTS=true "REFRESH_EXPIRED_GATEWAY_CERTS_MARKER=${marker}"
+check "replaced: the marker file exists" "$(yesno test -f "${marker}")"
+rm -f "${marker}"
+run_case valid valid REFRESH_EXPIRED_GATEWAY_CERTS=true "REFRESH_EXPIRED_GATEWAY_CERTS_MARKER=${marker}"
+check "nothing replaced: no marker file" "$(yesno test ! -e "${marker}")"
+rm -f "${marker}"
+run_case expired valid REFRESH_EXPIRED_GATEWAY_CERTS=false "REFRESH_EXPIRED_GATEWAY_CERTS_MARKER=${marker}"
+check "not requested: no marker file" "$(yesno test ! -e "${marker}")"
+
 if ((failures > 0)); then
   echo "${failures} check(s) failed" >&2
   exit 1

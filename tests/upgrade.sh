@@ -155,7 +155,9 @@ fi
 # The released bundle deploys its own core-base, which puts back that release's
 # default gateway certificates, expired ones for an old baseline. Replace them
 # again before anything verifies the gateway (the Keycloak user setup below).
-REFRESH_EXPIRED_GATEWAY_CERTS=true ./.github/scripts/refresh-expired-gateway-certs.sh
+gateway_cert_marker="${work}/gateway-cert-replaced"
+REFRESH_EXPIRED_GATEWAY_CERTS=true REFRESH_EXPIRED_GATEWAY_CERTS_MARKER="${gateway_cert_marker}" \
+  ./.github/scripts/refresh-expired-gateway-certs.sh
 # The released package and bundle files are not used again. The bundle's
 # uds-bundle.yaml stays: the core-base comparison below reads it.
 rm -f "${bundles[0]}" "${released}"
@@ -169,6 +171,18 @@ fi
 disk_report "after the released install and the deletes"
 
 k() { uds zarf tools kubectl "$@"; }
+# TAK imports the certificate the gateway presents when its pod starts. The
+# released bundle started TAK behind the expired default certificate, so after
+# the replacement the pods must start again to import the one now served.
+if [[ -e "${gateway_cert_marker}" ]]; then
+  echo "upgrade: restarting the TAK workloads so they import the replacement gateway certificate"
+  for workload in $(k get deployments,statefulsets -n takserver -o name); do
+    k rollout restart "${workload}" -n takserver
+  done
+  for workload in $(k get deployments,statefulsets -n takserver -o name); do
+    k rollout status "${workload}" -n takserver --timeout=600s
+  done
+fi
 health() { uds run test:health-check --no-progress; }
 gateway() { uds run test:gateway --no-progress; }
 stream() {
@@ -323,7 +337,26 @@ sso() {
     -e KEYCLOAK_PASSWORD="${KEYCLOAK_PASSWORD:-unicorn123!@#UN}" \
     -e PLAYWRIGHT_HTML_OUTPUT_DIR=".playwright/reports/upgrade-${phase}" \
     -v "${root}/tests:/app" -w /app mcr.microsoft.com/playwright:v1.64.1@sha256:47b510dd9230bf0b9bfc9b20102241e577ea7a99334ab4c3ca19f19770e9b8ea \
-    bash -lc 'export HOME=/tmp COREPACK_HOME=/tmp/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0 && mkdir -p "$COREPACK_HOME" && corepack pnpm install --frozen-lockfile && corepack pnpm exec playwright test upgrade-sso.spec.ts --project=chromium --no-deps'
+    bash -lc 'export HOME=/tmp COREPACK_HOME=/tmp/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0 && mkdir -p "$COREPACK_HOME" && corepack pnpm install --frozen-lockfile && corepack pnpm exec playwright test upgrade-sso.spec.ts --project=chromium --no-deps' || {
+    # Say what the browser saw: the failing URL alone does not tell a missing
+    # redirect from an error page.
+    local status=$?
+    local context
+    for context in "${root}"/tests/.playwright/output/*/error-context.md; do
+      [[ -f "${context}" ]] || continue
+      echo "browser page snapshot at the failure (${phase}): ${context##*/tests/}" >&2
+      tail -c 3000 "${context}" >&2 || true
+    done
+    # What the gateway answers without a browser, and what TAK logged about trust.
+    echo "gateway answer for https://takserver.uds.dev/ (${phase}):" >&2
+    curl -sk -m 20 -D - -o /dev/null https://takserver.uds.dev/ 2>&1 | head -n 15 >&2 || true
+    local pod
+    for pod in $(k get pods -n takserver -o name 2>/dev/null | grep -i -E 'takserver-(api|messaging|web)' || true); do
+      echo "log lines of ${pod} about OIDC or TLS trust (${phase}):" >&2
+      k logs -n takserver "${pod}" --all-containers --tail=-1 2>&1 | "${root}/.github/scripts/redact-then-filter.sh" --ignore-case --grep 'oidc|pkix|sso\.uds|SSLHandshake|unable to find valid|openid' --tail 12 >&2 || echo "omitted unsanitizable log" >&2
+    done
+    return "${status}"
+  }
 }
 
 health

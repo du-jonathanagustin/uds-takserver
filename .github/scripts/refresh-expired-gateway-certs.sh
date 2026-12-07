@@ -82,6 +82,13 @@ for namespace in "${namespaces[@]}"; do
   echo "refresh-expired-gateway-certs: replaced gateway-tls in ${namespace}"
 done
 
+# A pod that imported the certificate the gateway presented (TAK's trust import
+# at pod start) keeps the old one. A caller that must restart such pods names a
+# file here; it exists only when this run replaced the certificates.
+if [[ -n "${REFRESH_EXPIRED_GATEWAY_CERTS_MARKER:-}" ]]; then
+  : >"${REFRESH_EXPIRED_GATEWAY_CERTS_MARKER}"
+fi
+
 # A verifying client (the Zarf wait, curl) reads the runner's trust store.
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]] && sudo -n true 2>/dev/null; then
   sudo install -m 0644 "${work}/tls.crt" /usr/local/share/ca-certificates/uds-test-gateway.crt
