@@ -18,9 +18,9 @@
  },
  "inputs": {
   "classpath-jar": {
-   "proto-P:commoncommo/install/java/jcommoncommo.jar": "79ba374533962e1d59443cfe76665e9fcdd20ab8ca1b8a57708e80c5bf3d052b",
-   "proto-P:kernel-java/classpath/assimp-4.0.1-mod-jassimp-java.jar": "bfd9cf153906171460dabb59d8585051b3942d5bb95c84abab95a3298dbc583c",
-   "proto-P:kernel-java/classpath/gdal-2.4.4-mod-java.jar": "713728ea11320a86b998fd08b1dfbddf6fa785583f09f04dae7064bfcc35fd9c",
+   "proto-P:commoncommo/install/java/jcommoncommo.jar": "bbd235769c4fa1a670e1d58fdba510193a4ef3ffc25f6b54b523f224a96743d6",
+   "proto-P:kernel-java/classpath/assimp-4.0.1-mod-jassimp-java.jar": "acbe298166fbb21b25a39682265e5843cb1f6cd9bc2898b229cc18bda7532191",
+   "proto-P:kernel-java/classpath/gdal-2.4.4-mod-java.jar": "cdc312c31f67ea2d7b0668b43bd7e3aed914a06ae328a37442fdfe1d08d87876",
    "proto-P:ui-original/uds-takserver-ui-colorchooser-author-1.5.jar": "9ae890cea2f2927c3b0c1f14ee5fc5f51e290e330c214e3afecb0df7fa54e30a",
    "proto-P:ui-original/uds-takserver-ui-docking-common.jar": "f007aa08f238a4c826b2cbcdb18750539b648bc3c4c70835751812887eed4ac7",
    "proto-P:ui-original/uds-takserver-ui-docking-core.jar": "0787b43e16dab7a804d0b756217c49d4ed23e30610a32b6e82156bbbe40e6ff9",

@@ -460,6 +460,9 @@ jobs:
           # It records only and always exits 0.
           takx/desktop-prototype/ci/diagnose-controls.sh "${TAKX_PROTO_ROOT}/ci-receipts/kernel-controls" || true
           sudo chmod -R a+rX "${TAKX_PROTO_ROOT}/logs" "${TAKX_PROTO_ROOT}/status" "${TAKX_PROTO_ROOT}/ci-receipts" || true
+          # The lock this run computed (digests of public build inputs only), so a
+          # reviewer can compare it with the tracked one and commit it deliberately.
+          sudo chmod -R a+rX "${TAKX_PROTO_ROOT}/P/takx57" 2>/dev/null || true
 
       - name: Retain logs, status files and receipts
         if: always()
@@ -470,5 +473,7 @@ jobs:
             /var/lib/takx-proto/logs
             /var/lib/takx-proto/status
             /var/lib/takx-proto/ci-receipts
+            /var/lib/takx-proto/P/takx57/inputs.lock.json
+            /var/lib/takx-proto/P/takx57/result.json
           if-no-files-found: warn
           retention-days: 14
