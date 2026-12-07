@@ -146,6 +146,9 @@ jobs:
       - name: ATAK e2e package deploy retry
         run: bash tests/test_atak_e2e_retry.sh
 
+      - name: Expired gateway certificate refresh
+        run: bash tests/test_refresh_expired_gateway_certs.sh
+
       - name: Native sanitizer scope
         env:
           PYYAML_VERSION: 6.0.3

@@ -40,12 +40,21 @@ connection form to load `client.p12` and `truststore.p12`. It connected over
 mutual TLS on port 8089 to TAK Server on UDS package `1.4.0-upstream` and
 exchanged synthetic markers with CloudTAK in both directions.
 
-The test used a sandbox-only hostname mapping to match the server certificate.
-The published streaming name failed hostname verification. Missions, data
-packages, and contacts still need HTTPS API validation, and the test did not
-establish a supported workstation build or plugin set. See the
-[gateway issue](https://github.com/jonathanagustin/uds-takserver/issues/940)
-before attempting a connection.
+That test used a sandbox-only hostname mapping, because the certificate then
+named only `takserver`. From `takserver` 1.8.0 on, the certificate also names the
+streaming gateway host (#972). On December 4, TAKX connected to
+`ssl://takserver-stream.uds.dev:8089` on the published `1.8.1-upstream` package
+with server trust and hostname checking on and no hosts entry for the bare name
+(see the [gateway issue](https://github.com/jonathanagustin/uds-takserver/issues/940)).
+
+Missions, data packages and contacts use the opt-in API route in [Opt-in desktop
+API on the streaming host](#opt-in-desktop-api-on-the-streaming-host). With it
+enabled, on December 5, `curl` with issued `TakClient` certificates created a
+mission that a same-group client could list and an unrelated-group client could
+not, and uploaded a data package that a same-group client downloaded
+byte-identically ([issue #374](https://github.com/jonathanagustin/uds-takserver/issues/374)).
+TAKX's own mission and data-package screens are not tested, and the test did not
+establish a supported workstation build or plugin set.
 
 ## Before you begin
 
@@ -237,3 +246,12 @@ without a certificate is rejected, then verify contacts, mission sync, and data
 package transfer with an enrolled desktop client. Check ATAK enrollment and
 streaming and CloudTAK sign-in on the same cluster before considering broader
 exposure. This route is disabled by default.
+
+A client inside the cluster, such as the desktop prototype's pod, reaches the
+gateway pod, and that pod's own ingress `NetworkPolicy` must also admit 8443; a
+client outside the cluster is not subject to it. On December 4, on a sandbox
+where only the Service port had been added, TAKX's periodic contact-list call
+failed with `Remote host terminated the handshake` until that rule was added by
+hand, and then stopped failing. Whether the Core override of `service.ports`
+creates the rule has not been verified. Check from a pod in another namespace,
+not only from outside the cluster.

@@ -131,7 +131,10 @@ uds create "${work}/bundle" --architecture="${arch}" --confirm --no-progress
 if [[ -n "${CANDIDATE_IMAGE_STATE:-}" ]]; then
   uds run create-dev-package --set FLAVOR=upstream --no-progress
 fi
-SLIM_CORE_VERSION="${bootstrap_core}" uds run deploy-slim-core --no-progress
+# An old baseline restores a checkpoint whose default gateway certificates have
+# expired (Core 1.15.x and 1.16.0 on 2026-12-04); this replaces them, and only
+# if they have.
+REFRESH_EXPIRED_GATEWAY_CERTS=true SLIM_CORE_VERSION="${bootstrap_core}" uds run deploy-slim-core --no-progress
 # The cluster now exists, and nothing below deploys the checkpoint again.
 # On CI, delete the checkpoint archive. Locally it stays as the cache for the
 # next run.
@@ -149,6 +152,10 @@ if ! UDS_CONFIG="${work}/bundle/uds-config.yaml" uds deploy "${bundles[0]}" --co
   ./tests/upgrade-agent-diagnostics.sh released-bundle
   exit 1
 fi
+# The released bundle deploys its own core-base, which puts back that release's
+# default gateway certificates, expired ones for an old baseline. Replace them
+# again before anything verifies the gateway (the Keycloak user setup below).
+REFRESH_EXPIRED_GATEWAY_CERTS=true ./.github/scripts/refresh-expired-gateway-certs.sh
 # The released package and bundle files are not used again. The bundle's
 # uds-bundle.yaml stays: the core-base comparison below reads it.
 rm -f "${bundles[0]}" "${released}"

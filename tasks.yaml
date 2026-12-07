@@ -127,6 +127,10 @@ tasks:
     actions:
       - description: Pull or reuse the slim checkpoint and deploy it
         cmd: ./.github/scripts/deploy-slim-core.sh
+      # Does nothing unless REFRESH_EXPIRED_GATEWAY_CERTS=true, which only the
+      # upgrade bootstrap sets, and then only when a restored certificate has expired.
+      - description: Replace expired default gateway certificates when asked to
+        cmd: ./.github/scripts/refresh-expired-gateway-certs.sh
       - description: Validate Keycloak endpoint
         wait:
           network:
