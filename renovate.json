@@ -28,6 +28,9 @@
       ".github"
     ]
   },
+  "ignorePaths": [
+    "docs/how-to/connect-vr-tak.md"
+  ],
   "separateMajorMinor": true,
   "reviewersFromCodeOwners": false,
   "rebaseWhen": "conflicted",
