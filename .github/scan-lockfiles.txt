@@ -1,0 +1,1 @@
+docker.io/dxflrs/garage v2.6.0 7dd882d49e7cb72e06e19d0cc4d1fdcaea1cbece42053dea9a2c7422c3ac1478 .github/scan-lockfiles/garage.Cargo.lock

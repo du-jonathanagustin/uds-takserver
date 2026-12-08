@@ -140,6 +140,22 @@ otherwise reject it as `empty_scan_catalog`. Such a repository may also be liste
 - the result is reported as `NOT SCANNED`, with `no_package_catalog` in the
   receipt, and never as a clean result: the image's vulnerabilities are unknown.
 
+An unscannable repository may also have a line in `.github/scan-lockfiles.txt`
+(`repository version sha256 path`), pointing at a copy of the upstream source's lockfile
+kept in `.github/scan-lockfiles/`. The scan then runs Grype on a directory that holds
+only that lockfile, with the same frozen database, and reports its findings in place of
+`NOT SCANNED`. Each rule is tested:
+
+- the repository must be unscannable (`lockfile_repository_not_unscannable`);
+- the file's digest must equal the pin (`lockfile_digest_mismatch`), its path must stay
+  inside the source root, and the entries must be unique and well formed;
+- its version must equal the image's tag (`lockfile_version_mismatch`), and a test fails
+  when `zarf.yaml` is bumped without the lockfile of the new tag;
+- the directory scan must list crates (`empty_lockfile_catalog`) and every finding must
+  point at a listed component (`incomplete_lockfile_vulnerability`);
+- findings are reported, not gated: a lockfile names the crates of every feature and
+  target, so they are a possible exposure and there is no baseline to compare with.
+
 ## Validation scope
 
 Offline controls cover same-flavor union/common imports, exact mappings and

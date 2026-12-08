@@ -9,6 +9,8 @@ ignore:
   - "**/*.jar"
   - "LICENSE"
   - "upstream/**"
+  # Byte-for-byte copies of upstream lockfiles, pinned by digest in .github/scan-lockfiles.txt.
+  - ".github/scan-lockfiles/*.Cargo.lock"
   # Checksum-pinned upstream port files retain their original license notices.
   - "takx/native-cesium/ports/**"
   # Generated mutation reports and rewritten test sandboxes, never source inputs.

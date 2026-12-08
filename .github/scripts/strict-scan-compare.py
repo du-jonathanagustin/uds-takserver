@@ -31,6 +31,8 @@ ROOT = Path(__file__).resolve().parents[2]
 JSON_LIMIT = 32 * 1024 * 1024
 ARCHIVE_LIMIT = 128 * 1024 * 1024
 SCAN_LIMIT = 64 * 1024 * 1024
+LOCKFILE_LIMIT = 4 * 1024 * 1024
+SHA256 = re.compile(r'[0-9a-f]{64}')
 DIGEST = re.compile(r'sha256:[0-9a-f]{64}')
 REFERENCE = re.compile(
     r'(?P<host>[a-z0-9.-]+(?::[1-9][0-9]{0,4})?)/'
@@ -433,6 +435,52 @@ def checked_scan(path, expected, *, allow_empty_catalog=False):
             'catalog_package_count': package_count}
 
 
+def load_lockfiles(manifest, root):
+    """Read .github/scan-lockfiles.txt: `repository version sha256 path`, one line each.
+
+    The path is a lockfile of the upstream source at the image's tag, kept in
+    this repository so the scan needs no network and the digest pins it.
+    """
+    result = {}
+    for line in read(manifest, 64 * 1024).decode().splitlines():
+        if not line.strip():
+            continue
+        fields = line.split()
+        require(len(fields) == 4, 'invalid_lockfile_manifest_line')
+        repository, version, digest, relative = fields
+        require(SHA256.fullmatch(digest) is not None, 'invalid_lockfile_digest')
+        require(repository not in result, 'duplicate_lockfile_repository')
+        path = (root / relative).resolve()
+        require(root.resolve() in path.parents, 'lockfile_outside_source_root')
+        content = read(path, LOCKFILE_LIMIT)
+        require(sha(content) == digest, 'lockfile_digest_mismatch')
+        result[repository] = {'version': version, 'sha256': digest, 'content': content}
+    return result
+
+
+def checked_lockfile_scan(path, lockfile_sha256):
+    """Validate a Grype scan of a directory that holds one Cargo.lock."""
+    value = decode(read(path, SCAN_LIMIT), SCAN_LIMIT)
+    require(value.get('bomFormat') == 'CycloneDX', 'invalid_lockfile_scan_format')
+    catalog = value.get('components')
+    require(type(catalog) is list and all(type(item) is dict for item in catalog), 'invalid_lockfile_catalog')
+    crates = [item for item in catalog if type(item.get('purl')) is str and item['purl'].startswith('pkg:cargo/')]
+    require(crates, 'empty_lockfile_catalog')
+    identities = {item.get('bom-ref') for item in [value.get('metadata', {}).get('component', {}), *catalog]}
+    vulnerabilities = value.get('vulnerabilities', [])
+    require(type(vulnerabilities) is list, 'invalid_lockfile_vulnerabilities')
+    identifiers = set()
+    for vulnerability in vulnerabilities:
+        require(type(vulnerability) is dict and type(vulnerability.get('id')) is str and vulnerability['id']
+                and type(vulnerability.get('affects')) is list and vulnerability['affects']
+                and all(type(affected) is dict and affected.get('ref') in identities
+                        for affected in vulnerability['affects']), 'incomplete_lockfile_vulnerability')
+        identifiers.add(vulnerability['id'])
+    return {'sha256': sha(read(path, SCAN_LIMIT)), 'lockfile_sha256': lockfile_sha256,
+            'crate_count': len(crates), 'vulnerability_count': len(identifiers),
+            'vulnerability_ids': sorted(identifiers)}
+
+
 def immutable_current(image, architecture, run):
     parsed = reference(image)
     if parsed['loopback']:
@@ -503,7 +551,8 @@ def current_configuration(image, descriptor):
 
 
 def compare_inventory(images, mappings, baseline, directory, db_directory, architecture, run=child,
-                      *, new_repositories=(), unscannable_repositories=(), report_directory=None):
+                      *, new_repositories=(), unscannable_repositories=(), report_directory=None,
+                      lockfiles=None):
     """Compare existing images and retain raw Grype reports for declared additions.
 
     A declared addition may also be named unscannable: an image with no package
@@ -514,6 +563,8 @@ def compare_inventory(images, mappings, baseline, directory, db_directory, archi
     unscannable = set(unscannable_repositories)
     require(len(unscannable) == len(unscannable_repositories), 'duplicate_unscannable_repository')
     require(unscannable <= declared, 'unscannable_repository_not_declared_new')
+    lockfiles = lockfiles or {}
+    require(set(lockfiles) <= unscannable, 'lockfile_repository_not_unscannable')
     pairs, repositories = [], set()
     for actual in images:
         canonical = mappings.get(actual, actual)
@@ -557,6 +608,34 @@ def compare_inventory(images, mappings, baseline, directory, db_directory, archi
             additions.append({'canonical_image': canonical, 'scanned_image': actual,
                               'immutable_scanned_image': immutable, 'image_config_digest': config_sha256,
                               'current_scan': scan, 'report': report})
+            lockfile = lockfiles.get(reference(canonical)['repository'])
+            if scan.get('no_package_catalog') and lockfile is not None:
+                require(lockfile['version'] == reference(actual)['version'][1:], 'lockfile_version_mismatch')
+                source = directory / f'lockfile-{index}'
+                source.mkdir()
+                (source / 'Cargo.lock').write_bytes(lockfile['content'])
+                result = directory / f'{index}-lockfile.json'
+                run(['grype', '--add-cpes-if-none', '--output', 'cyclonedx-json',
+                     '--file', str(result), 'dir:' + str(source)],
+                    environment=scan_environment(db_directory, False), timeout=600)
+                lock_scan = checked_lockfile_scan(result, lockfile['sha256'])
+                require(database_state(db_directory) == state, 'database_changed_during_scan')
+                lock_report = f'new-image-lockfile-{index}.json'
+                with (report_directory / lock_report).open('xb') as artifact:
+                    artifact.write(read(result, SCAN_LIMIT))
+                additions[-1]['lockfile_scan'] = {**lock_scan, 'version': lockfile['version'],
+                                                  'report': lock_report}
+                listed = ', '.join(f'`{item}`' for item in lock_scan['vulnerability_ids']) or 'none'
+                sections.append(f'### New image, scanned through its upstream lockfile: `{canonical}`\n\n'
+                                'The image is a single binary with no package catalog, so the image scan '
+                                'reports nothing about it. Grype matched the '
+                                f'{lock_scan["crate_count"]} crates in the upstream `Cargo.lock` of '
+                                f'`{lockfile["version"]}` (kept in this repository, pinned by digest) and '
+                                f'reported {lock_scan["vulnerability_count"]} findings: {listed}. A lockfile '
+                                'names the crates of every feature and target, so this is a possible '
+                                'exposure, not a verdict on the shipped binary, and it is not compared with '
+                                f'a baseline. See `{lock_report}` in the new-image-scan-reports artifact.')
+                continue
             if scan.get('no_package_catalog'):
                 sections.append(f'### New image, NOT SCANNED: `{canonical}`\n\n'
                                 'This image has no package catalog (a binary-only image), so Grype could '
@@ -863,6 +942,8 @@ def main():
     parser.add_argument('--new-repository', action='append', default=[])
     parser.add_argument('--unscannable-repository', action='append', default=[],
                         help='A declared new repository whose image has no package catalog')
+    parser.add_argument('--lockfile-manifest', type=Path,
+                        help='Upstream lockfiles that stand in for the image scan of an unscannable repository')
     parser.add_argument('--output-directory', type=Path, required=True)
     parser.add_argument('--markdown', type=Path, required=True)
     args = parser.parse_args()
@@ -894,12 +975,14 @@ def main():
             phase = 'vulnerability database acquisition'
             db_identity = prepare_database(database)
             scans = work / 'scans'; scans.mkdir()
+            lockfiles = (load_lockfiles(args.lockfile_manifest, args.source_root)
+                         if args.lockfile_manifest else {})
             phase = 'image scanning and comparison'
             markdown, scans_receipt = compare_inventory(images, mappings, baseline, scans,
                                                         database, args.architecture,
                                                         new_repositories=args.new_repository,
                                                         unscannable_repositories=args.unscannable_repository,
-                                                        report_directory=output)
+                                                        report_directory=output, lockfiles=lockfiles)
             phase = 'release and candidate revalidation'
             revalidate_release(release)
             require(inventory(canonical_file, args.flavor, args.source_root) == (canonical, original_sources)

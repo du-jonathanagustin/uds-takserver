@@ -435,6 +435,86 @@ class ComparisonTests(unittest.TestCase):
             # The existing image keeps its normal released-to-current comparison.
             self.assertEqual(len(receipt['comparisons']), 1)
 
+    def lockfile_run(self, run, repository, *, crates=2, vulnerabilities=(('GHSA-aaaa-bbbb-cccc', 'pkg:cargo/crate0@1'),),
+                     purl='pkg:cargo/{}@1'):
+        """A runner whose scan of the repository has no catalog and whose directory scan reads a lockfile."""
+        inner = self.no_catalog_run(run, repository)
+        calls = []
+
+        def wrapped(command, **kwargs):
+            if command[0] == 'grype' and command[-1].startswith('dir:'):
+                calls.append(command)
+                document = {'bomFormat': 'CycloneDX', 'specVersion': '1.6',
+                            'metadata': {'component': {'type': 'file', 'name': 'src', 'bom-ref': 'dir-root'}},
+                            'components': [{'type': 'library', 'name': f'crate{n}', 'version': '1',
+                                            'bom-ref': f'pkg:cargo/crate{n}@1', 'purl': purl.format(f'crate{n}')}
+                                           for n in range(crates)],
+                            'vulnerabilities': [{'id': name, 'affects': [{'ref': ref}]}
+                                                for name, ref in vulnerabilities]}
+                Path(command[command.index('--file') + 1]).write_text(json.dumps(document))
+                return b''
+            return inner(command, **kwargs)
+        wrapped.calls = calls
+        return wrapped
+
+    def lockfile_entry(self, version='1'):
+        return {'version': version, 'sha256': 'd' * 64, 'content': b'version = 4\n'}
+
+    def run_with_lockfile(self, root, repository, entry, **options):
+        db, scans, baseline, _, run = self.fixture(root)
+        wrapped = self.lockfile_run(run, repository, **options)
+        result = S.compare_inventory(
+            [IMAGE, repository + ':1'], {}, baseline, scans, db, 'amd64', wrapped,
+            new_repositories=[repository], unscannable_repositories=[repository],
+            report_directory=root, lockfiles={repository: entry})
+        return result, wrapped
+
+    def test_an_unscannable_repository_with_a_lockfile_is_scanned_through_it(self):
+        repository = 'registry.example/new/binary-only'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (markdown, receipt), wrapped = self.run_with_lockfile(root, repository, self.lockfile_entry())
+            addition, = receipt['new_images']
+            lock = addition['lockfile_scan']
+            self.assertEqual((lock['crate_count'], lock['vulnerability_count']), (2, 1))
+            self.assertEqual(lock['vulnerability_ids'], ['GHSA-aaaa-bbbb-cccc'])
+            self.assertEqual(lock['lockfile_sha256'], 'd' * 64)
+            self.assertIn('upstream lockfile', markdown)
+            self.assertIn('GHSA-aaaa-bbbb-cccc', markdown)
+            self.assertIn('possible', markdown)
+            self.assertNotIn('NOT SCANNED', markdown)
+            self.assertTrue((root / lock['report']).is_file())
+            self.assertEqual(len(wrapped.calls), 1)
+            self.assertEqual(Path(wrapped.calls[0][-1][4:], 'Cargo.lock').read_bytes(), b'version = 4\n')
+
+    def test_a_lockfile_for_another_version_than_the_image_is_rejected(self):
+        repository = 'registry.example/new/binary-only'
+        with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(
+                S.Rejected, '^lockfile_version_mismatch$'):
+            self.run_with_lockfile(Path(directory), repository, self.lockfile_entry(version='0.9'))
+
+    def test_a_lockfile_needs_the_unscannable_declaration(self):
+        repository = 'registry.example/new/binary-only'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            db, scans, baseline, _, run = self.fixture(root)
+            with self.assertRaisesRegex(S.Rejected, '^lockfile_repository_not_unscannable$'):
+                S.compare_inventory([IMAGE, repository + ':1'], {}, baseline, scans, db, 'amd64', run,
+                                    new_repositories=[repository], report_directory=root,
+                                    lockfiles={repository: self.lockfile_entry()})
+
+    def test_a_lockfile_scan_without_crates_or_with_unknown_components_is_rejected(self):
+        repository = 'registry.example/new/binary-only'
+        cases = [
+            ('empty_lockfile_catalog', dict(crates=0)),
+            ('empty_lockfile_catalog', dict(purl='pkg:generic/{}@1')),
+            ('incomplete_lockfile_vulnerability', dict(vulnerabilities=(('GHSA-x', 'pkg:cargo/missing@9'),))),
+        ]
+        for reason, options in cases:
+            with self.subTest(reason=reason, options=options), tempfile.TemporaryDirectory() as directory:
+                with self.assertRaisesRegex(S.Rejected, '^' + reason + '$'):
+                    self.run_with_lockfile(Path(directory), repository, self.lockfile_entry(), **options)
+
     def test_an_empty_catalog_is_still_rejected_without_the_exception(self):
         repository = 'registry.example/new/binary-only'
         with tempfile.TemporaryDirectory() as directory:
@@ -530,6 +610,51 @@ class ComparisonTests(unittest.TestCase):
             self.assertEqual(grype[0][1]['environment']['GRYPE_REGISTRY_INSECURE_USE_HTTP'], 'false')
             self.assertEqual(grype[1][1]['environment']['GRYPE_REGISTRY_INSECURE_USE_HTTP'], 'true')
             self.assertEqual(grype[1][0][-1], 'registry:' + MIRROR)
+
+
+class LockfileManifestTests(unittest.TestCase):
+    def write(self, root, text, content=b'version = 4\n', name='Cargo.lock'):
+        (root / name).write_bytes(content)
+        manifest = root / 'scan-lockfiles.txt'
+        manifest.write_text(text)
+        return manifest
+
+    def test_a_pinned_lockfile_loads(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            digest = S.sha(b'version = 4\n')
+            manifest = self.write(root, f'registry.example/a/b v1 {digest} Cargo.lock\n')
+            loaded = S.load_lockfiles(manifest, root)
+            self.assertEqual(loaded['registry.example/a/b']['version'], 'v1')
+            self.assertEqual(loaded['registry.example/a/b']['content'], b'version = 4\n')
+
+    def test_a_changed_lockfile_a_bad_line_a_duplicate_and_an_escape_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            digest = S.sha(b'version = 4\n')
+            cases = [
+                ('lockfile_digest_mismatch', f'r/a v1 {"0" * 64} Cargo.lock\n'),
+                ('invalid_lockfile_manifest_line', f'r/a v1 {digest}\n'),
+                ('invalid_lockfile_digest', 'r/a v1 abc Cargo.lock\n'),
+                ('duplicate_lockfile_repository', f'r/a v1 {digest} Cargo.lock\nr/a v2 {digest} Cargo.lock\n'),
+                ('lockfile_outside_source_root', f'r/a v1 {digest} ../outside\n'),
+            ]
+            for reason, text in cases:
+                with self.subTest(reason=reason):
+                    manifest = self.write(root, text)
+                    with self.assertRaisesRegex(S.Rejected, '^' + reason + '$'):
+                        S.load_lockfiles(manifest, root)
+
+    def test_the_tracked_manifest_matches_its_lockfiles_and_the_package_images(self):
+        loaded = S.load_lockfiles(ROOT / '.github/scan-lockfiles.txt', ROOT)
+        self.assertTrue(loaded)
+        images, _ = S.inventory(ROOT / 'zarf.yaml', 'upstream')
+        carried = {S.reference(image)['repository']: S.reference(image)['version'][1:] for image in images}
+        unscannable = set((ROOT / '.github/scan-unscannable-repositories.txt').read_text().split())
+        for repository, entry in loaded.items():
+            self.assertIn(repository, unscannable)
+            # A bump of the image has to bring the lockfile of its tag with it.
+            self.assertEqual(entry['version'], carried[repository])
 
 
 class CurrentPlatformTests(unittest.TestCase):
