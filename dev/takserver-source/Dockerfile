@@ -8,6 +8,12 @@ RUN apt-get update && \
 
 COPY tak /opt/tak
 COPY source-notices /opt/tak/source-notices
-RUN chgrp -R 0 /opt/tak/logs && chmod -R g+rwX /opt/tak/logs
+# TAK otherwise copies this default into the application directory on startup.
+RUN cp /opt/tak/TAKIgniteConfig.example.xml /opt/tak/TAKIgniteConfig.xml && \
+    install -d -g 0 -m 0775 /opt/tak/data && \
+    chgrp -R 0 /opt/tak/logs && chmod -R g+rwX /opt/tak/logs
+
+# The chart mounts a writable data volume at this path.
+ENV IGNITE_WORK_DIR=/opt/tak/data/ignite
 
 ENTRYPOINT ["/bin/bash", "/opt/tak/docker_entrypoint.sh"]

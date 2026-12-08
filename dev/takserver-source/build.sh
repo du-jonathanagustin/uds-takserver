@@ -41,7 +41,9 @@ docker build \
 docker run --rm --network none --user 1001:0 --entrypoint /bin/bash "${image}" -ec '
   test -x /opt/tak/configureInDocker.sh
   test -r /opt/tak/db-utils/SchemaManager.jar
+  cmp /opt/tak/TAKIgniteConfig.example.xml /opt/tak/TAKIgniteConfig.xml
   touch /opt/tak/logs/.chart-write-test
+  mkdir -p "${IGNITE_WORK_DIR}"
 '
 docker image inspect "${image}" --format '{{.Id}} {{.Os}}/{{.Architecture}}' | tee "${trial}/image-identity.txt"
 # dpkg-query expands the package fields after the format string reaches the container.
