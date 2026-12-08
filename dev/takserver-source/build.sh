@@ -42,6 +42,10 @@ docker run --rm --mount "type=bind,src=${trial}/source,dst=/src" \
   "eclipse-temurin:17-jdk-jammy@${JAVA_INDEX}" bash -ec '
     apt-get update -qq
     apt-get install -y --no-install-recommends patch git
+    git config --global --add safe.directory /src
+    # npm runs scripts as the checkout owner. Match Gradle so React can
+    # clean the temporary build directory on native Linux runners.
+    chown -R "$(id -u):$(id -g)" takserver-tool-ui
     exec ./gradlew --no-daemon --max-workers=2 \
       :takserver-package:buildFullDocker -x test
   '
