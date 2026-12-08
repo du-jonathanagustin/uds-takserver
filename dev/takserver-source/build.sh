@@ -62,15 +62,15 @@ docker run --rm --network none --user 1001:0 --entrypoint /bin/bash "${image}" -
   touch /opt/tak/logs/.chart-write-test
   mkdir -p "${IGNITE_WORK_DIR}"
 '
-docker image inspect "${image}" --format '{{.Id}} {{.Os}}/{{.Architecture}}' |
-  tee "${trial}/image-identity.txt"
+docker image inspect "${image}" --format '{{.Id}} {{.Os}}/{{.Architecture}}' \
+  | tee "${trial}/image-identity.txt"
 if [[ "${flavor}" == unicorn ]]; then
-  docker run --rm --network none --entrypoint apk "${image}" info -vv |
-    LC_ALL=C sort > "${trial}/distribution-packages.txt"
+  docker run --rm --network none --entrypoint apk "${image}" info -vv \
+    | LC_ALL=C sort > "${trial}/distribution-packages.txt"
 else
   # dpkg-query expands the fields after the format reaches the container.
   # shellcheck disable=SC2016
   docker run --rm --network none --entrypoint dpkg-query "${image}" \
-    -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n' |
-    LC_ALL=C sort > "${trial}/distribution-packages.tsv"
+    -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n' \
+    | LC_ALL=C sort > "${trial}/distribution-packages.tsv"
 fi
