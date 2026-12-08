@@ -26,7 +26,7 @@ docker run --rm --mount "type=bind,src=${trial}/source,dst=/src" --workdir /src/
 
 archive="takserver-docker-full-${source_tag}"
 unzip -q "${trial}/source/src/takserver-package/build/distributions/${archive}.zip" -d "${trial}"
-docker build --build-arg "JAVA_IMAGE=eclipse-temurin:17-jammy@${java_index}" \
+docker build \
   --label "org.opencontainers.image.revision=${source_commit}" \
   --label org.opencontainers.image.source=https://github.com/TAK-Product-Center/Server \
   --file "${recipe}/Dockerfile" --tag "${image}" "${trial}/${archive}"

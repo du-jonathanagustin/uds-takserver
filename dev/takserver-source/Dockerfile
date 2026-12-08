@@ -1,7 +1,6 @@
 # Copyright 2026 uds-takserver authors
 # SPDX-License-Identifier: GPL-3.0-only
-ARG JAVA_IMAGE
-FROM ${JAVA_IMAGE}
+FROM eclipse-temurin:17-jammy@sha256:8fa8154a51eb54bcc7d2579576ed1003beeb81e1efd6b9b2e2bee92d3e42ece3
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends emacs-nox net-tools netcat vim nmon python3-lxml && \
