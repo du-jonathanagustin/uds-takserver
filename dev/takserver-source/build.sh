@@ -6,7 +6,12 @@ set -euo pipefail
 source_commit=a116b5e4193f8edf4482cf24f8be28e996ffd9a5
 source_tag=5.6-RELEASE-35
 java_index=sha256:8fa8154a51eb54bcc7d2579576ed1003beeb81e1efd6b9b2e2bee92d3e42ece3
-image="takserver-source:${source_tag}-chart"
+flavor="${1:-upstream}"
+case "${flavor}" in
+  upstream) image="takserver-source:${source_tag}-chart" ;;
+  unicorn) image="takserver-source:${source_tag}-unicorn" ;;
+  *) printf 'Usage: %s [upstream|unicorn]\n' "$0" >&2; exit 2 ;;
+esac
 recipe="$(cd "$(dirname "$0")" && pwd)"
 trial="$(mktemp -d "${TMPDIR:-/tmp}/takserver-source-build.XXXXXX")"
 printf 'Build files are retained at %s\n' "${trial}"
@@ -34,7 +39,7 @@ unzip -q "${bundle}" -d "${trial}"
 mkdir -p "${trial}/${archive}/source-notices"
 cp "${trial}/source/"{LICENSE.md,LICENSE.txt,THIRDPARTY.md} "${trial}/${archive}/source-notices/"
 openssl dgst -sha256 "${bundle}" > "${trial}/bundle-sha256.txt"
-docker build \
+docker build --build-arg "TAK_RUNTIME_FLAVOR=${flavor}" \
   --label "org.opencontainers.image.revision=${source_commit}" \
   --label org.opencontainers.image.source=https://github.com/TAK-Product-Center/Server \
   --file "${recipe}/Dockerfile" --tag "${image}" "${trial}/${archive}"
@@ -46,8 +51,13 @@ docker run --rm --network none --user 1001:0 --entrypoint /bin/bash "${image}" -
   mkdir -p "${IGNITE_WORK_DIR}"
 '
 docker image inspect "${image}" --format '{{.Id}} {{.Os}}/{{.Architecture}}' | tee "${trial}/image-identity.txt"
-# dpkg-query expands the package fields after the format string reaches the container.
-# shellcheck disable=SC2016
-docker run --rm --network none --entrypoint dpkg-query "${image}" \
-  -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n' \
-  | LC_ALL=C sort > "${trial}/distribution-packages.tsv"
+if [[ "${flavor}" == unicorn ]]; then
+  docker run --rm --network none --entrypoint apk "${image}" info -vv \
+    | LC_ALL=C sort > "${trial}/distribution-packages.txt"
+else
+  # dpkg-query expands the fields after the format reaches the container.
+  # shellcheck disable=SC2016
+  docker run --rm --network none --entrypoint dpkg-query "${image}" \
+    -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n' \
+    | LC_ALL=C sort > "${trial}/distribution-packages.tsv"
+fi

@@ -6,10 +6,16 @@ Run `./dev/takserver-source/build.sh` with Docker, Git, OpenSSL, and unzip avail
 
 Set the upstream chart's image repository to `takserver-source` and tag to `5.6-RELEASE-35-chart` so its deployment and migration container select this image. A disposable Docker PostGIS fixture previously applied all 93 migrations with the source image and parsed chart configuration. Flyway warned that the fixture's PostgreSQL 18.7 exceeds the tested PostgreSQL 15 version. UDS Core readiness and client authentication remain to be verified.
 
+## Runtime flavors
+
+The default invocation builds Upstream on Eclipse Temurin. Run `./dev/takserver-source/build.sh unicorn` with pull access to the Defense Unicorns Chainguard registry to build the same TAK source revision on a distinct Java 17 FIPS base. The command tags the result `takserver-source:5.6-RELEASE-35-unicorn` so a test can select it independently of Upstream. The chart must reference the selected tag for both the migration and server containers because they share the TAK version.
+
+The ARM64 Unicorn image selected BCFIPS for SHA-256 and BCJSSE for TLS 1.2 with the chart’s Java options. The chart declares JKS for its stores. Supply actual JKS files for this qualification because the fixture’s PKCS#12 files with a `.jks` suffix failed to load on the Chainguard runtime. The same fixture entries opened after conversion to JKS. Live TAK TLS and approved-mode verification remain necessary for an application-level FIPS claim. [Chainguard, JDK FIPS image versions](https://images.chainguard.dev/directory/image/jdk-fips/versions).
+
 ## Distribution evidence
 
 The image places the pinned TAK source license and third-party inventory in `/opt/tak/source-notices`. The source release includes the GNU GPL v3 license text and identifies third-party components and their license terms. [TAK Product Center, TAK Server license and third-party inventory at a116b5e](https://github.com/TAK-Product-Center/Server/tree/a116b5e4193f8edf4482cf24f8be28e996ffd9a5).
 
-Temurin includes Java notices under `$JAVA_HOME/legal`. Ubuntu package copyright files are under `/usr/share/doc`. The recipe writes the build ZIP SHA-256, image ID and platform, and installed Ubuntu binary and source package versions to the retained build directory so the review can identify the exact inputs. The Ubuntu versions can change across rebuilds because APT repositories remain live.
+Temurin includes Java notices under `$JAVA_HOME/legal`. Ubuntu package copyright files are under `/usr/share/doc`. The recipe writes the build ZIP SHA-256, image ID and platform, and installed OS package versions to the retained build directory so the review can identify the exact inputs. APT and APK repositories remain live, so their package versions can change across rebuilds.
 
 Before publishing an image, review its recorded package versions and the corresponding source and notice obligations so the distribution accompanies the exact binary being offered. The public-source image has only been built locally.

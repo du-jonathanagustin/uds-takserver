@@ -1,11 +1,20 @@
 # Copyright 2026 uds-takserver authors
 # SPDX-License-Identifier: GPL-3.0-only
-FROM eclipse-temurin:17-jammy@sha256:8fa8154a51eb54bcc7d2579576ed1003beeb81e1efd6b9b2e2bee92d3e42ece3
+ARG TAK_RUNTIME_FLAVOR=upstream
+FROM eclipse-temurin:17-jammy@sha256:8fa8154a51eb54bcc7d2579576ed1003beeb81e1efd6b9b2e2bee92d3e42ece3 AS upstream
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends emacs-nox net-tools netcat vim nmon python3-lxml && \
     apt-get clean
 
+FROM cgr.dev/defenseunicorns.com/jdk-fips:openjdk-17-dev@sha256:d5cfb487cd46b4ed23d8cb21e46214c9fcd1088a5299bd37947cd8dae41647d6 AS unicorn
+USER 0
+RUN apk add --no-cache bash coreutils findutils grep procps sed
+# Preserve Chainguard's provider module path when the chart sets JAVA_TOOL_OPTIONS.
+ENV JDK_JAVA_OPTIONS="${JDK_JAVA_OPTIONS} ${JAVA_TOOL_OPTIONS}" JAVA_TOOL_OPTIONS=""
+
+FROM ${TAK_RUNTIME_FLAVOR} AS runtime
+WORKDIR /opt/tak
 COPY tak /opt/tak
 COPY source-notices /opt/tak/source-notices
 # TAK otherwise copies this default into the application directory on startup.
