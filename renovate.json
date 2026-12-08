@@ -186,6 +186,14 @@
       ]
     },
     {
+      "description": "pyopenssl caps the cryptography version it accepts, so the two have to move in one pull request. Separate pull requests left cryptography 51 unmergeable against a pyopenssl that only allowed 50 (#1086). Later rules override the weekly batch above.",
+      "groupName": "cryptography and pyopenssl",
+      "matchPackageNames": [
+        "cryptography",
+        "pyopenssl"
+      ]
+    },
+    {
       "description": "upstream/takserver follows the public TAK Server release tags. .gitmodules sets branch to the tag, so Renovate moves the tag and the pinned commit together. The X.Y-RELEASE-N strings the regex manager finds (depName https://github.com/TAK-Product-Center/Server) join the same pull request.",
       "matchManagers": [
         "git-submodules",
