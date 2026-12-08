@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.10.0](https://github.com/jonathanagustin/uds-takserver/compare/v1.9.0...v1.10.0) (2026-12-08)
+
+
+### Features
+
+* **cloudtak:** add an optional Garage file store ([#990](https://github.com/jonathanagustin/uds-takserver/issues/990)) ([42a451e](https://github.com/jonathanagustin/uds-takserver/commit/42a451e80dd00e9b8f61dc0c08f102976d9be474))
+
+
+### Bug Fixes
+
+* **ci:** let the upgrade bootstrap select the Core 1.16.1 checkpoint for v1.9.0 ([#1081](https://github.com/jonathanagustin/uds-takserver/issues/1081)) ([84cd6fd](https://github.com/jonathanagustin/uds-takserver/commit/84cd6fd3e8c2954bf4fc7898c129a57fa13250d0))
+* **deps:** move pyopenssl with cryptography 51 and group the two ([#1090](https://github.com/jonathanagustin/uds-takserver/issues/1090)) ([3fa4b37](https://github.com/jonathanagustin/uds-takserver/commit/3fa4b3769159cbdf6850354c459a751399bf29d8))
+* **takx:** re-record the ci client locks; keep the computed lock as an artifact ([#1084](https://github.com/jonathanagustin/uds-takserver/issues/1084)) ([1f7b342](https://github.com/jonathanagustin/uds-takserver/commit/1f7b3426262b8822300fe33e683a7fef5f9c7732))
+
 ## [1.9.0](https://github.com/jonathanagustin/uds-takserver/compare/v1.8.1...v1.9.0) (2026-12-06)
 
 
