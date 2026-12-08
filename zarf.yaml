@@ -144,4 +144,4 @@ components:
       - "ghcr.io/jonathanagustin/uds-takserver/postgis:18-3.6"
       # CloudTAK's file store. The manifest lists amd64 and arm64. The
       # StatefulSet renders only when fileStore.enabled is true.
-      - "docker.io/dxflrs/garage:v2.4.1"
+      - "docker.io/dxflrs/garage:v2.6.0"

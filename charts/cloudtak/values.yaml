@@ -83,7 +83,7 @@ fileStore:
   region: us-east-1
   # In-cluster store: a single-node Garage, the S3-compatible store upstream
   # CloudTAK's own compose file runs. Not rendered when external.endpoint is set.
-  image: docker.io/dxflrs/garage:v2.4.1
+  image: docker.io/dxflrs/garage:v2.6.0
   storage: 5Gi
   # StorageClass for the data volume. Empty uses the cluster default. A
   # StatefulSet volume claim template cannot change later.

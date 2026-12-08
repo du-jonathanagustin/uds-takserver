@@ -55,7 +55,7 @@ class FileStoreRenderTests(unittest.TestCase):
         statefulset = self.find(docs, "StatefulSet", "cloudtak-garage")
         pod = statefulset["spec"]["template"]["spec"]
         container = pod["containers"][0]
-        self.assertEqual(container["image"], "docker.io/dxflrs/garage:v2.4.1")
+        self.assertEqual(container["image"], "docker.io/dxflrs/garage:v2.6.0")
         self.assertEqual(container["command"], ["/garage", "server", "--single-node", "--default-bucket"])
         # Restricted pod security: not root, no privilege, read-only root.
         self.assertTrue(pod["securityContext"]["runAsNonRoot"])
