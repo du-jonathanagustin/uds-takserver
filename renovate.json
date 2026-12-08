@@ -228,6 +228,21 @@
       "commitMessageTopic": "CloudTAK"
     },
     {
+      "description": "CloudTAK v14 is a port, not a bump: it removes the MinIO store, the API basemap tile route and the glyph endpoint, which this chart's basemap record, nginx routing and image build depend on (assessment on #1020). v13.x minor and patch releases keep flowing. Remove this rule when the v14 port starts.",
+      "matchManagers": [
+        "git-submodules",
+        "custom.regex"
+      ],
+      "matchDepNames": [
+        "upstream/cloudtak",
+        "dfpc-coe/CloudTAK"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    },
+    {
       "description": "These image tags are the Zarf variable TAK_IMAGE_TAG, not a registry tag.",
       "matchPackageNames": [
         "ghcr.io/jonathanagustin/uds-takserver/**"
