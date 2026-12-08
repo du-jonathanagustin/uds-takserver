@@ -7,6 +7,7 @@ RUN apt-get update && \
     apt-get clean
 
 COPY tak /opt/tak
+COPY source-notices /opt/tak/source-notices
 RUN chgrp -R 0 /opt/tak/logs && chmod -R g+rwX /opt/tak/logs
 
 ENTRYPOINT ["/bin/bash", "/opt/tak/docker_entrypoint.sh"]

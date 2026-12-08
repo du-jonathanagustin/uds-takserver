@@ -25,7 +25,11 @@ docker run --rm --mount "type=bind,src=${trial}/source,dst=/src" --workdir /src/
   '
 
 archive="takserver-docker-full-${source_tag}"
-unzip -q "${trial}/source/src/takserver-package/build/distributions/${archive}.zip" -d "${trial}"
+bundle="${trial}/source/src/takserver-package/build/distributions/${archive}.zip"
+unzip -q "${bundle}" -d "${trial}"
+mkdir -p "${trial}/${archive}/source-notices"
+cp "${trial}/source/"{LICENSE.md,LICENSE.txt,THIRDPARTY.md} "${trial}/${archive}/source-notices/"
+openssl dgst -sha256 "${bundle}" > "${trial}/bundle-sha256.txt"
 docker build \
   --label "org.opencontainers.image.revision=${source_commit}" \
   --label org.opencontainers.image.source=https://github.com/TAK-Product-Center/Server \
@@ -35,4 +39,9 @@ docker run --rm --network none --user 1001:0 --entrypoint /bin/bash "${image}" -
   test -r /opt/tak/db-utils/SchemaManager.jar
   touch /opt/tak/logs/.chart-write-test
 '
-docker image inspect "${image}" --format '{{.Id}} {{.Os}}/{{.Architecture}}'
+docker image inspect "${image}" --format '{{.Id}} {{.Os}}/{{.Architecture}}' | tee "${trial}/image-identity.txt"
+# dpkg-query expands the package fields after the format string reaches the container.
+# shellcheck disable=SC2016
+docker run --rm --network none --entrypoint dpkg-query "${image}" \
+  -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n' \
+  | LC_ALL=C sort > "${trial}/distribution-packages.tsv"
