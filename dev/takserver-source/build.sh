@@ -5,6 +5,7 @@
 # Build the pinned TAK Server source for the selected chart runtime.
 set -euo pipefail
 
+readonly SOURCE_URL=https://github.com/TAK-Product-Center/Server
 readonly SOURCE_COMMIT=a116b5e4193f8edf4482cf24f8be28e996ffd9a5
 readonly SOURCE_TAG=5.6-RELEASE-35
 readonly JAVA_INDEX=sha256:8fa8154a51eb54bcc7d2579576ed1003beeb81e1efd6b9b2e2bee92d3e42ece3
@@ -24,25 +25,30 @@ trial="$(mktemp -d "${TMPDIR:-/tmp}/takserver-source-build.XXXXXX")"
 printf 'Build files are retained at %s\n' "${trial}"
 
 git clone --depth 1 --branch "${SOURCE_TAG}" \
-  https://github.com/TAK-Product-Center/Server.git "${trial}/source"
-if [[ "$(git -C "${trial}/source" rev-parse HEAD)" != "${SOURCE_COMMIT}" ]]; then
+  "${SOURCE_URL}.git" "${trial}/source"
+actual_commit="$(git -C "${trial}/source" rev-parse HEAD)"
+if [[ "${actual_commit}" != "${SOURCE_COMMIT}" ]]; then
   echo "Public source tag does not match the pinned commit" >&2
   exit 1
 fi
 
-# Gradle 8.10.2 binary distribution, https://gradle.org/release-checksums/#v8.10.2.
+# Binary distribution checksum for Gradle 8.10.2.
+# https://gradle.org/release-checksums/#v8.10.2
 printf '\ndistributionSha256Sum=%s\n' "${GRADLE_SHA256}" \
   >> "${trial}/source/src/gradle/wrapper/gradle-wrapper.properties"
 
-docker run --rm --mount "type=bind,src=${trial}/source,dst=/src" --workdir /src/src \
+docker run --rm --mount "type=bind,src=${trial}/source,dst=/src" \
+  --workdir /src/src \
   "eclipse-temurin:17-jdk-jammy@${JAVA_INDEX}" bash -ec '
     apt-get update -qq
     apt-get install -y --no-install-recommends patch git
-    exec ./gradlew --no-daemon --max-workers=2 :takserver-package:buildFullDocker -x test
+    exec ./gradlew --no-daemon --max-workers=2 \
+      :takserver-package:buildFullDocker -x test
   '
 
 archive="takserver-docker-full-${SOURCE_TAG}"
-bundle="${trial}/source/src/takserver-package/build/distributions/${archive}.zip"
+distributions="${trial}/source/src/takserver-package/build/distributions"
+bundle="${distributions}/${archive}.zip"
 unzip -q "${bundle}" -d "${trial}"
 mkdir -p "${trial}/${archive}/source-notices"
 cp "${trial}/source/"{LICENSE.md,LICENSE.txt,THIRDPARTY.md} \
@@ -51,9 +57,10 @@ openssl dgst -sha256 "${bundle}" > "${trial}/bundle-sha256.txt"
 cp "${recipe}/configure-in-docker.sh" "${trial}/${archive}/"
 docker build --build-arg "TAK_RUNTIME_FLAVOR=${flavor}" \
   --label "org.opencontainers.image.revision=${SOURCE_COMMIT}" \
-  --label org.opencontainers.image.source=https://github.com/TAK-Product-Center/Server \
+  --label "org.opencontainers.image.source=${SOURCE_URL}" \
   --file "${recipe}/Dockerfile" --tag "${image}" "${trial}/${archive}"
-docker run --rm --network none --user 1001:0 --entrypoint /bin/bash "${image}" -ec '
+docker run --rm --network none --user 1001:0 \
+  --entrypoint /bin/bash "${image}" -ec '
   test -x /opt/tak/configureInDocker.sh
   test -x /opt/tak/configureInDocker.upstream.sh
   test -w /opt/tak/conf
@@ -68,9 +75,12 @@ if [[ "${flavor}" == unicorn ]]; then
   docker run --rm --network none --entrypoint apk "${image}" info -vv \
     | LC_ALL=C sort > "${trial}/distribution-packages.txt"
 else
-  # dpkg-query expands the fields after the format reaches the container.
+  # dpkg-query expands these fields inside the container.
   # shellcheck disable=SC2016
+  package_format='${binary:Package}\t${Version}\t'
+  # shellcheck disable=SC2016
+  package_format+='${source:Package}\t${source:Version}\n'
   docker run --rm --network none --entrypoint dpkg-query "${image}" \
-    -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n' \
+    -W -f="${package_format}" \
     | LC_ALL=C sort > "${trial}/distribution-packages.tsv"
 fi

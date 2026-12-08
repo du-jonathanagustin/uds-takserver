@@ -31,7 +31,8 @@ jobs:
 
           readonly IMAGE=takserver-source:5.6-RELEASE-35-chart
           readonly CONTAINER=tak-source-config-test
-          trap 'docker container stop "${CONTAINER}" >/dev/null 2>&1 || true' EXIT
+          trap 'docker container stop "${CONTAINER}" >/dev/null 2>&1 || true' \
+            EXIT
 
           config="${RUNNER_TEMP}/CoreConfig.xml"
           docker run --rm --network none --entrypoint cat "${IMAGE}" \
@@ -42,7 +43,7 @@ jobs:
             --env CONFIG_MAX_HEAP=256 --env API_MAX_HEAP=640 \
             --env MESSAGING_MAX_HEAP=640 --env RETENTION_MAX_HEAP=128 \
             --env PLUGIN_MANAGER_MAX_HEAP=192 \
-            --mount "type=bind,src=${config},dst=/opt/tak/CoreConfig.xml,readonly" \
+            --volume "${config}:/opt/tak/CoreConfig.xml:ro" \
             --tmpfs /opt/tak/data:uid=1001,gid=0,mode=0770 \
             --entrypoint /opt/tak/configureInDocker.sh "${IMAGE}" init
           for _ in {1..15}; do
