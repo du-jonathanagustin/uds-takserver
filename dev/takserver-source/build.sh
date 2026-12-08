@@ -17,6 +17,10 @@ if [[ "$(git -C "${trial}/source" rev-parse HEAD)" != "${source_commit}" ]]; the
   exit 1
 fi
 
+# Gradle 8.10.2 binary distribution, https://gradle.org/release-checksums/#v8.10.2.
+printf '\ndistributionSha256Sum=%s\n' 31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26 \
+  >> "${trial}/source/src/gradle/wrapper/gradle-wrapper.properties"
+
 docker run --rm --mount "type=bind,src=${trial}/source,dst=/src" --workdir /src/src \
   "eclipse-temurin:17-jdk-jammy@${java_index}" bash -ec '
     apt-get update -qq

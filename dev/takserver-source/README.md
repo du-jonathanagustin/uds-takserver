@@ -1,6 +1,6 @@
 # TAK Server public-source image
 
-The local build uses TAK Product Center's public [TAK Server 5.6-RELEASE-35 tag](https://github.com/TAK-Product-Center/Server/releases/tag/5.6-RELEASE-35) at commit `a116b5e4193f8edf4482cf24f8be28e996ffd9a5`. The upstream Gradle task assembles the deployable files from source. The image build uses a digest-pinned Eclipse Temurin base. The recipe downloads build dependencies and does not claim bit-for-bit reproducibility.
+The local build uses TAK Product Center's public [TAK Server 5.6-RELEASE-35 tag](https://github.com/TAK-Product-Center/Server/releases/tag/5.6-RELEASE-35) at commit `a116b5e4193f8edf4482cf24f8be28e996ffd9a5`. The upstream Gradle task assembles the deployable files from source. The recipe verifies the Gradle 8.10.2 distribution checksum and uses a digest-pinned Eclipse Temurin base. [Gradle, Release Checksums, version 8.10.2](https://gradle.org/release-checksums/#v8.10.2). The recipe downloads build dependencies and does not claim bit-for-bit reproducibility.
 
 Run `./dev/takserver-source/build.sh` with Docker, Git, OpenSSL, and unzip available to build the local image and check the chart's startup script, migration JAR, and log directory under UID 1001 and GID 0. The build skips the upstream test task because this run exercises the packaging path. It retains the source and Gradle output in the printed temporary directory for diagnosis.
 
