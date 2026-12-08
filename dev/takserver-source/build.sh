@@ -48,12 +48,15 @@ mkdir -p "${trial}/${archive}/source-notices"
 cp "${trial}/source/"{LICENSE.md,LICENSE.txt,THIRDPARTY.md} \
   "${trial}/${archive}/source-notices/"
 openssl dgst -sha256 "${bundle}" > "${trial}/bundle-sha256.txt"
+cp "${recipe}/configure-in-docker.sh" "${trial}/${archive}/"
 docker build --build-arg "TAK_RUNTIME_FLAVOR=${flavor}" \
   --label "org.opencontainers.image.revision=${SOURCE_COMMIT}" \
   --label org.opencontainers.image.source=https://github.com/TAK-Product-Center/Server \
   --file "${recipe}/Dockerfile" --tag "${image}" "${trial}/${archive}"
 docker run --rm --network none --user 1001:0 --entrypoint /bin/bash "${image}" -ec '
   test -x /opt/tak/configureInDocker.sh
+  test -x /opt/tak/configureInDocker.upstream.sh
+  test -w /opt/tak/conf
   test -r /opt/tak/db-utils/SchemaManager.jar
   cmp /opt/tak/TAKIgniteConfig.example.xml /opt/tak/TAKIgniteConfig.xml
   touch /opt/tak/logs/.chart-write-test
