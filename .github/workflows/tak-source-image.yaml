@@ -31,7 +31,7 @@ jobs:
       - name: Retain the source build evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tak-public-source-arm64-evidence
+          name: tak-public-source-arm64-evidence-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/tak-source/takserver-source-build.*/bundle-sha256.txt
             ${{ runner.temp }}/tak-source/takserver-source-build.*/distribution-packages.tsv
