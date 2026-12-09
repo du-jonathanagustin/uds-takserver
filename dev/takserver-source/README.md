@@ -4,7 +4,7 @@ The local build uses TAK Product Center's public [TAK Server 5.6-RELEASE-35 tag]
 
 Run `./dev/takserver-source/build.sh` with Docker, Git, OpenSSL, and unzip available to build the local image and check the chart's startup script, migration JAR, and log directory under UID 1001 and GID 0. The build skips the upstream test task because this run exercises the packaging path. It retains the source and Gradle output in the printed temporary directory for diagnosis. The builder aligns the UI checkout owner with Gradle so React can remove its generated directory on Linux.
 
-Set the upstream chart's image repository to `takserver-source` and tag to `5.6-RELEASE-35-chart` so its deployment and migration container select this image. A disposable Docker PostGIS fixture previously applied all 93 migrations with the source image and parsed chart configuration. Flyway warned that the fixture's PostgreSQL 18.7 exceeds the tested PostgreSQL 15 version. UDS Core readiness and client authentication remain to be verified.
+Set the upstream chart's image repository to `takserver-source` and tag to `5.6-RELEASE-35-chart` so its deployment and migration container select this image. A disposable Docker PostGIS fixture previously applied all 93 migrations with the source image and parsed chart configuration. Flyway warned that the fixture's PostgreSQL 18.7 exceeds the tested PostgreSQL 15 version. The AMD64 qualification run deployed the upstream chart on UDS Core 1.18.0 with PostgreSQL 15. All 93 schema updates applied and the TAK deployment reached Ready. The test administrator registration timed out before the HTTPS client certificate check. [TAK chart qualification run 48190240793](https://github.com/uds-packages/tak-server/actions/runs/48190240793).
 
 ## Runtime flavors
 
@@ -18,4 +18,4 @@ The image places the pinned TAK source license and third-party inventory in `/op
 
 Temurin includes Java notices under `$JAVA_HOME/legal`. Ubuntu package copyright files are under `/usr/share/doc`. The recipe writes the build ZIP SHA-256, image ID and platform, and installed OS package versions to the retained build directory so the review can identify the exact inputs. APT and APK repositories remain live, so their package versions can change across rebuilds.
 
-Before publishing an image, review its recorded package versions and the corresponding source and notice obligations so the distribution accompanies the exact binary being offered. The public-source image has only been built locally.
+Before publishing an image, review its recorded package versions and the corresponding source and notice obligations so the distribution accompanies the exact binary being offered. The image has been built locally and in disposable CI. Those builds did not publish the image to a registry.
