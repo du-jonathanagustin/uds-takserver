@@ -1,0 +1,11 @@
+// Copyright 2026 uds-takserver authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+import org.gradle.api.tasks.bundling.AbstractArchiveTask
+
+gradle.beforeProject { project ->
+    project.tasks.withType(AbstractArchiveTask).configureEach {
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+}

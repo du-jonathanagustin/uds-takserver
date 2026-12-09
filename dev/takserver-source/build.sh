@@ -37,7 +37,10 @@ fi
 printf '\ndistributionSha256Sum=%s\n' "${GRADLE_SHA256}" \
   >> "${trial}/source/src/gradle/wrapper/gradle-wrapper.properties"
 
+init_mount="type=bind,src=${recipe}/reproducible-archives.gradle"
+init_mount+=",dst=/reproducible-archives.gradle,readonly"
 docker run --rm --mount "type=bind,src=${trial}/source,dst=/src" \
+  --mount "${init_mount}" \
   --workdir /src/src \
   "eclipse-temurin:17-jdk-jammy@${JAVA_INDEX}" bash -ec '
     apt-get update -qq
@@ -47,6 +50,7 @@ docker run --rm --mount "type=bind,src=${trial}/source,dst=/src" \
     # clean the temporary build directory on native Linux runners.
     chown -R "$(id -u):$(id -g)" takserver-tool-ui
     exec ./gradlew --no-daemon --max-workers=2 \
+      --init-script /reproducible-archives.gradle \
       :takserver-package:buildFullDocker -x test
   '
 
