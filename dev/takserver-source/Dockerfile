@@ -19,7 +19,7 @@ COPY tak /opt/tak
 COPY source-notices /opt/tak/source-notices
 # TAK otherwise copies this default into the application directory on startup.
 RUN cp /opt/tak/TAKIgniteConfig.example.xml /opt/tak/TAKIgniteConfig.xml && \
-    install -d -g 0 -m 0775 /opt/tak/data /opt/tak/conf && \
+    install -d -g 0 -m 0775 /opt/tak/data /opt/tak/conf /opt/tak/work && \
     mv /opt/tak/configureInDocker.sh /opt/tak/configureInDocker.upstream.sh && \
     chgrp -R 0 /opt/tak/logs && chmod -R g+rwX /opt/tak/logs
 

@@ -68,6 +68,7 @@ docker run --rm --network none --user 1001:0 \
   test -x /opt/tak/configureInDocker.sh
   test -x /opt/tak/configureInDocker.upstream.sh
   test -w /opt/tak/conf
+  test -w /opt/tak/work
   test -r /opt/tak/db-utils/SchemaManager.jar
   cmp /opt/tak/TAKIgniteConfig.example.xml /opt/tak/TAKIgniteConfig.xml
   touch /opt/tak/logs/.chart-write-test
